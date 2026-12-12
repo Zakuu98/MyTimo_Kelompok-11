@@ -1,12 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/plant_model.dart';
-import '../../providers/navigation_provider.dart';
 import '../../providers/plant_provider.dart';
-import '../../theme/app_colors.dart';
+import '../../providers/scan_history_provider.dart';
 import '../../widgets/app_success_dialog.dart';
 import '../../widgets/delete_plant_dialog.dart';
+import '../../widgets/mytimo_bottom_nav.dart';
 import '../scan/camera_scan_screen.dart';
+import '../scan/scan_history_detail_screen.dart';
+import '../scan/scan_history_screen.dart';
 import 'edit_plant_screen.dart';
 
 /// Halaman Detail Tanaman sesuai Desain Figma Frame: plant_detail
@@ -187,7 +189,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     final bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EDED),
+      backgroundColor: const Color(0xFFF3F5F0),
       body: Stack(
         children: [
           // 1. Foto Hero Tanaman (Header)
@@ -199,10 +201,38 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             child: Stack(
               fit: StackFit.expand,
               children: [
-                Image.asset(
-                  'assets/images/hero_tomatoes.webp',
-                  fit: BoxFit.cover,
-                  errorBuilder: (context, error, stackTrace) => Image.asset(
+                if (_currentPlant.imagePath.isEmpty)
+                  Container(
+                    decoration: const BoxDecoration(
+                      gradient: LinearGradient(
+                        begin: Alignment.topCenter,
+                        end: Alignment.bottomCenter,
+                        colors: [Color(0xFF599151), Color(0xFF2C961B)],
+                      ),
+                    ),
+                    child: const Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Icon(
+                          Icons.eco_rounded,
+                          size: 56,
+                          color: Colors.white,
+                        ),
+                        SizedBox(height: 8),
+                        Text(
+                          'Belum ada foto pemindaian',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w500,
+                            color: Colors.white70,
+                          ),
+                        ),
+                      ],
+                    ),
+                  )
+                else
+                  Image.asset(
                     _currentPlant.imagePath,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Container(
@@ -216,7 +246,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                       ),
                     ),
                   ),
-                ),
 
                 // Overlay gradient atas sesuai CSS Figma:
                 // linear-gradient(180deg, rgba(8, 48, 10, 0.65) 0%, rgba(8, 48, 10, 0) 100%)
@@ -351,7 +380,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             bottom: 74 + (bottomInset > 0 ? bottomInset - 8 : 0),
             child: Container(
               decoration: const BoxDecoration(
-                color: Color(0xFFF3EDED),
+                color: Color(0xFFF3F5F0),
                 borderRadius: BorderRadius.only(
                   topLeft: Radius.circular(30),
                   topRight: Radius.circular(30),
@@ -424,9 +453,11 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                           ),
                           GestureDetector(
                             onTap: () {
-                              setState(() {
-                                _selectedTabIndex = 1; // Ke tab Riwayat
-                              });
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (_) => const ScanHistoryScreen(),
+                                ),
+                              );
                             },
                             child: const Text(
                               'Lihat Semua',
@@ -464,12 +495,15 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             ),
           ),
 
-          // 4. Bottom Navigation Bar identik Figma
+          // 4. Bottom Navigation Bar bersama MyTimo
           Positioned(
             left: 0,
             right: 0,
             bottom: 0,
-            child: _buildBottomNavBar(bottomInset),
+            child: MyTimoBottomNav(
+              activeIndex: 1,
+              onPindaiTap: _showScanModal,
+            ),
           ),
         ],
       ),
@@ -483,7 +517,13 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     IconData icon = Icons.warning_amber_rounded;
     String statusText = '${_currentPlant.badgeText} • Dalam Rawat';
 
-    if (_currentPlant.status.toLowerCase() == 'sehat' ||
+    if (_currentPlant.status.toLowerCase() == 'belum dipindai' ||
+        _currentPlant.badgeText.toLowerCase() == 'belum scan') {
+      bgColor = const Color(0xFFF1F5F9);
+      textColor = const Color(0xFF64748B);
+      icon = Icons.hourglass_empty_rounded;
+      statusText = 'Belum Dipindai • Silakan Scan';
+    } else if (_currentPlant.status.toLowerCase() == 'sehat' ||
         _currentPlant.badgeText.toLowerCase() == 'sehat') {
       bgColor = const Color(0xFFC5F3C1);
       textColor = const Color(0xFF106804);
@@ -778,6 +818,27 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
       );
     }
 
+    ScanHistoryItem? latestScan;
+    try {
+      final scans = context.watch<ScanHistoryProvider>().getScansForPlant(
+            plantId: _currentPlant.id,
+            plantName: _currentPlant.name,
+          );
+      if (scans.isNotEmpty) {
+        latestScan = scans.first;
+      }
+    } catch (_) {}
+
+    final displayDate = latestScan?.dateTimeText ?? '06 Okt 2026, 14:20';
+    final displayDiagnosis = latestScan != null
+        ? '${latestScan.diseaseName} • ${latestScan.confidence.toStringAsFixed(1)}% akurat'
+        : '${_currentPlant.badgeText.isNotEmpty ? _currentPlant.badgeText : "Early Blight"} • 94.2% akurat';
+    final displayImage = latestScan?.imageAsset.isNotEmpty == true
+        ? latestScan!.imageAsset
+        : (_currentPlant.imagePath.isNotEmpty
+            ? _currentPlant.imagePath
+            : 'assets/custom_assets/images/jamur_septoria.png');
+
     return Container(
       width: double.infinity,
       height: 64,
@@ -798,13 +859,19 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
         child: InkWell(
           borderRadius: BorderRadius.circular(18),
           onTap: () {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text(
-                  'Melihat detail scan terakhir ${_currentPlant.name}...',
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (_) => ScanHistoryDetailScreen(
+                  item: latestScan,
+                  imagePath: displayImage,
+                  plantName: _currentPlant.name,
+                  scanDate: displayDate,
+                  diagnosisText: 'Diagnosis: $displayDiagnosis',
+                  initialNotes: latestScan?.notes.isNotEmpty == true
+                      ? latestScan!.notes
+                      : _currentPlant.notes,
+                  status: latestScan?.status ?? _currentPlant.status,
                 ),
-                duration: const Duration(seconds: 2),
-                behavior: SnackBarBehavior.floating,
               ),
             );
           },
@@ -816,7 +883,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: Image.asset(
-                    'assets/custom_assets/images/jamur_septoria.png',
+                    displayImage,
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,
@@ -834,29 +901,29 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                 const SizedBox(width: 12),
 
                 // Info Waktu & Diagnosis
-                const Expanded(
+                Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisAlignment: MainAxisAlignment.center,
                     mainAxisSize: MainAxisSize.min,
                     children: [
                       Text(
-                        '06 Okt 2026, 14:20',
+                        displayDate,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 13,
                           fontWeight: FontWeight.w700,
                           color: Colors.black,
                         ),
                       ),
-                      SizedBox(height: 2),
+                      const SizedBox(height: 2),
                       Text(
-                        'Early Blight • 94.2% akurat',
+                        displayDiagnosis,
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 11,
                           fontWeight: FontWeight.w400,
@@ -1034,191 +1101,4 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  /// Bottom Navigation Bar identik dengan seluruh alur Figma
-  Widget _buildBottomNavBar(double bottomInset) {
-    return SizedBox(
-      height: 78 + (bottomInset > 0 ? bottomInset - 8 : 0),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          // Background Bar
-          Container(
-            height: 64 + bottomInset,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(24),
-                topRight: Radius.circular(24),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x14000000), // rgba(0, 0, 0, 0.08)
-                  blurRadius: 12,
-                  offset: Offset(0, -2),
-                ),
-              ],
-            ),
-            padding: EdgeInsets.only(bottom: bottomInset),
-            child: Row(
-              children: [
-                // Tab 0: Beranda
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Beranda',
-                    iconAsset: 'assets/custom_assets/icons/ic_home.png',
-                    fallbackIcon: Icons.home_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(0);
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ),
-
-                // Tab 1: Tanaman (Aktif)
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Tanaman',
-                    iconAsset: 'assets/custom_assets/icons/ic_sprout.png',
-                    fallbackIcon: Icons.eco_outlined,
-                    isActive: true,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                ),
-
-                // Spacer untuk center FAB
-                const SizedBox(width: 72),
-
-                // Tab 3: Riwayat
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Riwayat',
-                    iconAsset: 'assets/custom_assets/icons/ic_clock.png',
-                    fallbackIcon: Icons.history_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(3);
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ),
-
-                // Tab 4: Monitor
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Monitor',
-                    iconAsset: 'assets/custom_assets/icons/ic_activity.png',
-                    fallbackIcon: Icons.show_chart_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(4);
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Center Elevated FAB (Pindai)
-          Positioned(
-            top: 0,
-            child: GestureDetector(
-              onTap: _showScanModal,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF002600).withValues(alpha: 0.18),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.all(5),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: AppColors.homeFabGradient,
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.crop_free_rounded,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Pindai',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFDF4B2C),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavTab({
-    required String label,
-    required String iconAsset,
-    required IconData fallbackIcon,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    final color =
-        isActive ? const Color(0xFF178401) : const Color(0xFF8E8E8E);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset(
-            iconAsset,
-            width: 20,
-            height: 20,
-            color: color,
-            errorBuilder: (context, error, stackTrace) => Icon(
-              fallbackIcon,
-              size: 20,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

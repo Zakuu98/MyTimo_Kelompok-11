@@ -139,7 +139,6 @@ void main() {
 
       // Expect popup dialog
       expect(find.text('Login Berhasil!'), findsOneWidget);
-      await tester.tap(find.text('Lanjut ke Beranda'));
       await tester.pumpAndSettle();
 
       expect(find.byType(HomeScreen), findsOneWidget);

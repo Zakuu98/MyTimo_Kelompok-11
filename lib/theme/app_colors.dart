@@ -34,7 +34,7 @@ class AppColors {
   static const Color weatherCardBg = Color(0xFFE8F4EC);
 
   // Neutrals & Backgrounds
-  static const Color background = Color(0xFFF8FAF8);
+  static const Color background = Color(0xFFF3F5F0);
   static const Color surface = Color(0xFFFFFFFF);
   static const Color cardShadow = Color(0x0D000000);
   static const Color border = Color(0xFFE2E8F0);
@@ -97,7 +97,7 @@ class AppColors {
   );
 
   // Sign Up / Register Design Tokens (Figma Frame: sign_up)
-  static const Color signUpBackground = Color(0xFFF3EDED);
+  static const Color signUpBackground = Color(0xFFF3F5F0);
   static const Color signUpInputBorder = Color(0xFFDF4B2C);
   static const Color signUpTextGray = Color(0xFF8E8E8E);
 
@@ -145,7 +145,7 @@ class AppColors {
   );
 
   // Home Screen Design Tokens (Figma Frame: home)
-  static const Color homeBackground = Color(0xFFF3EDED);
+  static const Color homeBackground = Color(0xFFF3F5F0);
   static const Color homeHeaderAvatarBg = Color(0x40FFFFFF); // rgba(255, 255, 255, 0.25)
   static const Color homeHeaderAvatarBorder = Color(0x99FFFFFF); // rgba(255, 255, 255, 0.60)
   static const Color homeNotificationDot = Color(0xFFFF3B30);
@@ -233,7 +233,7 @@ class AppColors {
   );
 
   // Plant List Design Tokens (Figma Frame: plant_list)
-  static const Color plantListBackground = Color(0xFFF3EDED);
+  static const Color plantListBackground = Color(0xFFF3F5F0);
   static const Color plantListFilterBtnBg = Color(0x38FFFFFF); // rgba(255, 255, 255, 0.22)
   static const Color plantListFilterBtnBorder = Color(0x80FFFFFF); // rgba(255, 255, 255, 0.50)
 
@@ -255,7 +255,7 @@ class AppColors {
   static const Color plantEmptyBtn = Color(0xFF2D7A42);
 
   // Tambah Tanaman Design Tokens (Figma Frame: Tambah_Tanaman)
-  static const Color addPlantBackground = Color(0xFFF3EDED);
+  static const Color addPlantBackground = Color(0xFFF3F5F0);
   static const Color addPlantInputBorder = Color(0xFFDF4B2C);
   static const Color addPlantHomeIndicator = Color(0xFFD1D5DB);
 

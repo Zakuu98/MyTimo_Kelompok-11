@@ -3,6 +3,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'prevention_screen.dart';
 import 'treatment_plan_screen.dart';
+import 'widgets/treatment_gradient_header.dart';
 
 /// Screen 21: Rekomendasi Penanganan
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
@@ -37,22 +38,9 @@ class TreatmentRecommendationScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: AppColors.textWhite,
-        elevation: 0,
-        title: const Text(
-          'Rekomendasi Penanganan',
-          style: TextStyle(
-            color: AppColors.textWhite,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textWhite),
-      ),
       body: Column(
         children: [
+          const TreatmentGradientHeader(title: 'Rekomendasi Penanganan'),
           Expanded(
             child: SingleChildScrollView(
               child: Column(

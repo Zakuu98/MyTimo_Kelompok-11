@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_snackbar.dart';
-import '../../widgets/app_success_dialog.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/app_text_field.dart';
 import '../main_navigation_screen.dart';
 import 'forgot_password_screen.dart';
@@ -43,18 +43,15 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (success && mounted) {
       final userName = authProvider.currentUser?.name ?? 'Petani';
-      await AppSuccessDialog.show(
-        context: context,
+      AppToast.showSuccess(
+        context,
         title: 'Login Berhasil!',
-        message: 'Selamat datang kembali di MyTimo, $userName. Membuka beranda...',
-        onContinue: () {
-          if (mounted) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-              (route) => false,
-            );
-          }
-        },
+        subtitle: 'Selamat datang kembali di MyTimo, $userName.',
+        duration: const Duration(milliseconds: 2500),
+      );
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        (route) => false,
       );
     } else if (mounted && authProvider.errorMessage != null) {
       AppSnackBar.showError(context, authProvider.errorMessage!);
@@ -93,7 +90,7 @@ class _LoginScreenState extends State<LoginScreen> {
                   ),
                   Container(
                     decoration: const BoxDecoration(
-                      gradient: AppColors.loginOverlayGradient,
+                      gradient: AppColors.signUpHeaderGradient,
                     ),
                   ),
                 ],
@@ -107,7 +104,6 @@ class _LoginScreenState extends State<LoginScreen> {
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
                 child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     // Header Content Area
                     SafeArea(
@@ -115,80 +111,117 @@ class _LoginScreenState extends State<LoginScreen> {
                       child: Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 24.0),
                         child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            const SizedBox(height: 12),
-
-                            // Back Button (40x40 circle, rgba(255, 255, 255, 0.22), border 1px rgba(255, 255, 255, 0.40))
-                            Material(
-                              color: Colors.transparent,
-                              child: InkWell(
-                                borderRadius: BorderRadius.circular(20),
-                                onTap: () => Navigator.of(context).maybePop(),
-                                child: Container(
-                                  width: 40,
-                                  height: 40,
-                                  decoration: BoxDecoration(
-                                    color: const Color(0x38FFFFFF), // rgba(255, 255, 255, 0.22)
-                                    shape: BoxShape.circle,
-                                    border: Border.all(
-                                      color: const Color(0x66FFFFFF), // rgba(255, 255, 255, 0.40)
-                                      width: 1.0,
-                                    ),
-                                  ),
-                                  child: const Icon(
-                                    Icons.arrow_back_rounded,
-                                    color: Colors.white,
-                                    size: 20,
-                                  ),
-                                ),
-                              ),
-                            ),
-
-                            const SizedBox(height: 22),
-
-                            // Title Line 1: Masuk Akun
-                            const Text(
-                              'Masuk Akun',
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 30,
-                                fontWeight: FontWeight.w700,
-                                color: Colors.white,
-                                height: 1.15,
-                              ),
-                            ),
-
-                            // Title Line 2: MyTimo (Color: #E89044)
-                            const Text(
-                              'MyTimo',
-                              style: TextStyle(
-                                fontFamily: 'Poppins',
-                                fontSize: 30,
-                                fontWeight: FontWeight.w700,
-                                color: AppColors.loginMyTimoOrange, // #E89044
-                                height: 1.15,
-                              ),
-                            ),
-
                             const SizedBox(height: 8),
 
-                            // Subtitle: Pantau kesehatan tanaman tomat kamu setiap hari
-                            SizedBox(
-                              width: 300,
-                              child: Text(
-                                'Pantau kesehatan tanaman tomat kamu\nsetiap hari',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 14,
-                                  fontWeight: FontWeight.w400,
-                                  color: Colors.white.withValues(alpha: 0.90),
-                                  height: 1.4,
+                            // Back Button (40x40 circle with rgba(255, 255, 255, 0.2))
+                            Row(
+                              children: [
+                                Material(
+                                  color: Colors.transparent,
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(20),
+                                    onTap: () => Navigator.of(context).maybePop(),
+                                    child: Container(
+                                      width: 40,
+                                      height: 40,
+                                      decoration: const BoxDecoration(
+                                        color: Color(0x33FFFFFF),
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.arrow_back_rounded,
+                                        color: Colors.white,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+
+                            const SizedBox(height: 12),
+
+                            // Logo Squircle (68x68, radius 20, gradient #DF4B2C -> #E89746, shadow)
+                            Container(
+                              width: 68,
+                              height: 68,
+                              decoration: BoxDecoration(
+                                gradient: AppColors.landingLogoGradient,
+                                borderRadius: BorderRadius.circular(20),
+                                boxShadow: [
+                                  BoxShadow(
+                                    color: const Color(0xFF002600).withValues(alpha: 0.30),
+                                    blurRadius: 14,
+                                    offset: const Offset(0, 6),
+                                  ),
+                                ],
+                              ),
+                              child: Center(
+                                child: Image.asset(
+                                  'assets/custom_assets/icons/ic_scan_landing.png',
+                                  width: 36,
+                                  height: 36,
+                                  fit: BoxFit.contain,
+                                  errorBuilder: (context, error, stackTrace) {
+                                    return const Icon(
+                                      Icons.crop_free_rounded,
+                                      size: 32,
+                                      color: Colors.white,
+                                    );
+                                  },
                                 ),
                               ),
                             ),
 
-                            const SizedBox(height: 20),
+                            const SizedBox(height: 14),
+
+                            const FittedBox(
+                              fit: BoxFit.scaleDown,
+                              child: Row(
+                                mainAxisSize: MainAxisSize.min,
+                                mainAxisAlignment: MainAxisAlignment.center,
+                                children: [
+                                  Text(
+                                    'Masuk Akun',
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                  SizedBox(width: 6),
+                                  Text(
+                                    'MyTimo',
+                                    style: TextStyle(
+                                      fontFamily: 'Poppins',
+                                      fontSize: 24,
+                                      fontWeight: FontWeight.w700,
+                                      color: Colors.white,
+                                      height: 1.3,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+
+                            const SizedBox(height: 4),
+
+                            // Subtitle: Pantau Kesehatan Tanaman Kamu (Inter 13px)
+                            Text(
+                              'Pantau Kesehatan Tanaman Kamu',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 13,
+                                fontWeight: FontWeight.w400,
+                                color: Colors.white.withValues(alpha: 0.90),
+                              ),
+                            ),
+
+                            const SizedBox(height: 24),
                           ],
                         ),
                       ),

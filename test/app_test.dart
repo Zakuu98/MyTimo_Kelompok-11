@@ -34,7 +34,6 @@ void main() {
 
     // Verify Success Popup Dialog
     expect(find.text('Login Berhasil!'), findsOneWidget);
-    await tester.tap(find.text('Lanjut ke Beranda'));
     await tester.pumpAndSettle();
 
     // 4. Verify HomeScreen & Dashboard Figma elements
@@ -71,7 +70,6 @@ void main() {
 
     // Verify Success Popup Dialog
     expect(find.text('Pendaftaran Berhasil!'), findsOneWidget);
-    await tester.tap(find.text('Lanjut ke Beranda'));
     await tester.pumpAndSettle();
 
     // Arrives at HomeScreen

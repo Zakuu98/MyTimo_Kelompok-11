@@ -1,100 +1,85 @@
-/// Model entitas Riwayat Pemindaian sesuai PRD Bab 2.5 & Desain Baru MyTimo
-class ScanHistoryModel {
+import 'package:flutter/material.dart';
+
+/// Model item Riwayat Pemindaian (Modul 1 & Shared State MyTimo)
+/// Terhubung dengan Data Tanaman melalui [plantId] & [plantName].
+class ScanHistoryItem {
   final String id;
   final String plantId;
+  final String title;
   final String plantName;
-  final String imagePath;
-  final String timestamp;
-  final String inputSource; // 'Kamera' atau 'Galeri'
-  final String diseaseDetected; // 'Early Blight', 'Late Blight', 'Sehat', 'Septoria'
-  final double confidence; // misal: 94.2
-  final String severity; // 'Sedang', 'Parah', 'Sehat'
+  final String dateTimeText;
+  final String status; // 'Sedang', 'Sehat', 'Parah'
+  final String diseaseName; // 'Early Blight', 'Late Blight', 'Daun Sehat'
+  final double confidence;
+  final String imageAsset;
+  final DateTime date;
   final String notes;
-  final bool isValidated;
-  final DateTime createdAt;
 
-  const ScanHistoryModel({
+  const ScanHistoryItem({
     required this.id,
-    required this.plantId,
+    this.plantId = '',
+    required this.title,
     required this.plantName,
-    required this.imagePath,
-    required this.timestamp,
-    this.inputSource = 'Kamera',
-    required this.diseaseDetected,
+    required this.dateTimeText,
+    required this.status,
+    required this.diseaseName,
     required this.confidence,
-    this.severity = 'Sedang',
+    required this.imageAsset,
+    required this.date,
     this.notes = '',
-    this.isValidated = true,
-    required this.createdAt,
   });
 
-  bool get isHealthy => diseaseDetected.toLowerCase().contains('sehat');
-
-  String get formattedConfidence => '${confidence.toStringAsFixed(1)}%';
-
-  ScanHistoryModel copyWith({
+  ScanHistoryItem copyWith({
     String? id,
     String? plantId,
+    String? title,
     String? plantName,
-    String? imagePath,
-    String? timestamp,
-    String? inputSource,
-    String? diseaseDetected,
+    String? dateTimeText,
+    String? status,
+    String? diseaseName,
     double? confidence,
-    String? severity,
+    String? imageAsset,
+    DateTime? date,
     String? notes,
-    bool? isValidated,
-    DateTime? createdAt,
   }) {
-    return ScanHistoryModel(
+    return ScanHistoryItem(
       id: id ?? this.id,
       plantId: plantId ?? this.plantId,
+      title: title ?? this.title,
       plantName: plantName ?? this.plantName,
-      imagePath: imagePath ?? this.imagePath,
-      timestamp: timestamp ?? this.timestamp,
-      inputSource: inputSource ?? this.inputSource,
-      diseaseDetected: diseaseDetected ?? this.diseaseDetected,
+      dateTimeText: dateTimeText ?? this.dateTimeText,
+      status: status ?? this.status,
+      diseaseName: diseaseName ?? this.diseaseName,
       confidence: confidence ?? this.confidence,
-      severity: severity ?? this.severity,
+      imageAsset: imageAsset ?? this.imageAsset,
+      date: date ?? this.date,
       notes: notes ?? this.notes,
-      isValidated: isValidated ?? this.isValidated,
-      createdAt: createdAt ?? this.createdAt,
     );
   }
 
-  factory ScanHistoryModel.fromJson(Map<String, dynamic> json) {
-    return ScanHistoryModel(
-      id: json['id'] as String,
-      plantId: json['plantId'] as String,
-      plantName: json['plantName'] as String,
-      imagePath: json['imagePath'] as String,
-      timestamp: json['timestamp'] as String,
-      inputSource: (json['inputSource'] as String?) ?? 'Kamera',
-      diseaseDetected: json['diseaseDetected'] as String,
-      confidence: (json['confidence'] as num).toDouble(),
-      severity: (json['severity'] as String?) ?? 'Sedang',
-      notes: (json['notes'] as String?) ?? '',
-      isValidated: (json['isValidated'] as bool?) ?? true,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
-    );
+  Color get badgeBgColor {
+    switch (status.toLowerCase()) {
+      case 'sehat':
+        return const Color(0xFFC5F3C1);
+      case 'sedang':
+        return const Color(0xFFEFDF64);
+      case 'parah':
+        return const Color(0xFFFFB1B1);
+      default:
+        return const Color(0xFFE5E7EB);
+    }
   }
 
-  Map<String, dynamic> toJson() {
-    return {
-      'id': id,
-      'plantId': plantId,
-      'plantName': plantName,
-      'imagePath': imagePath,
-      'timestamp': timestamp,
-      'inputSource': inputSource,
-      'diseaseDetected': diseaseDetected,
-      'confidence': confidence,
-      'severity': severity,
-      'notes': notes,
-      'isValidated': isValidated,
-      'createdAt': createdAt.toIso8601String(),
-    };
+  Color get badgeTextColor {
+    switch (status.toLowerCase()) {
+      case 'sehat':
+        return const Color(0xFF178401);
+      case 'sedang':
+        return const Color(0xFFBA6900);
+      case 'parah':
+        return const Color(0xFFCC0000);
+      default:
+        return const Color(0xFF374151);
+    }
   }
 }

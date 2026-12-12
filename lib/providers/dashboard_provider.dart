@@ -97,9 +97,32 @@ class DashboardProvider extends ChangeNotifier {
     ),
   ];
 
+  String _searchQuery = '';
+
   WeatherStatModel get weatherStat => _weatherStat;
   List<DiseaseModel> get diseases => List.unmodifiable(_diseases);
   List<DiagnosisHistoryModel> get recentDiagnoses => List.unmodifiable(_recentDiagnoses);
+  String get searchQuery => _searchQuery;
+
+  void setSearchQuery(String query) {
+    final trimmed = query.trim();
+    if (_searchQuery != trimmed) {
+      _searchQuery = trimmed;
+      notifyListeners();
+    }
+  }
+
+  void incrementPlantCount() {
+    final total = _weatherStat.totalDetections + 1;
+    final healthy = total > 0
+        ? (((total - _weatherStat.activeThreatCount) / total) * 100).round()
+        : 100;
+    _weatherStat = _weatherStat.copyWith(
+      totalDetections: total,
+      healthyPercentage: healthy,
+    );
+    notifyListeners();
+  }
 
   void updateWeatherStat(WeatherStatModel newStat) {
     _weatherStat = newStat;

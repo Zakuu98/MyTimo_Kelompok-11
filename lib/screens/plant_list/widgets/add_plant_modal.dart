@@ -264,7 +264,7 @@ class _AddPlantModalState extends State<AddPlantModal> {
                     label: Text(st),
                     selected: isSelected,
                     selectedColor: const Color(0xFFC5F3C1),
-                    backgroundColor: const Color(0xFFF3EDED),
+                    backgroundColor: const Color(0xFFF3F5F0),
                     labelStyle: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 12,
@@ -291,7 +291,7 @@ class _AddPlantModalState extends State<AddPlantModal> {
                     label: Text(badge),
                     selected: isSelected,
                     selectedColor: const Color(0xFFEFDF64),
-                    backgroundColor: const Color(0xFFF3EDED),
+                    backgroundColor: const Color(0xFFF3F5F0),
                     labelStyle: TextStyle(
                       fontFamily: 'Inter',
                       fontSize: 12,

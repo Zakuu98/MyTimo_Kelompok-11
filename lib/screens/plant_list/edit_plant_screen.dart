@@ -1,9 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/plant_model.dart';
-import '../../providers/navigation_provider.dart';
 import '../../providers/plant_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/mytimo_bottom_nav.dart';
 
 /// Halaman Edit Tanaman sesuai Desain Figma Frame: Edit_Tanaman
 /// Menyediakan formulir pembaruan data tanaman yang dipilih dari daftar tanaman,
@@ -171,7 +171,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
   @override
   Widget build(BuildContext context) {
     final topInset = MediaQuery.of(context).padding.top;
-    final bottomInset = MediaQuery.of(context).padding.bottom;
 
     return Scaffold(
       backgroundColor: AppColors.addPlantBackground,
@@ -262,7 +261,7 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNavBar(bottomInset),
+      bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
     );
   }
 
@@ -508,191 +507,4 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
     );
   }
 
-  /// Bottom Navigation Bar identik dengan Figma Frame: Edit_Tanaman
-  Widget _buildBottomNavBar(double bottomInset) {
-    return SizedBox(
-      height: 78 + (bottomInset > 0 ? bottomInset - 8 : 0),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          // Background Bar
-          Container(
-            height: 64 + bottomInset,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(24),
-                topRight: Radius.circular(24),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x1A002600), // rgba(0, 38, 0, 0.10)
-                  blurRadius: 16,
-                  offset: Offset(0, -4),
-                ),
-              ],
-            ),
-            padding: EdgeInsets.only(bottom: bottomInset),
-            child: Row(
-              children: [
-                // Tab 0: Beranda
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Beranda',
-                    iconAsset: 'assets/custom_assets/icons/ic_home.png',
-                    fallbackIcon: Icons.home_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(0);
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ),
-
-                // Tab 1: Tanaman (Aktif)
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Tanaman',
-                    iconAsset: 'assets/custom_assets/icons/ic_sprout.png',
-                    fallbackIcon: Icons.eco_outlined,
-                    isActive: true,
-                    onTap: () => Navigator.of(context).pop(),
-                  ),
-                ),
-
-                // Spacer untuk center FAB
-                const SizedBox(width: 72),
-
-                // Tab 3: Riwayat
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Riwayat',
-                    iconAsset: 'assets/custom_assets/icons/ic_clock.png',
-                    fallbackIcon: Icons.history_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(3);
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ),
-
-                // Tab 4: Monitor
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Monitor',
-                    iconAsset: 'assets/custom_assets/icons/ic_activity.png',
-                    fallbackIcon: Icons.show_chart_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(4);
-                      Navigator.of(context).pop();
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Center Elevated FAB (Pindai)
-          Positioned(
-            top: 0,
-            child: GestureDetector(
-              onTap: () => Navigator.of(context).pop(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF002600).withValues(alpha: 0.18),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    padding: const EdgeInsets.all(5),
-                    child: Container(
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        gradient: AppColors.homeFabGradient,
-                      ),
-                      child: const Center(
-                        child: Icon(
-                          Icons.crop_free_rounded,
-                          color: Colors.white,
-                          size: 24,
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Pindai',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 10.5,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFD91C1C),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavTab({
-    required String label,
-    required String iconAsset,
-    required IconData fallbackIcon,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    final color =
-        isActive ? const Color(0xFF178401) : const Color(0xFF8E8E8E);
-
-    return InkWell(
-      onTap: onTap,
-      borderRadius: BorderRadius.circular(16),
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset(
-            iconAsset,
-            width: 20,
-            height: 20,
-            color: color,
-            errorBuilder: (context, error, stackTrace) => Icon(
-              fallbackIcon,
-              size: 20,
-              color: color,
-            ),
-          ),
-          const SizedBox(height: 3),
-          Text(
-            label,
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 10.5,
-              fontWeight: FontWeight.w700,
-              color: color,
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../providers/navigation_provider.dart';
 import '../../providers/plant_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_success_dialog.dart';
@@ -119,142 +120,183 @@ class _PlantListScreenState extends State<PlantListScreen> {
     );
   }
 
-  /// Header Gradient hijau sesuai CSS Frame: plant_list
+  /// Header Gradient hijau & Floating Search Bar — ukuran & letak persis dengan halaman Riwayat Pemindaian
   Widget _buildHeader(double topInset) {
-    return Container(
-      decoration: const BoxDecoration(
-        gradient: LinearGradient(
-          begin: Alignment.topCenter,
-          end: Alignment.bottomCenter,
-          colors: [
-            Color(0xFF599151), // 3%
-            Color(0xFF2C961B), // 50%
-            Color(0xFFE7FDDD), // 100%
-          ],
-          stops: [0.03, 0.50, 1.0],
-        ),
-        boxShadow: [
-          BoxShadow(
-            color: Color(0x24000000), // rgba(0, 0, 0, 0.14)
-            blurRadius: 10,
-            offset: Offset(0, 4),
-          ),
-        ],
-        borderRadius: BorderRadius.only(
-          bottomLeft: Radius.circular(28),
-          bottomRight: Radius.circular(28),
-        ),
-      ),
-      padding: EdgeInsets.only(
-        top: topInset + 12,
-        left: 20,
-        right: 20,
-        bottom: 16,
-      ),
-      child: Column(
-        mainAxisSize: MainAxisSize.min,
+    final headerContentHeight = topInset + 92;
+    final totalHeaderHeight = headerContentHeight + 24;
+
+    return SizedBox(
+      height: totalHeaderHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
         children: [
-          // Baris Judul & Tombol Filter
-          Row(
-            mainAxisAlignment: MainAxisAlignment.spaceBetween,
-            children: [
-              const Text(
-                'Daftar Tanaman',
-                style: TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 20,
-                  fontWeight: FontWeight.w700,
-                  color: Colors.white,
-                  letterSpacing: -0.3,
+          // Background Gradient Hijau
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: headerContentHeight,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF599151),
+                    Color(0xFF2C961B),
+                    Color(0xFF6FBD5F),
+                  ],
+                  stops: [0.0, 0.55, 1.0],
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x24002600), // rgba(0, 38, 0, 0.14)
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(28),
+                  bottomRight: Radius.circular(28),
                 ),
               ),
+              child: SafeArea(
+                bottom: false,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 20, right: 20, top: 16),
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () {
+                            if (Navigator.of(context).canPop()) {
+                              Navigator.of(context).pop();
+                            } else {
+                              Provider.of<NavigationProvider>(
+                                context,
+                                listen: false,
+                              ).goBackTab();
+                            }
+                          },
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            color: Colors.transparent,
+                            alignment: Alignment.centerLeft,
+                            child: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
 
-              // Tombol Filter Funnel Glassmorphism
-              GestureDetector(
-                onTap: () => PlantFilterModal.show(context),
-                child: Container(
-                  width: 38,
-                  height: 38,
-                  decoration: BoxDecoration(
-                    color: AppColors.plantListFilterBtnBg,
-                    shape: BoxShape.circle,
-                    border: Border.all(
-                      color: AppColors.plantListFilterBtnBorder,
-                      width: 1,
+                        const Expanded(
+                          child: Text(
+                            'Daftar Tanaman',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+
+                        // Tombol Filter (Funnel Icon)
+                        GestureDetector(
+                          onTap: () => PlantFilterModal.show(context),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            alignment: Alignment.centerRight,
+                            color: Colors.transparent,
+                            child: const Icon(
+                              Icons.filter_alt_outlined,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                   ),
-                  child: Center(
-                    child: Image.asset(
-                      'assets/custom_assets/icons/ic_filter.png',
-                      width: 18,
-                      height: 18,
-                      color: Colors.white,
-                      errorBuilder: (context, error, stackTrace) => const Icon(
-                        Icons.tune_rounded,
-                        color: Colors.white,
-                        size: 18,
+                ),
+              ),
+            ),
+          ),
+
+          // Search Bar Floating (posisi & ukuran sama persis dengan halaman Riwayat Pemindaian)
+          Positioned(
+            bottom: 0,
+            left: 24,
+            right: 24,
+            height: 48,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x1F002600), // rgba(0, 38, 0, 0.12)
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 16),
+              child: Row(
+                children: [
+                  const Icon(
+                    Icons.search_rounded,
+                    size: 18,
+                    color: Color(0xFF8E8E8E),
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      textAlignVertical: TextAlignVertical.center,
+                      onChanged: (val) {
+                        Provider.of<PlantProvider>(context, listen: false)
+                            .setSearchQuery(val);
+                      },
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: Color(0xFF111827),
+                      ),
+                      decoration: const InputDecoration(
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        border: InputBorder.none,
+                        hintText: 'Cari nama tanaman atau blok…',
+                        hintStyle: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          fontWeight: FontWeight.w400,
+                          color: Color(0xFF8E8E8E),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 14),
-
-          // Search Bar Input
-          Container(
-            height: 44,
-            decoration: BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.circular(18),
-              boxShadow: const [
-                BoxShadow(
-                  color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
-                  blurRadius: 6,
-                  offset: Offset(0, 2),
-                ),
-              ],
-            ),
-            child: TextField(
-              controller: _searchController,
-              onChanged: (val) {
-                Provider.of<PlantProvider>(context, listen: false)
-                    .setSearchQuery(val);
-              },
-              style: const TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 13,
-                color: Color(0xFF111827),
-              ),
-              decoration: InputDecoration(
-                hintText: 'Cari nama tanaman atau blok…',
-                hintStyle: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13,
-                  fontWeight: FontWeight.w400,
-                  color: Color(0xFF9CA3AF),
-                ),
-                prefixIcon: const Icon(
-                  Icons.search_rounded,
-                  size: 20,
-                  color: Color(0xFF8E8E8E),
-                ),
-                suffixIcon: _searchController.text.isNotEmpty
-                    ? IconButton(
-                        icon: const Icon(
+                  if (_searchController.text.isNotEmpty)
+                    GestureDetector(
+                      onTap: _clearSearch,
+                      child: const Padding(
+                        padding: EdgeInsets.only(left: 8),
+                        child: Icon(
                           Icons.close_rounded,
                           size: 18,
                           color: Color(0xFF8E8E8E),
                         ),
-                        onPressed: _clearSearch,
-                      )
-                    : null,
-                border: InputBorder.none,
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 12,
-                ),
+                      ),
+                    ),
+                ],
               ),
             ),
           ),

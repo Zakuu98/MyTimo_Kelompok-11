@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/dashboard_provider.dart';
+import '../../../providers/navigation_provider.dart';
+import '../../../providers/plant_provider.dart';
 import '../../../theme/app_colors.dart';
 
 /// Baris 3 kartu statistik kebun sesuai Desain Figma Frame: home
@@ -21,30 +23,39 @@ class StatsSummaryRow extends StatelessWidget {
           children: [
             // Stat 1: Total Tanaman
             Expanded(
-              child: _buildStatCard(
-                value: totalTanaman,
-                label: 'Total Tanaman',
-                valueColor: AppColors.homeStatTotal,
+              child: GestureDetector(
+                onTap: () => _openPlantsWithFilter(context, 'Semua'),
+                child: _buildStatCard(
+                  value: totalTanaman,
+                  label: 'Total Tanaman',
+                  valueColor: AppColors.homeStatTotal,
+                ),
               ),
             ),
             const SizedBox(width: 12),
 
             // Stat 2: Perlu Rawat
             Expanded(
-              child: _buildStatCard(
-                value: perluRawat,
-                label: 'Perlu Rawat',
-                valueColor: AppColors.homeStatCare,
+              child: GestureDetector(
+                onTap: () => _openPlantsWithFilter(context, 'Perlu Rawat'),
+                child: _buildStatCard(
+                  value: perluRawat,
+                  label: 'Perlu Rawat',
+                  valueColor: AppColors.homeStatCare,
+                ),
               ),
             ),
             const SizedBox(width: 12),
 
             // Stat 3: Daun Sehat
             Expanded(
-              child: _buildStatCard(
-                value: daunSehat,
-                label: 'Daun Sehat',
-                valueColor: AppColors.homeStatHealthy,
+              child: GestureDetector(
+                onTap: () => _openPlantsWithFilter(context, 'Sehat'),
+                child: _buildStatCard(
+                  value: daunSehat,
+                  label: 'Daun Sehat',
+                  valueColor: AppColors.homeStatHealthy,
+                ),
               ),
             ),
           ],
@@ -53,34 +64,44 @@ class StatsSummaryRow extends StatelessWidget {
     );
   }
 
+  void _openPlantsWithFilter(BuildContext context, String filter) {
+    try {
+      context.read<PlantProvider>().setSelectedFilter(filter);
+    } catch (_) {}
+    try {
+      context.read<NavigationProvider>().setIndex(1);
+    } catch (_) {}
+  }
+
   Widget _buildStatCard({
     required String value,
     required String label,
     required Color valueColor,
   }) {
     return Container(
-      height: 70,
+      height: 74,
       decoration: BoxDecoration(
         color: Colors.white,
-        borderRadius: BorderRadius.circular(16),
-        boxShadow: [
+        borderRadius: BorderRadius.circular(18),
+        boxShadow: const [
           BoxShadow(
-            color: Colors.black.withValues(alpha: 0.10),
-            blurRadius: 8,
-            offset: const Offset(0, 2),
+            color: Color(0x08002600),
+            blurRadius: 6,
+            offset: Offset(0, 2),
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
+      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 10),
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
-        crossAxisAlignment: CrossAxisAlignment.start,
+        crossAxisAlignment: CrossAxisAlignment.center,
         children: [
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: Alignment.center,
             child: Text(
               value,
+              textAlign: TextAlign.center,
               style: TextStyle(
                 fontFamily: 'Poppins',
                 fontSize: 24.0,
@@ -93,9 +114,10 @@ class StatsSummaryRow extends StatelessWidget {
           const SizedBox(height: 2),
           FittedBox(
             fit: BoxFit.scaleDown,
-            alignment: Alignment.centerLeft,
+            alignment: Alignment.center,
             child: Text(
               label,
+              textAlign: TextAlign.center,
               maxLines: 1,
               style: const TextStyle(
                 fontFamily: 'Poppins',

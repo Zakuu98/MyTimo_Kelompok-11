@@ -4,7 +4,7 @@ import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_snackbar.dart';
-import '../../widgets/app_success_dialog.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/app_text_field.dart';
 import '../main_navigation_screen.dart';
 import 'login_screen.dart';
@@ -47,18 +47,15 @@ class _RegisterScreenState extends State<RegisterScreen> {
       final userName = _nameController.text.trim().isNotEmpty
           ? _nameController.text.trim()
           : (authProvider.currentUser?.name ?? 'Petani');
-      await AppSuccessDialog.show(
-        context: context,
+      AppToast.showSuccess(
+        context,
         title: 'Pendaftaran Berhasil!',
-        message: 'Akun Anda berhasil didaftarkan, $userName. Membuka beranda...',
-        onContinue: () {
-          if (mounted) {
-            Navigator.of(context).pushAndRemoveUntil(
-              MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
-              (route) => false,
-            );
-          }
-        },
+        subtitle: 'Selamat datang di MyTimo, $userName.',
+        duration: const Duration(milliseconds: 2500),
+      );
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        (route) => false,
       );
     } else if (mounted && authProvider.errorMessage != null) {
       AppSnackBar.showError(context, authProvider.errorMessage!);

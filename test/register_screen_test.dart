@@ -85,7 +85,6 @@ void main() {
 
       // Successfully registered and shows popup dialog
       expect(find.text('Pendaftaran Berhasil!'), findsOneWidget);
-      await tester.tap(find.text('Lanjut ke Beranda'));
       await tester.pumpAndSettle();
 
       expect(find.byType(HomeScreen), findsOneWidget);

@@ -82,18 +82,28 @@ class PlantCardItem extends StatelessWidget {
                   child: SizedBox(
                     width: 72,
                     height: 72,
-                    child: Image.asset(
-                      plant.imagePath,
-                      fit: BoxFit.cover,
-                      errorBuilder: (context, error, stackTrace) => Container(
-                        color: const Color(0xFFE8F5E9),
-                        child: const Icon(
-                          Icons.eco_rounded,
-                          color: Color(0xFF2C961B),
-                          size: 32,
-                        ),
-                      ),
-                    ),
+                    child: plant.imagePath.isEmpty
+                        ? Container(
+                            color: const Color(0xFFEAF9E7),
+                            child: const Icon(
+                              Icons.eco_rounded,
+                              color: Color(0xFF2C961B),
+                              size: 32,
+                            ),
+                          )
+                        : Image.asset(
+                            plant.imagePath,
+                            fit: BoxFit.cover,
+                            errorBuilder: (context, error, stackTrace) =>
+                                Container(
+                              color: const Color(0xFFEAF9E7),
+                              child: const Icon(
+                                Icons.eco_rounded,
+                                color: Color(0xFF2C961B),
+                                size: 32,
+                              ),
+                            ),
+                          ),
                   ),
                 ),
                 const SizedBox(width: 12),

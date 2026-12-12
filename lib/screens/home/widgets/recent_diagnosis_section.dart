@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../models/disease_model.dart';
+import '../../../models/scan_history_model.dart';
 import '../../../providers/dashboard_provider.dart';
+import '../../../providers/navigation_provider.dart';
+import '../../../providers/scan_history_provider.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
@@ -19,6 +22,81 @@ class RecentDiagnosisSection extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String searchQuery = '';
+    try {
+      searchQuery = context.watch<DashboardProvider>().searchQuery.toLowerCase();
+    } catch (_) {}
+
+    List<ScanHistoryItem> newlyAdded = const [];
+    try {
+      newlyAdded = context.watch<ScanHistoryProvider>().addedItems;
+    } catch (_) {}
+
+    final defaultCards = <({
+      String imageAsset,
+      String badgeText,
+      Color badgeBg,
+      Color badgeTextColor,
+      String title,
+      String subtitle,
+      String diseaseId,
+    })>[
+      (
+        imageAsset: 'assets/images/hero_tomatoes.webp',
+        badgeText: 'Early Blight',
+        badgeBg: AppColors.homeBadgeEarlyBlightBg,
+        badgeTextColor: AppColors.homeBadgeEarlyBlightText,
+        title: 'Tomat Cherry Blok A',
+        subtitle: 'Hari ini • 94.2%',
+        diseaseId: 'early_blight',
+      ),
+      (
+        imageAsset: 'assets/custom_assets/images/jamur_septoria.png',
+        badgeText: 'Septoria',
+        badgeBg: AppColors.homeBadgeSeptoriaBg,
+        badgeTextColor: AppColors.homeBadgeSeptoriaText,
+        title: 'Tomat Servo Bedeng 1',
+        subtitle: 'Kemarin • 88.0%',
+        diseaseId: 'septoria',
+      ),
+      (
+        imageAsset: 'assets/custom_assets/images/jamur_septoria.png',
+        badgeText: 'Late Blight',
+        badgeBg: AppColors.homeBadgeSeptoriaBg,
+        badgeTextColor: AppColors.homeBadgeSeptoriaText,
+        title: 'Tomat Mawar Bedeng 4',
+        subtitle: '01 Okt • 89.5%',
+        diseaseId: 'late_blight',
+      ),
+      (
+        imageAsset: 'assets/images/hero_tomatoes.webp',
+        badgeText: 'Sehat',
+        badgeBg: AppColors.plantBadgeSehatBg,
+        badgeTextColor: AppColors.plantBadgeSehatText,
+        title: 'Tomat Sayur Blok C',
+        subtitle: '20 Sep • 98.0%',
+        diseaseId: 'early_blight',
+      ),
+    ];
+
+    final dynamicCards = newlyAdded.map((item) {
+      return (
+        imageAsset: item.imageAsset,
+        badgeText: item.diseaseName,
+        badgeBg: item.badgeBgColor,
+        badgeTextColor: item.badgeTextColor,
+        title: item.plantName,
+        subtitle: 'Baru saja • ${item.confidence.toStringAsFixed(1)}%',
+        diseaseId: 'early_blight',
+      );
+    }).toList();
+
+    final allCards = [...dynamicCards, ...defaultCards].where((c) {
+      if (searchQuery.isEmpty) return true;
+      return c.title.toLowerCase().contains(searchQuery) ||
+          c.badgeText.toLowerCase().contains(searchQuery);
+    }).take(4).toList();
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -42,7 +120,7 @@ class RecentDiagnosisSection extends StatelessWidget {
             GestureDetector(
               onTap: onSeeAll ??
                   () {
-                    _showAllDiagnosesModal(context);
+                    context.read<NavigationProvider>().setIndex(1);
                   },
               child: const Text(
                 'Lihat Semua',
@@ -58,38 +136,90 @@ class RecentDiagnosisSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // 2 Side-by-side Cards
-        Row(
-          children: [
-            // Card 1: Tomat Cherry Blok A (Early Blight)
-            Expanded(
-              child: _buildInspectionCard(
-                context,
-                imageAsset: 'assets/images/hero_tomatoes.webp',
-                badgeText: 'Early Blight',
-                badgeBg: AppColors.homeBadgeEarlyBlightBg,
-                badgeTextColor: AppColors.homeBadgeEarlyBlightText,
-                title: 'Tomat Cherry Blok A',
-                subtitle: 'Hari ini • 94.2%',
-                diseaseId: 'early_blight',
-              ),
-            ),
-            const SizedBox(width: 10),
+        // Horizontal Scroll Cards (maks 4 tanaman + tombol panah ke Daftar Tanaman)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              for (final card in allCards) ...[
+                SizedBox(
+                  width: 156,
+                  child: _buildInspectionCard(
+                    context,
+                    imageAsset: card.imageAsset,
+                    badgeText: card.badgeText,
+                    badgeBg: card.badgeBg,
+                    badgeTextColor: card.badgeTextColor,
+                    title: card.title,
+                    subtitle: card.subtitle,
+                    diseaseId: card.diseaseId,
+                  ),
+                ),
+                const SizedBox(width: 12),
+              ],
+              if (allCards.isEmpty)
+                const Padding(
+                  padding: EdgeInsets.symmetric(vertical: 20, horizontal: 8),
+                  child: Text(
+                    'Tidak ada pemeriksaan yang cocok',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
+                ),
 
-            // Card 2: Tomat Servo Bedeng 1 (Septoria)
-            Expanded(
-              child: _buildInspectionCard(
-                context,
-                imageAsset: 'assets/custom_assets/images/jamur_septoria.png',
-                badgeText: 'Septoria',
-                badgeBg: AppColors.homeBadgeSeptoriaBg,
-                badgeTextColor: AppColors.homeBadgeSeptoriaText,
-                title: 'Tomat Servo Bedeng 1',
-                subtitle: 'Kemarin • 88.0%',
-                diseaseId: 'septoria',
+              // Tombol Panah menuju halaman Daftar Tanaman (tanpa kotak putih)
+              Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  onTap: onSeeAll ??
+                      () {
+                        context.read<NavigationProvider>().setIndex(1);
+                      },
+                  borderRadius: BorderRadius.circular(18),
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 20,
+                    ),
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: const BoxDecoration(
+                            color: Color(0xFFEAF9E7),
+                            shape: BoxShape.circle,
+                          ),
+                          child: const Icon(
+                            Icons.arrow_forward_rounded,
+                            color: Color(0xFF178401),
+                            size: 20,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        const Text(
+                          'Lihat\nSemua',
+                          textAlign: TextAlign.center,
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11.5,
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF178401),
+                            height: 1.2,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -115,11 +245,11 @@ class RecentDiagnosisSection extends StatelessWidget {
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
-            boxShadow: [
+            boxShadow: const [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.12),
-                blurRadius: 10,
-                offset: const Offset(0, 3),
+                color: Color(0x08002600),
+                blurRadius: 6,
+                offset: Offset(0, 2),
               ),
             ],
           ),
@@ -245,73 +375,6 @@ class RecentDiagnosisSection extends StatelessWidget {
       isScrollControlled: true,
       backgroundColor: Colors.transparent,
       builder: (context) => _DiseaseDetailSheet(disease: disease),
-    );
-  }
-
-  void _showAllDiagnosesModal(BuildContext context) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: Colors.grey.shade300,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 16),
-                const Text(
-                  'Semua Riwayat Pemeriksaan',
-                  style: TextStyle(
-                    fontFamily: 'Poppins',
-                    fontSize: 16,
-                    fontWeight: FontWeight.bold,
-                  ),
-                ),
-                const SizedBox(height: 12),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFEFDF64),
-                    child: Icon(Icons.bug_report, color: Color(0xFFBA6900)),
-                  ),
-                  title: const Text('Tomat Cherry Blok A - Early Blight (94.2%)'),
-                  subtitle: const Text('Hari ini, 08:30 WIB • Lahan A'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _openDiseaseDetails(context, 'early_blight');
-                  },
-                ),
-                ListTile(
-                  leading: const CircleAvatar(
-                    backgroundColor: Color(0xFFFFB1B1),
-                    child: Icon(Icons.coronavirus, color: Color(0xFFCC0000)),
-                  ),
-                  title: const Text('Tomat Servo Bedeng 1 - Septoria (88.0%)'),
-                  subtitle: const Text('Kemarin, 15:20 WIB • Bedeng 1'),
-                  onTap: () {
-                    Navigator.pop(context);
-                    _openDiseaseDetails(context, 'septoria');
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

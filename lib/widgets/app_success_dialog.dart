@@ -51,8 +51,10 @@ class AppSuccessDialog {
             elevation: 8,
             backgroundColor: Colors.white,
             insetPadding: const EdgeInsets.symmetric(horizontal: 28),
-            child: Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 26),
+            child: ConstrainedBox(
+              constraints: const BoxConstraints(maxWidth: 334),
+              child: Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 24),
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -154,6 +156,7 @@ class AppSuccessDialog {
                     ),
                   ),
                 ],
+              ),
               ),
             ),
           ),

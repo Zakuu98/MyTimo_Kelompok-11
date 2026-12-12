@@ -259,8 +259,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         ),
       );
     } else {
-      // Production:
-      // TODO (Anggota 1): Navigator.pushNamed(context, '/plants/add').then((_) => _loadDashboardData());
+      Navigator.pushNamed(context, '/add-plant').then((_) => _loadDashboardData());
     }
   }
 
@@ -330,13 +329,11 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         ),
       );
     } else {
-      // Production:
-      // TODO (Anggota 1):
-      // Navigator.pushNamed(
-      //   context,
-      //   '/scan',
-      //   arguments: {'plantId': plantId},
-      // ).then((_) => _loadDashboardData());
+      Navigator.pushNamed(
+        context,
+        '/scan',
+        arguments: {'plantId': plantId},
+      ).then((_) => _loadDashboardData());
     }
   }
 
@@ -574,21 +571,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         ),
       ),
       // 3. Bottom Navigation Bar dengan Tab 'Monitor' Aktif
-      bottomNavigationBar: MonitoringBottomNavBar(
-        activeIndex: 4,
-        onTabSelected: (index) {
-          if (index == 0) {
-            Navigator.pushReplacementNamed(context, '/home');
-          } else if (index != 4) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(
-                content: Text('Navigasi ke Tab Index $index...'),
-                duration: const Duration(milliseconds: 800),
-              ),
-            );
-          }
-        },
-      ),
+      bottomNavigationBar: const MonitoringBottomNavBar(activeIndex: 4),
     );
   }
 

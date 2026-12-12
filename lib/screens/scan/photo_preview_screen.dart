@@ -1,9 +1,13 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/diagnosis_history_model.dart';
 import '../../models/plant_model.dart';
-import '../../providers/navigation_provider.dart';
+import '../../providers/dashboard_provider.dart';
 import '../../providers/plant_provider.dart';
-import '../../theme/app_colors.dart';
+import '../../providers/scan_history_provider.dart';
+import '../../providers/treatment_provider.dart';
+import '../../widgets/mytimo_bottom_nav.dart';
+import '../treatment/add_treatment_screen.dart';
 
 /// Halaman Pratinjau Foto Daun sesuai Desain Figma Frame: Pratinjau_Foto
 /// Menampilkan:
@@ -53,12 +57,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final mediaQuery = MediaQuery.of(context);
-    final topInset = mediaQuery.padding.top;
-    final bottomInset = mediaQuery.padding.bottom;
+    final topInset = MediaQuery.of(context).padding.top;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EDED),
+      backgroundColor: const Color(0xFFF3F5F0),
       body: Column(
         children: [
           // Header Gradient Hijau
@@ -97,7 +99,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
           ),
         ],
       ),
-      bottomNavigationBar: _buildBottomNavBar(bottomInset),
+      bottomNavigationBar: const MyTimoBottomNav(activeIndex: 2),
     );
   }
 
@@ -498,7 +500,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         decoration: BoxDecoration(
           color: isSelected
               ? const Color(0xFFEAF9E7)
-              : const Color(0xFFF3EDED),
+              : const Color(0xFFF3F5F0),
           shape: BoxShape.circle,
         ),
         child: Icon(
@@ -723,7 +725,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             bottom: MediaQuery.of(ctx).padding.bottom + 24,
           ),
           decoration: const BoxDecoration(
-            color: Color(0xFFF3EDED),
+            color: Color(0xFFF3F5F0),
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(30),
               topRight: Radius.circular(30),
@@ -893,6 +895,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                         child: InkWell(
                           borderRadius: BorderRadius.circular(23),
                           onTap: () {
+                            _persistDiagnosisResult();
                             Navigator.pop(ctx);
                             Navigator.pop(context, true);
                           },
@@ -913,6 +916,44 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                   ),
                 ],
               ),
+              const SizedBox(height: 10),
+              SizedBox(
+                width: double.infinity,
+                child: TextButton.icon(
+                  onPressed: () {
+                    _persistDiagnosisResult();
+                    Navigator.pop(ctx);
+                    TreatmentProvider? treatmentProvider;
+                    try {
+                      treatmentProvider = context.read<TreatmentProvider>();
+                    } catch (_) {}
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) => treatmentProvider != null
+                            ? ChangeNotifierProvider.value(
+                                value: treatmentProvider,
+                                child: const AddTreatmentScreen(),
+                              )
+                            : const AddTreatmentScreen(),
+                      ),
+                    );
+                  },
+                  icon: const Icon(
+                    Icons.medical_services_outlined,
+                    size: 16,
+                    color: Color(0xFF178401),
+                  ),
+                  label: const Text(
+                    'Simpan & Buat Rencana Penanganan',
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontWeight: FontWeight.w700,
+                      fontSize: 12.5,
+                      color: Color(0xFF178401),
+                    ),
+                  ),
+                ),
+              ),
             ],
           ),
         );
@@ -920,204 +961,54 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Custom BottomNavigationBar sesuai CSS Figma Frame: Pratinjau_Foto
-  Widget _buildBottomNavBar(double bottomInset) {
-    return SizedBox(
-      height: 80 + (bottomInset > 0 ? bottomInset - 10 : 0),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          // Background Bar Putih
-          Container(
-            height: 64 + bottomInset,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(24),
-                topRight: Radius.circular(24),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x1A002600), // rgba(0, 38, 0, 0.10)
-                  blurRadius: 16,
-                  offset: Offset(0, -4),
-                ),
-              ],
-            ),
-            padding: EdgeInsets.only(bottom: bottomInset),
-            child: Row(
-              children: [
-                // Tab 0: Beranda
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Beranda',
-                    iconAsset: 'assets/custom_assets/icons/ic_home.png',
-                    fallbackIcon: Icons.home_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(0);
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    },
-                  ),
-                ),
+  void _persistDiagnosisResult() {
+    final scannedImage =
+        widget.imagePath ?? 'assets/custom_assets/images/jamur_septoria.png';
+    final notesText = _notesController.text.trim();
+    String resolvedPlantId = '';
 
-                // Tab 1: Tanaman
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Tanaman',
-                    iconAsset: 'assets/custom_assets/icons/ic_sprout.png',
-                    fallbackIcon: Icons.eco_outlined,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(1);
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    },
-                  ),
-                ),
-
-                // Spacer untuk center FAB (width 72)
-                const SizedBox(width: 72),
-
-                // Tab 3: Riwayat (Aktif hijau sesuai CSS #178401)
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Riwayat',
-                    iconAsset: 'assets/custom_assets/icons/ic_clock.png',
-                    fallbackIcon: Icons.history_rounded,
-                    isActive: true,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(3);
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    },
-                  ),
-                ),
-
-                // Tab 4: Monitor
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Monitor',
-                    iconAsset: 'assets/custom_assets/icons/ic_activity.png',
-                    fallbackIcon: Icons.show_chart_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(4);
-                      Navigator.of(context).popUntil((route) => route.isFirst);
-                    },
-                  ),
-                ),
-              ],
-            ),
+    try {
+      final plantProvider = context.read<PlantProvider>();
+      final matchingIndex =
+          plantProvider.plants.indexWhere((p) => p.name == _selectedPlantName);
+      if (matchingIndex != -1) {
+        final targetPlant = plantProvider.plants[matchingIndex];
+        resolvedPlantId = targetPlant.id;
+        plantProvider.updatePlant(
+          targetPlant.copyWith(
+            status: 'Perlu Rawat',
+            badgeText: 'Early Blight',
+            imagePath: scannedImage,
           ),
+        );
+      }
+    } catch (_) {}
 
-          // Center Elevated FAB (Pindai)
-          Positioned(
-            top: 0,
-            child: GestureDetector(
-              onTap: () => Navigator.of(context).maybePop(),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  // White Ring 66x66
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF002600).withValues(alpha: 0.18),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      // Gradient Circle 52x52
-                      child: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: const BoxDecoration(
-                          gradient: AppColors.homeFabGradient,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.crop_free_rounded,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  // Teks "Pindai" merah sesuai CSS #D91C1C
-                  const Text(
-                    'Pindai',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFD91C1C),
-                    ),
-                  ),
-                ],
-              ),
+    try {
+      context.read<ScanHistoryProvider>().addScanResult(
+            plantId: resolvedPlantId,
+            plantName: _selectedPlantName,
+            diseaseName: 'Early Blight',
+            confidence: 94.2,
+            status: 'Sedang',
+            imageAsset: scannedImage,
+            notes: notesText,
+          );
+    } catch (_) {}
+
+    try {
+      context.read<DashboardProvider>().addDiagnosis(
+            DiagnosisHistoryModel(
+              id: 'diag_${DateTime.now().millisecondsSinceEpoch}',
+              title: 'Early Blight ($_selectedPlantName)',
+              confidence: 94.2,
+              timeLabel: 'Baru saja',
+              locationTag: _selectedPlantName,
+              isHealthy: false,
+              statusText: 'Perlu Rawat',
             ),
-          ),
-        ],
-      ),
-    );
+          );
+    } catch (_) {}
   }
 
-  Widget _buildNavTab({
-    required String label,
-    required String iconAsset,
-    required IconData fallbackIcon,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    final color = isActive ? const Color(0xFF178401) : const Color(0xFF8E8E8E);
-
-    return InkWell(
-      onTap: onTap,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset(
-            iconAsset,
-            width: 22,
-            height: 22,
-            color: color,
-            errorBuilder: (_, _, _) => Icon(
-              fallbackIcon,
-              color: color,
-              size: 22,
-            ),
-          ),
-          const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }

@@ -11,12 +11,14 @@ class MonitoringHeader extends StatelessWidget {
   final String title;
   final bool hasUnreadNotification;
   final VoidCallback? onNotificationTap;
+  final VoidCallback? onBackTap;
 
   const MonitoringHeader({
     super.key,
     this.title = 'Monitoring Tanaman',
     this.hasUnreadNotification = true,
     this.onNotificationTap,
+    this.onBackTap,
   });
 
   @override
@@ -36,13 +38,30 @@ class MonitoringHeader extends StatelessWidget {
       padding: EdgeInsets.only(
         top: topPadding + AppSizes.p14, // Memberikan ruang di bawah status bar sistem
         bottom: AppSizes.p20,
-        left: AppSizes.p24,
-        right: AppSizes.p24,
+        left: AppSizes.p20,
+        right: AppSizes.p20,
       ),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
+          // Tombol Panah Kembali (36x36 hit target)
+          GestureDetector(
+            onTap: onBackTap ?? () => Navigator.of(context).maybePop(),
+            child: Container(
+              width: 36,
+              height: 36,
+              color: Colors.transparent,
+              alignment: Alignment.centerLeft,
+              child: const Icon(
+                Icons.arrow_back_rounded,
+                color: AppColors.textWhite,
+                size: 22,
+              ),
+            ),
+          ),
+          const SizedBox(width: 8),
+
           // Judul Header
           Expanded(
             child: Text(

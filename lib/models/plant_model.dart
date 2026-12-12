@@ -39,11 +39,16 @@ class PlantModel {
       case 'late blight':
       case 'septoria':
         return AppColors.plantBadgeLateBlightBg;
+      case 'belum scan':
+      case 'belum dipindai':
+        return const Color(0xFFF1F5F9);
       default:
         if (status.toLowerCase() == 'sehat') {
           return AppColors.plantBadgeSehatBg;
         } else if (status.toLowerCase() == 'perlu rawat') {
           return AppColors.plantBadgeEarlyBlightBg;
+        } else if (status.toLowerCase() == 'belum dipindai') {
+          return const Color(0xFFF1F5F9);
         } else {
           return AppColors.plantBadgeLateBlightBg;
         }
@@ -60,11 +65,16 @@ class PlantModel {
       case 'late blight':
       case 'septoria':
         return AppColors.plantBadgeLateBlightText;
+      case 'belum scan':
+      case 'belum dipindai':
+        return const Color(0xFF64748B);
       default:
         if (status.toLowerCase() == 'sehat') {
           return AppColors.plantBadgeSehatText;
         } else if (status.toLowerCase() == 'perlu rawat') {
           return AppColors.plantBadgeEarlyBlightText;
+        } else if (status.toLowerCase() == 'belum dipindai') {
+          return const Color(0xFF64748B);
         } else {
           return AppColors.plantBadgeLateBlightText;
         }

@@ -5,6 +5,7 @@ import '../../providers/treatment_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'edit_treatment_screen.dart';
+import 'widgets/treatment_gradient_header.dart';
 
 /// Screen 25: Progres Penanganan
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
@@ -35,12 +36,16 @@ class TreatmentProgressScreen extends StatelessWidget {
         final plan = provider.getPlanById(planId);
         if (plan == null) {
           return Scaffold(
-            appBar: AppBar(
-              title: const Text('Progres Penanganan'),
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
+            backgroundColor: AppColors.background,
+            body: Column(
+              children: const [
+                TreatmentGradientHeader(title: 'Progres Penanganan'),
+                Expanded(
+                  child: Center(child: Text('Rencana tidak ditemukan')),
+                ),
+              ],
             ),
-            body: const Center(child: Text('Rencana tidak ditemukan')),
+            bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
           );
         }
 
@@ -48,37 +53,39 @@ class TreatmentProgressScreen extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: AppBar(
-            backgroundColor: AppColors.primaryGreen,
-            foregroundColor: AppColors.textWhite,
-            elevation: 0,
-            title: const Text(
-              'Progres Penanganan',
-              style: TextStyle(
-                color: AppColors.textWhite,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            iconTheme: const IconThemeData(color: AppColors.textWhite),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.edit_rounded),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ChangeNotifierProvider.value(
-                      value: provider,
-                      child: EditTreatmentScreen(plan: plan),
+          body: Column(
+            children: [
+              TreatmentGradientHeader(
+                title: 'Progres Penanganan',
+                actions: [
+                  GestureDetector(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ChangeNotifierProvider.value(
+                          value: provider,
+                          child: EditTreatmentScreen(plan: plan),
+                        ),
+                      ),
+                    ),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.centerRight,
+                      color: Colors.transparent,
+                      child: const Icon(
+                        Icons.edit_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Header Card - info progres
@@ -318,12 +325,15 @@ class TreatmentProgressScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
-              ],
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
             ),
-          ),
-          bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
-        );
+          ],
+        ),
+        bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
+      );
       },
     );
   }

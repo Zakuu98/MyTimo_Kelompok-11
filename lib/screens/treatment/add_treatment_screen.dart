@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/treatment_model.dart';
+import '../../providers/plant_provider.dart';
 import '../../providers/treatment_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
+import 'widgets/treatment_gradient_header.dart';
 
 /// Screen 24: Buat Rencana Rawat
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
@@ -74,214 +77,304 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
     return '${d.day} ${months[d.month]} ${d.year}';
   }
 
+  List<String> _getPlantOptions(BuildContext context) {
+    try {
+      final names = context
+          .watch<PlantProvider>()
+          .plants
+          .map((p) => p.name)
+          .where((n) => n.isNotEmpty)
+          .toSet()
+          .toList();
+      if (names.isNotEmpty) {
+        for (final fallback in _plantOptions) {
+          if (!names.contains(fallback)) names.add(fallback);
+        }
+        return names;
+      }
+    } catch (_) {}
+    return _plantOptions;
+  }
+
   @override
   Widget build(BuildContext context) {
+    final plantOptions = _getPlantOptions(context);
+    if (!plantOptions.contains(_selectedPlant)) {
+      _selectedPlant = plantOptions.first;
+    }
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: AppColors.textWhite,
-        elevation: 0,
-        title: const Text(
-          'Buat Rencana Rawat',
-          style: TextStyle(
-            color: AppColors.textWhite,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textWhite),
-      ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Tanaman Terkait
-              _buildLabel('Tanaman Terkait *'),
-              const SizedBox(height: 8),
-              _buildDropdown(
-                value: _selectedPlant,
-                items: _plantOptions,
-                prefixIcon: Icons.grass_rounded,
-                onChanged: (val) => setState(() => _selectedPlant = val!),
-              ),
-              const SizedBox(height: 16),
-
-              // Dasar Diagnosis
-              _buildLabel('Dasar Diagnosis *'),
-              const SizedBox(height: 8),
-              _buildDropdown(
-                value: _selectedDiagnosis,
-                items: _diagnosisOptions,
-                prefixIcon: Icons.document_scanner_outlined,
-                onChanged: (val) => setState(() => _selectedDiagnosis = val!),
-              ),
-              const SizedBox(height: 16),
-
-              // Judul Tindakan
-              _buildLabel('Judul Tindakan *'),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _titleController,
-                validator: (v) => v == null || v.isEmpty ? 'Judul wajib diisi' : null,
-                decoration: InputDecoration(
-                  hintText: 'Contoh: Pemulihan Early Blight Daun Bawah',
-                  hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 14),
-                  prefixIcon: const Icon(Icons.edit_outlined, color: AppColors.textSecondary, size: 20),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.primaryGreen, width: 2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 20),
-
-              // Pilih Langkah Tindakan
-              _buildLabel('Pilih Langkah Tindakan (* Min 1)'),
-              const SizedBox(height: 8),
-              ..._availableSteps.asMap().entries.map((e) {
-                final isSelected = _selectedSteps.contains(e.key);
-                return GestureDetector(
-                  onTap: () => setState(() {
-                    if (isSelected) {
-                      _selectedSteps.remove(e.key);
-                    } else {
-                      _selectedSteps.add(e.key);
-                    }
-                  }),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 150),
-                    margin: const EdgeInsets.only(bottom: 8),
-                    padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 12),
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primaryGreenSurface : Colors.white,
-                      borderRadius: BorderRadius.circular(12),
-                      border: Border.all(
-                        color: isSelected ? AppColors.primaryGreen : AppColors.border,
-                        width: isSelected ? 1.5 : 1,
-                      ),
+      body: Column(
+        children: [
+          const TreatmentGradientHeader(title: 'Buat Rencana Rawat'),
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Tanaman Terkait
+                    _buildLabel('Tanaman Terkait *'),
+                    const SizedBox(height: 8),
+                    _buildDropdown(
+                      value: _selectedPlant,
+                      items: plantOptions,
+                      prefixIcon: Icons.eco_outlined,
+                      onChanged: (val) => setState(() => _selectedPlant = val!),
                     ),
-                    child: Row(
-                      children: [
-                        AnimatedContainer(
-                          duration: const Duration(milliseconds: 150),
-                          width: 22,
-                          height: 22,
-                          decoration: BoxDecoration(
-                            color: isSelected ? AppColors.primaryGreen : Colors.transparent,
-                            shape: BoxShape.circle,
-                            border: Border.all(
-                              color: isSelected ? AppColors.primaryGreen : AppColors.textMuted,
-                              width: 2,
-                            ),
-                          ),
-                          child: isSelected
-                              ? const Icon(Icons.check, color: Colors.white, size: 14)
-                              : null,
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: Text(
-                            e.value,
-                            style: TextStyle(
-                              color: isSelected ? AppColors.primaryGreenText : AppColors.textPrimary,
-                              fontWeight: isSelected ? FontWeight.w600 : FontWeight.w400,
-                              fontSize: 14,
-                            ),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                );
-              }),
-              const SizedBox(height: 20),
+                    const SizedBox(height: 16),
 
-              // Target Tanggal Selesai
-              _buildLabel('Target Tanggal Selesai *'),
-              const SizedBox(height: 8),
-              GestureDetector(
-                onTap: _pickDate,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(color: AppColors.border),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_today_rounded,
-                          size: 18, color: AppColors.primaryGreen),
-                      const SizedBox(width: 10),
-                      Text(
-                        _formatDate(_targetDate),
+                    // Dasar Diagnosis
+                    _buildLabel('Dasar Diagnosis *'),
+                    const SizedBox(height: 8),
+                    _buildDropdown(
+                      value: _selectedDiagnosis,
+                      items: _diagnosisOptions,
+                      prefixIcon: Icons.document_scanner_outlined,
+                      onChanged: (val) =>
+                          setState(() => _selectedDiagnosis = val!),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Judul Tindakan
+                    _buildLabel('Judul Tindakan *'),
+                    const SizedBox(height: 8),
+                    _buildInputContainer(
+                      child: TextFormField(
+                        controller: _titleController,
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'Judul wajib diisi'
+                            : null,
                         style: const TextStyle(
-                          fontSize: 15,
-                          color: AppColors.textPrimary,
-                          fontWeight: FontWeight.w500,
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          color: Color(0xFF111827),
+                        ),
+                        decoration: const InputDecoration(
+                          hintText: 'Contoh: Pemulihan Early Blight Daun Bawah',
+                          hintStyle: TextStyle(
+                            fontFamily: 'Inter',
+                            color: Color(0xFF8E8E8E),
+                            fontSize: 13.5,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.edit_outlined,
+                            color: Color(0xFF8E8E8E),
+                            size: 19,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
                         ),
                       ),
-                      const Spacer(),
-                      const Icon(Icons.arrow_drop_down_rounded,
-                          color: AppColors.textSecondary),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 28),
+                    ),
+                    const SizedBox(height: 18),
 
-              // Tombol Simpan
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isSaving ? null : _savePlan,
-                  icon: _isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check_rounded, color: Colors.white, size: 20),
-                  label: Text(
-                    _isSaving ? 'Menyimpan...' : 'Simpan Rencana Penanganan',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 16,
+                    // Pilih Langkah Tindakan
+                    _buildLabel('Pilih Langkah Tindakan (* Min 1)'),
+                    const SizedBox(height: 8),
+                    ..._availableSteps.asMap().entries.map((e) {
+                      final isSelected = _selectedSteps.contains(e.key);
+                      return GestureDetector(
+                        onTap: () => setState(() {
+                          if (isSelected) {
+                            _selectedSteps.remove(e.key);
+                          } else {
+                            _selectedSteps.add(e.key);
+                          }
+                        }),
+                        child: AnimatedContainer(
+                          duration: const Duration(milliseconds: 150),
+                          margin: const EdgeInsets.only(bottom: 8),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 12,
+                          ),
+                          decoration: BoxDecoration(
+                            color: isSelected
+                                ? const Color(0xFFEAF9E7)
+                                : Colors.white,
+                            borderRadius: BorderRadius.circular(18),
+                            border: Border.all(
+                              color: isSelected
+                                  ? const Color(0xFF178401)
+                                  : const Color(0xFFE5E7EB),
+                              width: isSelected ? 1.5 : 1,
+                            ),
+                            boxShadow: const [
+                              BoxShadow(
+                                color: Color(0x0A002600),
+                                blurRadius: 6,
+                                offset: Offset(0, 2),
+                              ),
+                            ],
+                          ),
+                          child: Row(
+                            children: [
+                              AnimatedContainer(
+                                duration: const Duration(milliseconds: 150),
+                                width: 22,
+                                height: 22,
+                                decoration: BoxDecoration(
+                                  color: isSelected
+                                      ? const Color(0xFF178401)
+                                      : Colors.transparent,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(
+                                    color: isSelected
+                                        ? const Color(0xFF178401)
+                                        : const Color(0xFF9CA3AF),
+                                    width: 1.8,
+                                  ),
+                                ),
+                                child: isSelected
+                                    ? const Icon(
+                                        Icons.check_rounded,
+                                        color: Colors.white,
+                                        size: 14,
+                                      )
+                                    : null,
+                              ),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  e.value,
+                                  style: TextStyle(
+                                    fontFamily: 'Inter',
+                                    color: isSelected
+                                        ? const Color(0xFF106804)
+                                        : const Color(0xFF1F2937),
+                                    fontWeight: isSelected
+                                        ? FontWeight.w600
+                                        : FontWeight.w500,
+                                    fontSize: 13.5,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      );
+                    }),
+                    const SizedBox(height: 18),
+
+                    // Target Tanggal Selesai
+                    _buildLabel('Target Tanggal Selesai *'),
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      onTap: _pickDate,
+                      child: _buildInputContainer(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.calendar_today_rounded,
+                                size: 18,
+                                color: Color(0xFF178401),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                _formatDate(_targetDate),
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 14,
+                                  color: Color(0xFF111827),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const Spacer(),
+                              const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: Color(0xFF8E8E8E),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
+                    const SizedBox(height: 24),
+
+                    // Tombol Simpan Gradien Hijau MyTimo
+                    Container(
+                      width: double.infinity,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF389D33), Color(0xFF178401)],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x38002600),
+                            blurRadius: 14,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: _isSaving ? null : _savePlan,
+                          child: Center(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isSaving)
+                                  const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                else
+                                  const Icon(
+                                    Icons.check_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _isSaving
+                                      ? 'Menyimpan...'
+                                      : 'Simpan Rencana Penanganan',
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
                     ),
-                    elevation: 0,
-                  ),
+                    const SizedBox(height: 16),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
-      bottomNavigationBar: const MyTimoBottomNav(activeIndex: 2),
+      bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
     );
   }
 
@@ -289,10 +382,32 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
     return Text(
       text,
       style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
+        fontFamily: 'Inter',
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: Colors.black,
       ),
+    );
+  }
+
+  Widget _buildInputContainer({required Widget child}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFDF4B2C),
+          width: 1.0,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D002600),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 
@@ -302,28 +417,33 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
     required IconData prefixIcon,
     required void Function(String?) onChanged,
   }) {
-    return DropdownButtonFormField<String>(
-      initialValue: value,
-      decoration: InputDecoration(
-        prefixIcon: Icon(prefixIcon, color: AppColors.textSecondary, size: 20),
-        filled: true,
-        fillColor: Colors.white,
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+    return _buildInputContainer(
+      child: DropdownButtonFormField<String>(
+        initialValue: value,
+        isExpanded: true,
+        icon: const Icon(
+          Icons.keyboard_arrow_down_rounded,
+          color: Color(0xFF8E8E8E),
         ),
-        enabledBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.border),
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 14,
+          color: Color(0xFF111827),
         ),
-        focusedBorder: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-          borderSide: const BorderSide(color: AppColors.primaryGreen, width: 2),
+        decoration: InputDecoration(
+          prefixIcon: Icon(prefixIcon, color: const Color(0xFF8E8E8E), size: 19),
+          border: InputBorder.none,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
         ),
+        items: items
+            .map((item) => DropdownMenuItem(
+                  value: item,
+                  child: Text(item, overflow: TextOverflow.ellipsis),
+                ))
+            .toList(),
+        onChanged: onChanged,
       ),
-      items: items.map((item) => DropdownMenuItem(value: item, child: Text(item, overflow: TextOverflow.ellipsis))).toList(),
-      onChanged: onChanged,
     );
   }
 
@@ -390,11 +510,11 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
     provider.createPlan(newPlan);
     setState(() => _isSaving = false);
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('✅ Rencana penanganan berhasil dibuat!'),
-        backgroundColor: AppColors.primaryGreen,
-      ),
+    AppToast.showSuccess(
+      context,
+      title: 'Rencana Dibuat!',
+      subtitle: 'Rencana penanganan berhasil disimpan.',
+      duration: const Duration(milliseconds: 2200),
     );
     Navigator.pop(context);
   }

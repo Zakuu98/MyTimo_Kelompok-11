@@ -1,62 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/plant_model.dart';
+import '../../models/scan_history_model.dart';
 import '../../providers/navigation_provider.dart';
 import '../../providers/plant_provider.dart';
-import '../../theme/app_colors.dart';
+import '../../providers/scan_history_provider.dart';
+import '../../widgets/mytimo_bottom_nav.dart';
 import '../plant_list/plant_detail_screen.dart';
 import 'scan_history_detail_screen.dart';
 
-/// Model item Riwayat Pemindaian sesuai CSS Figma Frame: Riwayat_Scan
-class ScanHistoryItem {
-  final String id;
-  final String title;
-  final String plantName;
-  final String dateTimeText;
-  final String status; // 'Sedang', 'Sehat', 'Parah'
-  final String diseaseName; // 'Early Blight', 'Late Blight', 'Daun Sehat'
-  final double confidence;
-  final String imageAsset;
-  final DateTime date;
-
-  const ScanHistoryItem({
-    required this.id,
-    required this.title,
-    required this.plantName,
-    required this.dateTimeText,
-    required this.status,
-    required this.diseaseName,
-    required this.confidence,
-    required this.imageAsset,
-    required this.date,
-  });
-
-  Color get badgeBgColor {
-    switch (status.toLowerCase()) {
-      case 'sehat':
-        return const Color(0xFFC5F3C1);
-      case 'sedang':
-        return const Color(0xFFEFDF64);
-      case 'parah':
-        return const Color(0xFFFFB1B1);
-      default:
-        return const Color(0xFFE5E7EB);
-    }
-  }
-
-  Color get badgeTextColor {
-    switch (status.toLowerCase()) {
-      case 'sehat':
-        return const Color(0xFF178401);
-      case 'sedang':
-        return const Color(0xFFBA6900);
-      case 'parah':
-        return const Color(0xFFCC0000);
-      default:
-        return const Color(0xFF374151);
-    }
-  }
-}
+export '../../models/scan_history_model.dart';
 
 /// Halaman Riwayat Pemindaian (Riwayat_Scan) sesuai Desain Figma
 /// Mendukung 2 Tampilan Utama:
@@ -380,11 +333,34 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     ];
   }
 
+  /// Menggabungkan item dummy awal dengan item baru dari [ScanHistoryProvider]
+  List<ScanHistoryItem> _combinedItems(BuildContext context) {
+    ScanHistoryProvider? historyProvider;
+    try {
+      historyProvider = Provider.of<ScanHistoryProvider>(context);
+    } catch (_) {}
+
+    if (historyProvider == null) return _allItems;
+
+    final deleted = historyProvider.deletedIds;
+    final updatedNotes = historyProvider.updatedNotes;
+    final combined = <ScanHistoryItem>[
+      ...historyProvider.addedItems,
+      ..._allItems.where((item) => !deleted.contains(item.id)),
+    ];
+    if (updatedNotes.isEmpty) return combined;
+
+    return combined.map((item) {
+      final note = updatedNotes[item.id];
+      return note != null ? item.copyWith(notes: note) : item;
+    }).toList();
+  }
+
   /// Menghitung list data yang telah difilter
-  List<ScanHistoryItem> get _filteredItems {
+  List<ScanHistoryItem> _getFilteredItems(List<ScanHistoryItem> source) {
     final query = _searchController.text.trim().toLowerCase();
 
-    return _allItems.where((item) {
+    return source.where((item) {
       // 1. Filter Kategori Tab / Chip
       if (_selectedCategory != 'Semua') {
         if (!item.diseaseName.toLowerCase().contains(_selectedCategory.toLowerCase())) {
@@ -437,14 +413,14 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
   Widget build(BuildContext context) {
     final mediaQuery = MediaQuery.of(context);
     final topInset = mediaQuery.padding.top;
-    final bottomInset = mediaQuery.padding.bottom;
 
-    final filteredList = _filteredItems;
+    final allCombined = _combinedItems(context);
+    final filteredList = _getFilteredItems(allCombined);
     final isSearchActive = _searchController.text.trim().isNotEmpty;
     final isResultEmpty = filteredList.isEmpty;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF3EDED),
+      backgroundColor: const Color(0xFFF3F5F0),
       body: Column(
         children: [
           // 1. Header Gradient Hijau & Floating Search Bar
@@ -454,7 +430,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               child: isSearchActive && isResultEmpty
                   ? _buildEmptyStateView()
                   : _buildNormalResultView(filteredList),
@@ -464,13 +440,13 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
       ),
       bottomNavigationBar: widget.isEmbeddedInNav
           ? null
-          : _buildBottomNavBar(bottomInset),
+          : const MyTimoBottomNav(activeIndex: 3),
     );
   }
 
   /// Header Gradient hijau dengan Search Bar floating
   Widget _buildHeaderWithSearchBar(double topInset) {
-    final headerContentHeight = topInset + 76;
+    final headerContentHeight = topInset + 92;
     final totalHeaderHeight = headerContentHeight + 24; // 24px ruang untuk separuh search bar
 
     return SizedBox(
@@ -510,9 +486,11 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
               ),
               child: SafeArea(
                 bottom: false,
-                child: Padding(
-                  padding: const EdgeInsets.only(left: 20, right: 20, top: 10),
-                  child: Row(
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 20, right: 20, top: 16),
+                    child: Row(
                     children: [
                       // Tombol Kembali
                       GestureDetector(
@@ -521,7 +499,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                             Navigator.of(context).pop();
                           } else {
                             Provider.of<NavigationProvider>(context, listen: false)
-                                .setIndex(0);
+                                .goBackTab();
                           }
                         },
                         child: Container(
@@ -572,6 +550,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                   ),
                 ),
               ),
+            ),
             ),
           ),
 
@@ -738,31 +717,30 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Kartu Riwayat Pemindaian (342x100, borderRadius 22px) sesuai CSS Figma
+  /// Kartu Riwayat Pemindaian (disamakan ukuran & proporsinya dengan PlantCardItem)
   Widget _buildScanHistoryCard(ScanHistoryItem item) {
     return GestureDetector(
       onTap: () => _showScanDetailDialog(item),
       child: Container(
         width: double.infinity,
-        height: 100,
         padding: const EdgeInsets.all(12),
         decoration: BoxDecoration(
           color: Colors.white,
-          borderRadius: BorderRadius.circular(22),
+          borderRadius: BorderRadius.circular(20),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x17002600), // rgba(0, 38, 0, 0.09)
-              blurRadius: 14,
-              offset: Offset(0, 4),
+              color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+              blurRadius: 6,
+              offset: Offset(0, 2),
             ),
           ],
         ),
         child: Row(
           children: [
-            // Foto Daun (76x76, borderRadius 16px)
+            // Foto Daun (72x72, borderRadius 16px — sama dengan Daftar Tanaman)
             Container(
-              width: 76,
-              height: 76,
+              width: 72,
+              height: 72,
               decoration: BoxDecoration(
                 borderRadius: BorderRadius.circular(16),
                 color: Colors.grey.shade200,
@@ -1302,21 +1280,29 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
   void _showFilterBottomSheet() {
     showModalBottomSheet(
       context: context,
-      backgroundColor: Colors.white,
+      backgroundColor: Colors.transparent,
       isScrollControlled: true,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
       builder: (ctx) {
         return StatefulBuilder(
           builder: (context, setModalState) {
-            return SafeArea(
-              child: Padding(
-                padding: const EdgeInsets.all(20),
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
+            return Container(
+              decoration: const BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.only(
+                  topLeft: Radius.circular(24),
+                  topRight: Radius.circular(24),
+                ),
+              ),
+              padding: EdgeInsets.only(
+                left: 20,
+                right: 20,
+                top: 16,
+                bottom: MediaQuery.of(context).padding.bottom + 20,
+              ),
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
                     Center(
                       child: Container(
                         width: 40,
@@ -1328,14 +1314,35 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Filter Riwayat Pemindaian',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                        color: Colors.black,
-                      ),
+                    Row(
+                      children: [
+                        Image.asset(
+                          'assets/custom_assets/icons/ic_filter.png',
+                          width: 20,
+                          height: 20,
+                          color: const Color(0xFF178401),
+                          errorBuilder: (context, error, stackTrace) =>
+                              const Icon(
+                            Icons.filter_alt_outlined,
+                            size: 20,
+                            color: Color(0xFF178401),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Filter Riwayat Pemindaian',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w700,
+                              fontSize: 16,
+                              color: Color(0xFF111827),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: 16),
 
@@ -1344,11 +1351,12 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                       'Kategori Penyakit:',
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontSize: 13,
+                        color: Color(0xFF374151),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -1359,8 +1367,21 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                           label: Text(cat),
                           selected: isSel,
                           selectedColor: const Color(0xFF178401),
+                          backgroundColor: Colors.white,
+                          checkmarkColor: Colors.white,
+                          side: BorderSide(
+                            color: isSel
+                                ? const Color(0xFF178401)
+                                : const Color(0xFFE5E7EB),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
                           labelStyle: TextStyle(
-                            color: isSel ? Colors.white : Colors.black87,
+                            fontFamily: 'Inter',
+                            color: isSel
+                                ? Colors.white
+                                : const Color(0xFF374151),
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -1378,17 +1399,20 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                       }).toList(),
                     ),
                     const SizedBox(height: 16),
+                    const Divider(color: Color(0xFFE5E7EB)),
+                    const SizedBox(height: 12),
 
                     // Opsi Status
                     const Text(
                       'Tingkat Keparahan / Status:',
                       style: TextStyle(
                         fontFamily: 'Inter',
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         fontSize: 13,
+                        color: Color(0xFF374151),
                       ),
                     ),
-                    const SizedBox(height: 8),
+                    const SizedBox(height: 10),
                     Wrap(
                       spacing: 8,
                       runSpacing: 8,
@@ -1399,8 +1423,21 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                           label: Text(st),
                           selected: isSel,
                           selectedColor: const Color(0xFF178401),
+                          backgroundColor: Colors.white,
+                          checkmarkColor: Colors.white,
+                          side: BorderSide(
+                            color: isSel
+                                ? const Color(0xFF178401)
+                                : const Color(0xFFE5E7EB),
+                          ),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(18),
+                          ),
                           labelStyle: TextStyle(
-                            color: isSel ? Colors.white : Colors.black87,
+                            fontFamily: 'Inter',
+                            color: isSel
+                                ? Colors.white
+                                : const Color(0xFF374151),
                             fontWeight: FontWeight.w600,
                             fontSize: 12,
                           ),
@@ -1417,7 +1454,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                         );
                       }).toList(),
                     ),
-                    const SizedBox(height: 24),
+                    const SizedBox(height: 20),
 
                     // Tombol Aksi Filter
                     Row(
@@ -1439,6 +1476,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                               'Reset',
                               style: TextStyle(
                                 fontFamily: 'Inter',
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                                 color: Color(0xFF178401),
                               ),
@@ -1453,6 +1491,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                             },
                             style: ElevatedButton.styleFrom(
                               backgroundColor: const Color(0xFF178401),
+                              elevation: 0,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(20),
                               ),
@@ -1462,6 +1501,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                               'Terapkan',
                               style: TextStyle(
                                 fontFamily: 'Inter',
+                                fontSize: 13.5,
                                 fontWeight: FontWeight.w700,
                                 color: Colors.white,
                               ),
@@ -1472,10 +1512,9 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                     ),
                   ],
                 ),
-              ),
-            );
-          },
-        );
+              );
+            },
+          );
       },
     );
   }
@@ -1495,7 +1534,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
             bottom: MediaQuery.of(ctx).padding.bottom + 20,
           ),
           decoration: const BoxDecoration(
-            color: Color(0xFFF3EDED),
+            color: Color(0xFFF3F5F0),
             borderRadius: BorderRadius.only(
               topLeft: Radius.circular(28),
               topRight: Radius.circular(28),
@@ -1643,209 +1682,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Custom BottomNavigationBar sesuai CSS Figma Frame: Riwayat_Scan
-  Widget _buildBottomNavBar(double bottomInset) {
-    return SizedBox(
-      height: 80 + (bottomInset > 0 ? bottomInset - 10 : 0),
-      child: Stack(
-        clipBehavior: Clip.none,
-        alignment: Alignment.bottomCenter,
-        children: [
-          // Background Bar Putih
-          Container(
-            height: 64 + bottomInset,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              borderRadius: BorderRadius.only(
-                topLeft: Radius.circular(24),
-                topRight: Radius.circular(24),
-              ),
-              boxShadow: [
-                BoxShadow(
-                  color: Color(0x1A002600), // rgba(0, 38, 0, 0.10)
-                  blurRadius: 16,
-                  offset: Offset(0, -4),
-                ),
-              ],
-            ),
-            padding: EdgeInsets.only(bottom: bottomInset),
-            child: Row(
-              children: [
-                // Tab 0: Beranda
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Beranda',
-                    iconAsset: 'assets/custom_assets/icons/ic_home.png',
-                    fallbackIcon: Icons.home_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(0);
-                      if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).popUntil((route) => route.isFirst);
-                      }
-                    },
-                  ),
-                ),
-
-                // Tab 1: Tanaman
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Tanaman',
-                    iconAsset: 'assets/custom_assets/icons/ic_sprout.png',
-                    fallbackIcon: Icons.eco_outlined,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(1);
-                      if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).popUntil((route) => route.isFirst);
-                      }
-                    },
-                  ),
-                ),
-
-                // Spacer untuk center FAB (width 72)
-                const SizedBox(width: 72),
-
-                // Tab 3: Riwayat (Aktif hijau sesuai CSS #178401)
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Riwayat',
-                    iconAsset: 'assets/custom_assets/icons/ic_clock.png',
-                    fallbackIcon: Icons.history_rounded,
-                    isActive: true,
-                    onTap: () {},
-                  ),
-                ),
-
-                // Tab 4: Monitor
-                Expanded(
-                  child: _buildNavTab(
-                    label: 'Monitor',
-                    iconAsset: 'assets/custom_assets/icons/ic_activity.png',
-                    fallbackIcon: Icons.show_chart_rounded,
-                    isActive: false,
-                    onTap: () {
-                      Provider.of<NavigationProvider>(context, listen: false)
-                          .setIndex(4);
-                      if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).popUntil((route) => route.isFirst);
-                      }
-                    },
-                  ),
-                ),
-              ],
-            ),
-          ),
-
-          // Center Elevated FAB (Pindai)
-          Positioned(
-            top: 0,
-            child: GestureDetector(
-              onTap: () {
-                if (Navigator.of(context).canPop()) {
-                  Navigator.of(context).pop();
-                }
-              },
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Container(
-                    width: 60,
-                    height: 60,
-                    decoration: BoxDecoration(
-                      color: Colors.white,
-                      shape: BoxShape.circle,
-                      boxShadow: [
-                        BoxShadow(
-                          color: const Color(0xFF002600).withValues(alpha: 0.18),
-                          blurRadius: 12,
-                          offset: const Offset(0, 4),
-                        ),
-                      ],
-                    ),
-                    child: Center(
-                      child: Container(
-                        width: 50,
-                        height: 50,
-                        decoration: const BoxDecoration(
-                          gradient: AppColors.homeFabGradient,
-                          shape: BoxShape.circle,
-                        ),
-                        child: const Center(
-                          child: Icon(
-                            Icons.crop_free_rounded,
-                            color: Colors.white,
-                            size: 24,
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                  const SizedBox(height: 2),
-                  const Text(
-                    'Pindai',
-                    style: TextStyle(
-                      fontFamily: 'Inter',
-                      fontSize: 11,
-                      fontWeight: FontWeight.w700,
-                      color: Color(0xFFD91C1C),
-                    ),
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-  Widget _buildNavTab({
-    required String label,
-    required String iconAsset,
-    required IconData fallbackIcon,
-    required bool isActive,
-    required VoidCallback onTap,
-  }) {
-    final color = isActive ? const Color(0xFF178401) : const Color(0xFF8E8E8E);
-
-    return InkWell(
-      onTap: onTap,
-      splashColor: Colors.transparent,
-      highlightColor: Colors.transparent,
-      child: Column(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          Image.asset(
-            iconAsset,
-            width: 22,
-            height: 22,
-            color: color,
-            errorBuilder: (_, _, _) => Icon(
-              fallbackIcon,
-              color: color,
-              size: 22,
-            ),
-          ),
-          const SizedBox(height: 3),
-          FittedBox(
-            fit: BoxFit.scaleDown,
-            child: Text(
-              label,
-              style: TextStyle(
-                fontFamily: 'Inter',
-                fontSize: 11,
-                fontWeight: FontWeight.w700,
-                color: color,
-              ),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
 }
 
 /// Helper Bullet Text untuk Tips Card

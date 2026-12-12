@@ -16,6 +16,18 @@ class AuthProvider extends ChangeNotifier {
   bool _isPasswordObscured = true;
 
   UserModel? get currentUser => _currentUser;
+
+  /// Profil aktif yang selalu tersedia di UI (fallback ke dummy jika belum login)
+  UserModel get activeProfile =>
+      _currentUser ??
+      const UserModel(
+        id: 'usr_default',
+        name: 'Pak Joko Santoso',
+        email: 'joko.santoso@gmail.com',
+        farmLocation: 'Kebun Lembang 0.8 Ha',
+        avatarPath: 'assets/images/farmer_avatar.webp',
+      );
+
   bool get isAuthenticated => _currentUser != null;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
@@ -138,6 +150,60 @@ class AuthProvider extends ChangeNotifier {
         password: newPassword,
       );
     }
+
+    _isLoading = false;
+    notifyListeners();
+    return true;
+  }
+
+  /// Memperbarui data profil pengguna (state lokal; siap disambungkan ke SQLite/API)
+  Future<bool> updateProfile({
+    required String name,
+    required String email,
+    String? farmLocation,
+    String? avatarPath,
+    String? newPassword,
+  }) async {
+    _isLoading = true;
+    _errorMessage = null;
+    notifyListeners();
+
+    // TODO: Ganti simulasi delay dengan query UPDATE ke DatabaseHelper / API backend
+    await Future.delayed(const Duration(milliseconds: 300));
+
+    final trimmedName = name.trim();
+    final normalizedEmail = email.trim().toLowerCase();
+
+    if (trimmedName.isEmpty || normalizedEmail.isEmpty) {
+      _errorMessage = 'Nama dan email wajib diisi';
+      _isLoading = false;
+      notifyListeners();
+      return false;
+    }
+
+    final current = activeProfile;
+    final oldEmail = current.email.trim().toLowerCase();
+    final oldAccount = _registeredAccounts[oldEmail];
+    final effectivePassword = (newPassword != null && newPassword.isNotEmpty)
+        ? newPassword
+        : (oldAccount?.password ?? 'KebunTomat123!');
+
+    if (oldEmail != normalizedEmail) {
+      _registeredAccounts.remove(oldEmail);
+    }
+    _registeredAccounts[normalizedEmail] = (
+      name: trimmedName,
+      password: effectivePassword,
+    );
+
+    _currentUser = current.copyWith(
+      name: trimmedName,
+      email: normalizedEmail,
+      farmLocation: farmLocation?.trim().isNotEmpty == true
+          ? farmLocation!.trim()
+          : current.farmLocation,
+      avatarPath: avatarPath ?? current.avatarPath,
+    );
 
     _isLoading = false;
     notifyListeners();

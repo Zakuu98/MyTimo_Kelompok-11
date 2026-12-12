@@ -25,12 +25,14 @@ class MainMenuSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // 4 Items Row
-        Row(
-          children: [
-            // Item 1: Data Tanaman
-            Expanded(
-              child: _buildMenuItem(
+        // 4 Items Row (scrollable horizontal agar tiap label tampil rapi 1 baris)
+        SingleChildScrollView(
+          scrollDirection: Axis.horizontal,
+          physics: const BouncingScrollPhysics(),
+          child: Row(
+            children: [
+              // Item 1: Data Tanaman
+              _buildMenuItem(
                 context,
                 title: 'Data Tanaman',
                 circleGradient: AppColors.homeMenuSproutGrad,
@@ -42,12 +44,10 @@ class MainMenuSection extends StatelessWidget {
                   context.read<NavigationProvider>().setIndex(1);
                 },
               ),
-            ),
-            const SizedBox(width: 10),
+              const SizedBox(width: 10),
 
-            // Item 2: Riwayat Scan
-            Expanded(
-              child: _buildMenuItem(
+              // Item 2: Riwayat Scan
+              _buildMenuItem(
                 context,
                 title: 'Riwayat Scan',
                 circleGradient: AppColors.homeMenuClockGrad,
@@ -59,12 +59,10 @@ class MainMenuSection extends StatelessWidget {
                   context.read<NavigationProvider>().setIndex(3);
                 },
               ),
-            ),
-            const SizedBox(width: 10),
+              const SizedBox(width: 10),
 
-            // Item 3: Rencana Rawat
-            Expanded(
-              child: _buildMenuItem(
+              // Item 3: Rencana Rawat
+              _buildMenuItem(
                 context,
                 title: 'Rencana Rawat',
                 circleGradient: AppColors.homeMenuClipGrad,
@@ -74,12 +72,10 @@ class MainMenuSection extends StatelessWidget {
                   _showTreatmentPlanModal(context);
                 },
               ),
-            ),
-            const SizedBox(width: 10),
+              const SizedBox(width: 10),
 
-            // Item 4: Monitoring
-            Expanded(
-              child: _buildMenuItem(
+              // Item 4: Monitoring
+              _buildMenuItem(
                 context,
                 title: 'Monitoring',
                 circleGradient: AppColors.homeMenuActivityGrad,
@@ -91,8 +87,8 @@ class MainMenuSection extends StatelessWidget {
                   context.read<NavigationProvider>().setIndex(4);
                 },
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ],
     );
@@ -113,26 +109,27 @@ class MainMenuSection extends StatelessWidget {
         onTap: onTap,
         borderRadius: BorderRadius.circular(18),
         child: Container(
-          height: 92,
+          width: 96,
+          height: 86,
           decoration: BoxDecoration(
             color: Colors.white,
             borderRadius: BorderRadius.circular(18),
-            boxShadow: [
+            boxShadow: const [
               BoxShadow(
-                color: Colors.black.withValues(alpha: 0.10),
-                blurRadius: 8,
-                offset: const Offset(0, 2),
+                color: Color(0x08002600),
+                blurRadius: 6,
+                offset: Offset(0, 2),
               ),
             ],
           ),
-          padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 8),
+          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 10),
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
               // Circle 44x44
               Container(
-                width: 44,
-                height: 44,
+                width: 42,
+                height: 42,
                 decoration: BoxDecoration(
                   gradient: circleGradient,
                   shape: BoxShape.circle,
@@ -141,35 +138,37 @@ class MainMenuSection extends StatelessWidget {
                   child: iconAsset != null
                       ? Image.asset(
                           iconAsset,
-                          width: 24,
-                          height: 24,
+                          width: 22,
+                          height: 22,
                           color: iconColor,
                           errorBuilder: (context, error, stackTrace) => Icon(
                             fallbackIcon,
                             color: iconColor,
-                            size: 24,
+                            size: 22,
                           ),
                         )
                       : Icon(
                           fallbackIcon,
                           color: iconColor,
-                          size: 24,
+                          size: 22,
                         ),
                 ),
               ),
-              const SizedBox(height: 6),
+              const SizedBox(height: 8),
 
-              // Title
-              Text(
-                title.trim(),
-                textAlign: TextAlign.center,
-                maxLines: 2,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 11.0,
-                  fontWeight: FontWeight.w700,
-                  color: Color(0xFF000000),
-                  height: 1.15,
+              // Title (1 baris rapi)
+              FittedBox(
+                fit: BoxFit.scaleDown,
+                child: Text(
+                  title.trim(),
+                  textAlign: TextAlign.center,
+                  maxLines: 1,
+                  style: const TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 11.0,
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF000000),
+                  ),
                 ),
               ),
             ],
@@ -254,6 +253,32 @@ class MainMenuSection extends StatelessWidget {
                   leading: const Icon(Icons.schedule_rounded, color: Color(0xFFBA6900)),
                   title: const Text('Sanitasi Daun Terinfeksi (Bedeng 1)', style: TextStyle(fontWeight: FontWeight.w600)),
                   subtitle: const Text('Jadwal: Besok sore pukul 16:00 WIB', style: TextStyle(fontSize: 12)),
+                ),
+                const SizedBox(height: 16),
+                SizedBox(
+                  width: double.infinity,
+                  height: 46,
+                  child: ElevatedButton(
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: const Color(0xFF178401),
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(14),
+                      ),
+                    ),
+                    onPressed: () {
+                      Navigator.pop(context);
+                      Navigator.pushNamed(context, '/treatment');
+                    },
+                    child: const Text(
+                      'Buka Halaman Rencana Rawat',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontWeight: FontWeight.w700,
+                        fontSize: 14,
+                      ),
+                    ),
+                  ),
                 ),
               ],
             ),

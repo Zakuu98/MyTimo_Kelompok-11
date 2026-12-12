@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
+import '../../providers/dashboard_provider.dart';
 import '../../theme/app_colors.dart';
 import 'widgets/home_header_card.dart';
 import 'widgets/main_menu_section.dart';
@@ -13,8 +15,6 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final topPadding = MediaQuery.of(context).padding.top;
-
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
@@ -28,28 +28,13 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header Gradient Section (Height: ~230px, bottom radius 28px)
-              Container(
-                decoration: BoxDecoration(
-                  gradient: AppColors.homeHeaderGradientFigma,
-                  borderRadius: const BorderRadius.vertical(
-                    bottom: Radius.circular(28),
-                  ),
-                  boxShadow: [
-                    BoxShadow(
-                      color: Colors.black.withValues(alpha: 0.14),
-                      blurRadius: 10,
-                      offset: const Offset(0, 4),
-                    ),
-                  ],
-                ),
-                padding: EdgeInsets.only(
-                  top: topPadding + 14,
-                  bottom: 24,
-                  left: 24,
-                  right: 24,
-                ),
-                child: const HomeHeaderCard(),
+              // Header Gradient Section dengan Floating Search Bar (posisi sama dengan Riwayat)
+              HomeHeaderCard(
+                onSearchChanged: (query) {
+                  try {
+                    context.read<DashboardProvider>().setSearchQuery(query);
+                  } catch (_) {}
+                },
               ),
 
               // Content Body
@@ -58,27 +43,27 @@ class HomeScreen extends StatelessWidget {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: const [
-                    SizedBox(height: 18),
+                    SizedBox(height: 16),
 
                     // Banner Scan Card
                     ScanBannerCard(),
 
-                    SizedBox(height: 18),
+                    SizedBox(height: 16),
 
                     // 3 Stats Cards: Total Tanaman, Perlu Rawat, Daun Sehat
                     StatsSummaryRow(),
 
-                    SizedBox(height: 20),
+                    SizedBox(height: 18),
 
                     // Menu Utama (Data Tanaman, Riwayat Scan, Rencana Rawat, Monitoring)
                     MainMenuSection(),
 
-                    SizedBox(height: 22),
+                    SizedBox(height: 20),
 
                     // Pemeriksaan Terbaru (Tomat Cherry Blok A & Tomat Servo Bedeng 1)
                     RecentDiagnosisSection(),
 
-                    SizedBox(height: 32),
+                    SizedBox(height: 28),
                   ],
                 ),
               ),
