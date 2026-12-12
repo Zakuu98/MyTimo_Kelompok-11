@@ -33,74 +33,213 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final topInset = MediaQuery.of(context).padding.top;
+
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: AppColors.textWhite,
-        title: const Text(
-          'Rencana Penanganan',
-          style: TextStyle(color: AppColors.textWhite, fontSize: 18, fontWeight: FontWeight.w700),
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textWhite),
-        elevation: 0,
-      ),
       body: Column(
         children: [
-          _buildSearchBar(),
+          _buildHeaderWithSearchBar(topInset),
           _buildTabFilter(),
           Expanded(child: _buildPlanList()),
         ],
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: AppColors.primaryGreen,
-        onPressed: () {
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (_) => ChangeNotifierProvider.value(
-                value: context.read<TreatmentProvider>(),
-                child: const AddTreatmentScreen(),
-              ),
+      floatingActionButton: Container(
+        width: 56,
+        height: 56,
+        decoration: BoxDecoration(
+          gradient: const LinearGradient(
+            colors: [Color(0xFF389D33), Color(0xFF178401)],
+            begin: Alignment.topLeft,
+            end: Alignment.bottomRight,
+          ),
+          shape: BoxShape.circle,
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x3D002600),
+              blurRadius: 12,
+              offset: Offset(0, 4),
             ),
-          );
-        },
-        child: const Icon(Icons.add_rounded, color: AppColors.textWhite),
+          ],
+        ),
+        child: Material(
+          color: Colors.transparent,
+          shape: const CircleBorder(),
+          child: InkWell(
+            customBorder: const CircleBorder(),
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => ChangeNotifierProvider.value(
+                    value: context.read<TreatmentProvider>(),
+                    child: const AddTreatmentScreen(),
+                  ),
+                ),
+              );
+            },
+            child: const Icon(
+              Icons.add_rounded,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+        ),
       ),
       bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
     );
   }
 
-  Widget _buildSearchBar() {
-    return Container(
-      color: AppColors.primaryGreen,
-      padding: const EdgeInsets.fromLTRB(
-          AppSizes.p16, 0, AppSizes.p16, AppSizes.p16),
-      child: TextField(
-        controller: _searchController,
-        onChanged: (val) => setState(() => _searchQuery = val),
-        style: const TextStyle(color: AppColors.textPrimary),
-        decoration: InputDecoration(
-          hintText: 'Cari rencana atau tanaman...',
-          hintStyle: AppTextStyles.formHint,
-          prefixIcon: const Icon(Icons.search_rounded, color: AppColors.textSecondary),
-          suffixIcon: _searchQuery.isNotEmpty
-              ? IconButton(
-                  icon: const Icon(Icons.clear_rounded, color: AppColors.textSecondary),
-                  onPressed: () {
-                    _searchController.clear();
-                    setState(() => _searchQuery = '');
-                  },
-                )
-              : null,
-          filled: true,
-          fillColor: AppColors.surface,
-          contentPadding: const EdgeInsets.symmetric(vertical: AppSizes.p12),
-          border: OutlineInputBorder(
-            borderRadius: AppSizes.roundedXL,
-            borderSide: BorderSide.none,
+  Widget _buildHeaderWithSearchBar(double topInset) {
+    final headerContentHeight = topInset + 92;
+    final totalHeaderHeight = headerContentHeight + 24;
+
+    return SizedBox(
+      height: totalHeaderHeight,
+      child: Stack(
+        clipBehavior: Clip.none,
+        children: [
+          Positioned(
+            top: 0,
+            left: 0,
+            right: 0,
+            height: headerContentHeight,
+            child: Container(
+              decoration: const BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    Color(0xFF599151),
+                    Color(0xFF2C961B),
+                    Color(0xFF6FBD5F),
+                  ],
+                  stops: [0.0, 0.55, 1.0],
+                ),
+                borderRadius: BorderRadius.only(
+                  bottomLeft: Radius.circular(28),
+                  bottomRight: Radius.circular(28),
+                ),
+                boxShadow: [
+                  BoxShadow(
+                    color: Color(0x24002600),
+                    blurRadius: 10,
+                    offset: Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: SafeArea(
+                bottom: false,
+                child: Align(
+                  alignment: Alignment.topCenter,
+                  child: Padding(
+                    padding: const EdgeInsets.only(left: 20, right: 20, top: 16),
+                    child: Row(
+                      children: [
+                        GestureDetector(
+                          onTap: () => Navigator.of(context).maybePop(),
+                          child: Container(
+                            width: 36,
+                            height: 36,
+                            color: Colors.transparent,
+                            alignment: Alignment.centerLeft,
+                            child: const Icon(
+                              Icons.arrow_back_rounded,
+                              color: Colors.white,
+                              size: 22,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Expanded(
+                          child: Text(
+                            'Rencana Penanganan',
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Colors.white,
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
           ),
-        ),
+
+          // Floating Search Bar
+          Positioned(
+            bottom: 0,
+            left: 24,
+            right: 24,
+            height: 48,
+            child: Container(
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(24),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x1F002600),
+                    blurRadius: 10,
+                    offset: Offset(0, 3),
+                  ),
+                ],
+              ),
+              child: Row(
+                children: [
+                  const SizedBox(width: 16),
+                  const Icon(
+                    Icons.search_rounded,
+                    color: Color(0xFF8E8E8E),
+                    size: 20,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: TextField(
+                      controller: _searchController,
+                      onChanged: (val) => setState(() => _searchQuery = val),
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: Color(0xFF111827),
+                      ),
+                      decoration: InputDecoration(
+                        isDense: true,
+                        contentPadding: EdgeInsets.zero,
+                        hintText: 'Cari rencana atau tanaman...',
+                        hintStyle: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13,
+                          color: Color(0xFF8E8E8E),
+                        ),
+                        border: InputBorder.none,
+                        suffixIcon: _searchQuery.isNotEmpty
+                            ? IconButton(
+                                icon: const Icon(
+                                  Icons.clear_rounded,
+                                  size: 18,
+                                  color: Color(0xFF8E8E8E),
+                                ),
+                                onPressed: () {
+                                  _searchController.clear();
+                                  setState(() => _searchQuery = '');
+                                },
+                              )
+                            : null,
+                      ),
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                ],
+              ),
+            ),
+          ),
+        ],
       ),
     );
   }
@@ -117,39 +256,63 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen> {
           ('Selesai', selesai),
         ];
         return Container(
-          color: AppColors.surface,
-          padding: const EdgeInsets.symmetric(
-              horizontal: AppSizes.p16, vertical: AppSizes.p10),
-          child: Row(
-            children: tabs.asMap().entries.map((entry) {
-              final isSelected = _selectedTab == entry.key;
-              final label = entry.value.$1;
-              final count = entry.value.$2;
-              return Padding(
-                padding: const EdgeInsets.only(right: AppSizes.p8),
-                child: GestureDetector(
-                  onTap: () => setState(() => _selectedTab = entry.key),
-                  child: Container(
-                    padding: const EdgeInsets.symmetric(
-                        horizontal: AppSizes.p14, vertical: AppSizes.p8),
-                    decoration: BoxDecoration(
-                      color: isSelected ? AppColors.primaryGreen : AppColors.background,
-                      borderRadius: AppSizes.roundedFull,
-                      border: Border.all(
-                        color: isSelected ? AppColors.primaryGreen : AppColors.border,
+          padding: const EdgeInsets.symmetric(vertical: 12),
+          child: SingleChildScrollView(
+            scrollDirection: Axis.horizontal,
+            physics: const BouncingScrollPhysics(),
+            padding: const EdgeInsets.symmetric(horizontal: 20),
+            child: Row(
+              children: tabs.asMap().entries.map((entry) {
+                final isSelected = _selectedTab == entry.key;
+                final label = entry.value.$1;
+                final count = entry.value.$2;
+                return Padding(
+                  padding: const EdgeInsets.only(right: 8),
+                  child: GestureDetector(
+                    onTap: () => setState(() => _selectedTab = entry.key),
+                    child: Container(
+                      height: 34,
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      alignment: Alignment.center,
+                      decoration: BoxDecoration(
+                        gradient: isSelected
+                            ? AppColors.plantListChipActiveGradient
+                            : null,
+                        color: isSelected ? null : Colors.white,
+                        borderRadius: BorderRadius.circular(18),
+                        border: isSelected
+                            ? null
+                            : Border.all(
+                                color: const Color(0xFFE5E7EB),
+                                width: 1,
+                              ),
+                        boxShadow: isSelected
+                            ? const [
+                                BoxShadow(
+                                  color: Color(0x33178401),
+                                  blurRadius: 6,
+                                  offset: Offset(0, 2),
+                                ),
+                              ]
+                            : null,
                       ),
-                    ),
-                    child: Text(
-                      '$label ($count)',
-                      style: AppTextStyles.badgeText.copyWith(
-                        color: isSelected ? AppColors.textWhite : AppColors.textSecondary,
-                        fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
+                      child: Text(
+                        '$label ($count)',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12,
+                          fontWeight:
+                              isSelected ? FontWeight.w700 : FontWeight.w500,
+                          color: isSelected
+                              ? Colors.white
+                              : const Color(0xFF4B5563),
+                        ),
                       ),
                     ),
                   ),
-                ),
-              );
-            }).toList(),
+                );
+              }).toList(),
+            ),
           ),
         );
       },
@@ -184,9 +347,9 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen> {
         }
 
         return ListView.separated(
-          padding: const EdgeInsets.all(AppSizes.p16),
+          padding: const EdgeInsets.fromLTRB(20, 8, 20, 96),
           itemCount: plans.length,
-          separatorBuilder: (context, index) => const SizedBox(height: AppSizes.p12),
+          separatorBuilder: (context, index) => const SizedBox(height: 12),
           itemBuilder: (context, index) =>
               _buildPlanCard(context, plans[index], provider),
         );

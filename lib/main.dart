@@ -3,23 +3,30 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:provider/provider.dart';
 
+import 'models/plant_model.dart';
 import 'providers/auth_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/navigation_provider.dart';
 import 'providers/plant_provider.dart';
+import 'providers/scan_history_provider.dart';
 import 'providers/treatment_provider.dart';
-import 'screens/treatment/treatment_plan_screen.dart';
-import 'screens/treatment/treatment_recommendation_screen.dart';
-import 'screens/treatment/treatment_status_screen.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
-import 'screens/history/scan_history_screen.dart';
 import 'screens/landing/landing_screen.dart';
 import 'screens/main_navigation_screen.dart';
-import 'screens/plants/add_plant_screen.dart';
-import 'screens/plants/plant_list_screen.dart';
+import 'screens/monitoring/monitoring_dashboard_screen.dart';
+import 'screens/plant_list/add_plant_screen.dart';
+import 'screens/plant_list/edit_plant_screen.dart';
+import 'screens/plant_list/plant_detail_screen.dart';
+import 'screens/plant_list/plant_list_screen.dart';
+import 'screens/profile/edit_profile_screen.dart';
+import 'screens/profile/profile_screen.dart';
 import 'screens/scan/camera_scan_screen.dart';
+import 'screens/scan/scan_history_screen.dart';
+import 'screens/treatment/treatment_plan_screen.dart';
+import 'screens/treatment/treatment_recommendation_screen.dart';
+import 'screens/treatment/treatment_status_screen.dart';
 import 'theme/app_colors.dart';
 
 void main() {
@@ -33,54 +40,13 @@ void main() {
   runApp(const MyApp());
 }
 
-/// Root widget — di web dibungkus frame HP, di mobile langsung full screen
+/// Root widget aplikasi MyTimo
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
   @override
   Widget build(BuildContext context) {
-    // Widget utama aplikasi
-    final providers = MultiProvider(
-      providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => DashboardProvider()),
-        ChangeNotifierProvider(create: (_) => NavigationProvider()),
-        ChangeNotifierProvider(create: (_) => PlantProvider()),
-        ChangeNotifierProvider(create: (_) => TreatmentProvider()),
-      ],
-      child: const MyTimoApp(),
-    );
-
-    // Di web: tampilkan dalam bingkai HP
-    if (kIsWeb) {
-      return MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: Scaffold(
-          backgroundColor: const Color(0xFF0d0d1a),
-          body: Center(
-            child: Container(
-              width: 390,
-              height: 844,
-              clipBehavior: Clip.antiAlias,
-              decoration: BoxDecoration(
-                borderRadius: BorderRadius.circular(44),
-                boxShadow: const [
-                  BoxShadow(
-                    color: Color(0xAA000000),
-                    blurRadius: 70,
-                    spreadRadius: 20,
-                  ),
-                ],
-              ),
-              child: providers,
-            ),
-          ),
-        ),
-      );
-    }
-
-    // Di HP asli: langsung full screen
-    return providers;
+    return const MyTimoApp();
   }
 }
 
@@ -90,9 +56,63 @@ class MyTimoApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      title: 'MyTimo',
-      debugShowCheckedModeBanner: false,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        ChangeNotifierProvider(create: (_) => DashboardProvider()),
+        ChangeNotifierProvider(create: (_) => NavigationProvider()),
+        ChangeNotifierProvider(create: (_) => PlantProvider()),
+        ChangeNotifierProvider(create: (_) => ScanHistoryProvider()),
+        ChangeNotifierProvider(create: (_) => TreatmentProvider()),
+      ],
+      child: MaterialApp(
+        title: 'MyTimo',
+        debugShowCheckedModeBanner: false,
+        builder: (context, child) {
+          if (!kIsWeb || child == null) return child ?? const SizedBox.shrink();
+          return LayoutBuilder(
+            builder: (context, constraints) {
+              if (constraints.maxWidth <= 500) {
+                return child;
+              }
+              return ColoredBox(
+                color: const Color(0xFF0d0d1a),
+                child: Center(
+                  child: Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: FittedBox(
+                      fit: BoxFit.contain,
+                      child: Container(
+                        width: 390,
+                        height: 844,
+                        clipBehavior: Clip.antiAlias,
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(44),
+                          boxShadow: const [
+                            BoxShadow(
+                              color: Color(0xAA000000),
+                              blurRadius: 70,
+                              spreadRadius: 20,
+                            ),
+                          ],
+                        ),
+                        child: MediaQuery(
+                          data: MediaQuery.of(context).copyWith(
+                            size: const Size(390, 844),
+                            padding: EdgeInsets.zero,
+                            viewPadding: EdgeInsets.zero,
+                            viewInsets: EdgeInsets.zero,
+                          ),
+                          child: child,
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              );
+            },
+          );
+        },
       theme: ThemeData(
         useMaterial3: true,
         colorScheme: ColorScheme.fromSeed(
@@ -128,7 +148,30 @@ class MyTimoApp extends StatelessWidget {
         '/treatment/recommendation': (context) =>
             const TreatmentRecommendationScreen(),
         '/treatment/status': (context) => const TreatmentStatusScreen(),
+        '/monitoring': (context) => const MonitoringDashboardScreen(),
+        '/profile': (context) => const ProfileScreen(),
+        '/edit-profile': (context) => const EditProfileScreen(),
       },
+      onGenerateRoute: (settings) {
+        if (settings.name == '/plant-detail') {
+          final plant = settings.arguments as PlantModel?;
+          if (plant != null) {
+            return MaterialPageRoute(
+              builder: (context) => PlantDetailScreen(plant: plant),
+            );
+          }
+        }
+        if (settings.name == '/edit-plant') {
+          final plant = settings.arguments as PlantModel?;
+          if (plant != null) {
+            return MaterialPageRoute(
+              builder: (context) => EditPlantScreen(plant: plant),
+            );
+          }
+        }
+        return null;
+      },
+      ),
     );
   }
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
+import 'widgets/treatment_gradient_header.dart';
 
 /// Screen 22: Panduan Pencegahan
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
@@ -66,22 +67,9 @@ class _PreventionScreenState extends State<PreventionScreen> {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: AppColors.textWhite,
-        elevation: 0,
-        title: const Text(
-          'Panduan Pencegahan',
-          style: TextStyle(
-            color: AppColors.textWhite,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textWhite),
-      ),
       body: Column(
         children: [
+          const TreatmentGradientHeader(title: 'Panduan Pencegahan'),
           // Tab switcher sesuai Figma
           _buildTabSwitcher(),
           // Daftar tips
@@ -119,7 +107,7 @@ class _PreventionScreenState extends State<PreventionScreen> {
                     color: _selectedTab == 0 ? Colors.white : Colors.transparent,
                     borderRadius: BorderRadius.circular(10),
                     boxShadow: _selectedTab == 0
-                        ? [BoxShadow(color: Colors.black.withOpacity(0.08), blurRadius: 4, offset: const Offset(0, 2))]
+                        ? [BoxShadow(color: Colors.black.withValues(alpha: 0.08), blurRadius: 4, offset: const Offset(0, 2))]
                         : [],
                   ),
                   child: Text(
@@ -179,7 +167,7 @@ class _PreventionScreenState extends State<PreventionScreen> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

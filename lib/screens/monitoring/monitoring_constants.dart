@@ -7,7 +7,7 @@ class MonitoringConstants {
 
   // --- WARNA SPESIFIK FIGMA (Modul 4) ---
   /// Warna latar belakang layar Frame 27 (#F3EDED)
-  static const Color screenBackground = Color(0xFFF3EDED);
+  static const Color screenBackground = Color(0xFFF3F5F0);
 
   /// Warna hijau tombol utama "+ Tambah Tanaman Baru" / "Pindai Tanaman" (#2D7A42)
   static const Color primaryActionGreen = Color(0xFF2D7A42);

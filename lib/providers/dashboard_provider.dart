@@ -11,12 +11,31 @@ class DashboardProvider extends ChangeNotifier {
     humidity: '76%',
     humidityAlertTitle: 'Kelembapan Tinggi 76% AI',
     humidityBadgeText: 'Waspada Jamur!',
-    totalDetections: 24,
-    healthyPercentage: 88,
+    totalDetections: 12,
+    healthyPercentage: 75,
     activeThreatCount: 3,
   );
 
   final List<DiseaseModel> _diseases = [
+    const DiseaseModel(
+      id: 'early_blight',
+      localName: 'Early Blight',
+      scientificName: 'Alternaria solani',
+      category: 'Jamur',
+      description:
+          'Bercak cincin konsentris coklat kehitaman pada daun bagian bawah tanaman tomat. Menyebabkan daun mengering dan gugur sebelum panen.',
+      treatmentSteps: [
+        'Pangkas daun yang terinfeksi dan buang jauh dari area kebun.',
+        'Semprotkan fungisida kontak berbahan aktif Mankozeb 2-3 g/L.',
+        'Atur jarak tanam agar sirkulasi udara lebih lancar.',
+      ],
+      preventionSteps: [
+        'Lakukan rotasi tanaman non-Solanaceae minimal 2 musim.',
+        'Gunakan mulsa plastik perak untuk menekan percikan air tanah.',
+        'Hindari penyiraman daun secara langsung (overhead watering).',
+      ],
+      imagePath: 'assets/images/hero_tomatoes.webp',
+    ),
     const DiseaseModel(
       id: 'dis_01',
       localName: 'Late Blight',
@@ -78,9 +97,32 @@ class DashboardProvider extends ChangeNotifier {
     ),
   ];
 
+  String _searchQuery = '';
+
   WeatherStatModel get weatherStat => _weatherStat;
   List<DiseaseModel> get diseases => List.unmodifiable(_diseases);
   List<DiagnosisHistoryModel> get recentDiagnoses => List.unmodifiable(_recentDiagnoses);
+  String get searchQuery => _searchQuery;
+
+  void setSearchQuery(String query) {
+    final trimmed = query.trim();
+    if (_searchQuery != trimmed) {
+      _searchQuery = trimmed;
+      notifyListeners();
+    }
+  }
+
+  void incrementPlantCount() {
+    final total = _weatherStat.totalDetections + 1;
+    final healthy = total > 0
+        ? (((total - _weatherStat.activeThreatCount) / total) * 100).round()
+        : 100;
+    _weatherStat = _weatherStat.copyWith(
+      totalDetections: total,
+      healthyPercentage: healthy,
+    );
+    notifyListeners();
+  }
 
   void updateWeatherStat(WeatherStatModel newStat) {
     _weatherStat = newStat;

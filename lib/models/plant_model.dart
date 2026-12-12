@@ -1,52 +1,111 @@
-/// Model entitas Data Tanaman sesuai PRD Bab 2.5 & Desain Baru MyTimo
+import 'package:flutter/material.dart';
+import '../theme/app_colors.dart';
+
+/// Model entitas Data Tanaman tomat sesuai Desain Figma Frame: plant_list
 class PlantModel {
   final String id;
   final String name;
   final String variety;
-  final String plantingDate;
+  final int hst; // Hari Setelah Tanam
   final String location;
-  final String initialNotes;
-  final String status; // 'Sehat', 'Perlu Rawat', 'Parah', 'Late Blight'
-  final int totalScans;
+  final String status; // 'Sehat', 'Perlu Rawat', 'Parah'
+  final String badgeText; // 'Early Blight', 'Sehat', 'Late Blight', dll.
   final String imagePath;
-  final DateTime createdAt;
+  final bool isNew; // Penanda untuk data yang baru ditambahkan
+  final String? plantingDate; // Tanggal tanam
+  final String? notes; // Catatan awal
 
   const PlantModel({
     required this.id,
     required this.name,
-    this.variety = '',
-    required this.plantingDate,
+    required this.variety,
+    required this.hst,
     required this.location,
-    this.initialNotes = '',
-    this.status = 'Sehat',
-    this.totalScans = 0,
-    this.imagePath = 'assets/images/hero_tomatoes.webp',
-    required this.createdAt,
+    required this.status,
+    required this.badgeText,
+    required this.imagePath,
+    this.isNew = false,
+    this.plantingDate,
+    this.notes,
   });
+
+  /// Warna latar belakang badge diagnosis
+  Color get badgeBgColor {
+    switch (badgeText.toLowerCase()) {
+      case 'sehat':
+        return AppColors.plantBadgeSehatBg;
+      case 'early blight':
+        return AppColors.plantBadgeEarlyBlightBg;
+      case 'late blight':
+      case 'septoria':
+        return AppColors.plantBadgeLateBlightBg;
+      case 'belum scan':
+      case 'belum dipindai':
+        return const Color(0xFFF1F5F9);
+      default:
+        if (status.toLowerCase() == 'sehat') {
+          return AppColors.plantBadgeSehatBg;
+        } else if (status.toLowerCase() == 'perlu rawat') {
+          return AppColors.plantBadgeEarlyBlightBg;
+        } else if (status.toLowerCase() == 'belum dipindai') {
+          return const Color(0xFFF1F5F9);
+        } else {
+          return AppColors.plantBadgeLateBlightBg;
+        }
+    }
+  }
+
+  /// Warna teks badge diagnosis
+  Color get badgeTextColor {
+    switch (badgeText.toLowerCase()) {
+      case 'sehat':
+        return AppColors.plantBadgeSehatText;
+      case 'early blight':
+        return AppColors.plantBadgeEarlyBlightText;
+      case 'late blight':
+      case 'septoria':
+        return AppColors.plantBadgeLateBlightText;
+      case 'belum scan':
+      case 'belum dipindai':
+        return const Color(0xFF64748B);
+      default:
+        if (status.toLowerCase() == 'sehat') {
+          return AppColors.plantBadgeSehatText;
+        } else if (status.toLowerCase() == 'perlu rawat') {
+          return AppColors.plantBadgeEarlyBlightText;
+        } else if (status.toLowerCase() == 'belum dipindai') {
+          return const Color(0xFF64748B);
+        } else {
+          return AppColors.plantBadgeLateBlightText;
+        }
+    }
+  }
 
   PlantModel copyWith({
     String? id,
     String? name,
     String? variety,
-    String? plantingDate,
+    int? hst,
     String? location,
-    String? initialNotes,
     String? status,
-    int? totalScans,
+    String? badgeText,
     String? imagePath,
-    DateTime? createdAt,
+    bool? isNew,
+    String? plantingDate,
+    String? notes,
   }) {
     return PlantModel(
       id: id ?? this.id,
       name: name ?? this.name,
       variety: variety ?? this.variety,
-      plantingDate: plantingDate ?? this.plantingDate,
+      hst: hst ?? this.hst,
       location: location ?? this.location,
-      initialNotes: initialNotes ?? this.initialNotes,
       status: status ?? this.status,
-      totalScans: totalScans ?? this.totalScans,
+      badgeText: badgeText ?? this.badgeText,
       imagePath: imagePath ?? this.imagePath,
-      createdAt: createdAt ?? this.createdAt,
+      isNew: isNew ?? this.isNew,
+      plantingDate: plantingDate ?? this.plantingDate,
+      notes: notes ?? this.notes,
     );
   }
 
@@ -54,16 +113,15 @@ class PlantModel {
     return PlantModel(
       id: json['id'] as String,
       name: json['name'] as String,
-      variety: (json['variety'] as String?) ?? '',
-      plantingDate: json['plantingDate'] as String,
+      variety: json['variety'] as String,
+      hst: json['hst'] as int,
       location: json['location'] as String,
-      initialNotes: (json['initialNotes'] as String?) ?? '',
-      status: (json['status'] as String?) ?? 'Sehat',
-      totalScans: (json['totalScans'] as num?)?.toInt() ?? 0,
-      imagePath: (json['imagePath'] as String?) ?? 'assets/images/hero_tomatoes.webp',
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now(),
+      status: json['status'] as String,
+      badgeText: json['badgeText'] as String,
+      imagePath: json['imagePath'] as String,
+      isNew: json['isNew'] as bool? ?? false,
+      plantingDate: json['plantingDate'] as String?,
+      notes: json['notes'] as String?,
     );
   }
 
@@ -72,13 +130,14 @@ class PlantModel {
       'id': id,
       'name': name,
       'variety': variety,
-      'plantingDate': plantingDate,
+      'hst': hst,
       'location': location,
-      'initialNotes': initialNotes,
       'status': status,
-      'totalScans': totalScans,
+      'badgeText': badgeText,
       'imagePath': imagePath,
-      'createdAt': createdAt.toIso8601String(),
+      'isNew': isNew,
+      'plantingDate': plantingDate,
+      'notes': notes,
     };
   }
 }

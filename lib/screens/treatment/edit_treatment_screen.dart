@@ -3,7 +3,9 @@ import 'package:provider/provider.dart';
 import '../../models/treatment_model.dart';
 import '../../providers/treatment_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
+import 'widgets/treatment_gradient_header.dart';
 
 /// Screen 26: Ubah Rencana Rawat
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
@@ -50,224 +52,273 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: AppColors.textWhite,
-        elevation: 0,
-        title: const Text(
-          'Ubah Rencana Rawat',
-          style: TextStyle(
-            color: AppColors.textWhite,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textWhite),
-      ),
-      body: Form(
-        key: _formKey,
-        child: SingleChildScrollView(
-          padding: const EdgeInsets.all(16),
-          child: Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              // Judul Rencana
-              _buildLabel('Judul Rencana *'),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _titleController,
-                validator: (v) => v == null || v.isEmpty ? 'Judul wajib diisi' : null,
-                decoration: InputDecoration(
-                  hintText: 'Judul rencana penanganan',
-                  prefixIcon: const Icon(Icons.edit_outlined,
-                      color: AppColors.textSecondary, size: 20),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                        color: AppColors.primaryGreen, width: 2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Target Selesai
-              _buildLabel('Target Selesai *'),
-              const SizedBox(height: 8),
-              GestureDetector(
-                onTap: _pickDate,
-                child: Container(
-                  padding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 14),
-                  decoration: BoxDecoration(
-                    color: Colors.white,
-                    borderRadius: BorderRadius.circular(12),
-                    border: Border.all(
-                        color: AppColors.primaryGreen.withOpacity(0.5),
-                        width: 1.5),
-                  ),
-                  child: Row(
-                    children: [
-                      const Icon(Icons.calendar_today_rounded,
-                          size: 18, color: AppColors.primaryGreen),
-                      const SizedBox(width: 10),
-                      Text(
-                        _formatDate(_targetDate),
+      body: Column(
+        children: [
+          const TreatmentGradientHeader(title: 'Ubah Rencana Rawat'),
+          Expanded(
+            child: Form(
+              key: _formKey,
+              child: SingleChildScrollView(
+                physics: const BouncingScrollPhysics(),
+                padding: const EdgeInsets.fromLTRB(24, 18, 24, 24),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Judul Rencana
+                    _buildLabel('Judul Rencana *'),
+                    const SizedBox(height: 8),
+                    _buildInputContainer(
+                      child: TextFormField(
+                        controller: _titleController,
+                        validator: (v) => v == null || v.trim().isEmpty
+                            ? 'Judul wajib diisi'
+                            : null,
                         style: const TextStyle(
-                          fontSize: 15,
-                          color: AppColors.primaryGreen,
-                          fontWeight: FontWeight.w600,
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          color: Color(0xFF111827),
+                        ),
+                        decoration: const InputDecoration(
+                          hintText: 'Judul rencana penanganan',
+                          hintStyle: TextStyle(
+                            fontFamily: 'Inter',
+                            color: Color(0xFF8E8E8E),
+                            fontSize: 13.5,
+                          ),
+                          prefixIcon: Icon(
+                            Icons.edit_outlined,
+                            color: Color(0xFF8E8E8E),
+                            size: 19,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
                         ),
                       ),
-                      const Spacer(),
-                      const Icon(Icons.arrow_drop_down_rounded,
-                          color: AppColors.textSecondary),
-                    ],
-                  ),
-                ),
-              ),
-              const SizedBox(height: 16),
-
-              // Status Rencana
-              _buildLabel('Status Rencana *'),
-              const SizedBox(height: 8),
-              DropdownButtonFormField<TreatmentStatus>(
-                value: _selectedStatus,
-                decoration: InputDecoration(
-                  prefixIcon: const Icon(Icons.flag_outlined,
-                      color: AppColors.textSecondary, size: 20),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16, vertical: 14),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                        color: AppColors.primaryGreen, width: 2),
-                  ),
-                ),
-                items: TreatmentStatus.values
-                    .map((s) => DropdownMenuItem(
-                          value: s,
-                          child: Text(s.label),
-                        ))
-                    .toList(),
-                onChanged: (val) => setState(() => _selectedStatus = val!),
-              ),
-              const SizedBox(height: 16),
-
-              // Catatan Pelaksanaan
-              _buildLabel('Catatan Pelaksanaan'),
-              const SizedBox(height: 8),
-              TextFormField(
-                controller: _notesController,
-                maxLines: 4,
-                decoration: InputDecoration(
-                  hintText:
-                      'Tambahkan catatan pelaksanaan rencana penanganan...',
-                  hintStyle: const TextStyle(
-                      color: AppColors.textMuted, fontSize: 13),
-                  filled: true,
-                  fillColor: Colors.white,
-                  contentPadding: const EdgeInsets.all(16),
-                  border: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  enabledBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(color: AppColors.border),
-                  ),
-                  focusedBorder: OutlineInputBorder(
-                    borderRadius: BorderRadius.circular(12),
-                    borderSide: const BorderSide(
-                        color: AppColors.primaryGreen, width: 2),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 28),
-
-              // Tombol Perbarui (Hijau)
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton.icon(
-                  onPressed: _isSaving ? null : _savePlan,
-                  icon: _isSaving
-                      ? const SizedBox(
-                          width: 18,
-                          height: 18,
-                          child: CircularProgressIndicator(
-                              color: Colors.white, strokeWidth: 2),
-                        )
-                      : const Icon(Icons.check_rounded,
-                          color: Colors.white, size: 20),
-                  label: Text(
-                    _isSaving ? 'Menyimpan...' : 'Perbarui Rencana Penanganan',
-                    style: const TextStyle(
-                      color: Colors.white,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
                     ),
-                  ),
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: AppColors.primaryGreen,
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                    elevation: 0,
-                  ),
-                ),
-              ),
-              const SizedBox(height: 12),
+                    const SizedBox(height: 16),
 
-              // Tombol Hapus (Merah) sesuai Figma
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  onPressed: () => _confirmDelete(context),
-                  icon: const Icon(Icons.delete_outline_rounded,
-                      color: AppColors.tomatoRed, size: 20),
-                  label: const Text(
-                    'Hapus Rencana Ini',
-                    style: TextStyle(
-                      color: AppColors.tomatoRed,
-                      fontWeight: FontWeight.w700,
-                      fontSize: 15,
+                    // Target Selesai
+                    _buildLabel('Target Selesai *'),
+                    const SizedBox(height: 8),
+                    GestureDetector(
+                      onTap: _pickDate,
+                      child: _buildInputContainer(
+                        child: Padding(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16,
+                            vertical: 14,
+                          ),
+                          child: Row(
+                            children: [
+                              const Icon(
+                                Icons.calendar_today_rounded,
+                                size: 18,
+                                color: Color(0xFF178401),
+                              ),
+                              const SizedBox(width: 12),
+                              Text(
+                                _formatDate(_targetDate),
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 14,
+                                  color: Color(0xFF111827),
+                                  fontWeight: FontWeight.w500,
+                                ),
+                              ),
+                              const Spacer(),
+                              const Icon(
+                                Icons.keyboard_arrow_down_rounded,
+                                color: Color(0xFF8E8E8E),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
                     ),
-                  ),
-                  style: OutlinedButton.styleFrom(
-                    padding: const EdgeInsets.symmetric(vertical: 16),
-                    side: BorderSide(
-                        color: AppColors.tomatoRed.withOpacity(0.5), width: 1.5),
-                    backgroundColor: AppColors.tomatoRedLight,
-                    shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(14)),
-                  ),
+                    const SizedBox(height: 16),
+
+                    // Status Rencana
+                    _buildLabel('Status Rencana *'),
+                    const SizedBox(height: 8),
+                    _buildInputContainer(
+                      child: DropdownButtonFormField<TreatmentStatus>(
+                        initialValue: _selectedStatus,
+                        isExpanded: true,
+                        icon: const Icon(
+                          Icons.keyboard_arrow_down_rounded,
+                          color: Color(0xFF8E8E8E),
+                        ),
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 14,
+                          color: Color(0xFF111827),
+                        ),
+                        decoration: const InputDecoration(
+                          prefixIcon: Icon(
+                            Icons.flag_outlined,
+                            color: Color(0xFF8E8E8E),
+                            size: 19,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 14,
+                          ),
+                        ),
+                        items: TreatmentStatus.values
+                            .map((s) => DropdownMenuItem(
+                                  value: s,
+                                  child: Text(s.label),
+                                ))
+                            .toList(),
+                        onChanged: (val) =>
+                            setState(() => _selectedStatus = val!),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+
+                    // Catatan Pelaksanaan
+                    _buildLabel('Catatan Pelaksanaan'),
+                    const SizedBox(height: 8),
+                    _buildInputContainer(
+                      child: TextFormField(
+                        controller: _notesController,
+                        maxLines: 4,
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 13.5,
+                          color: Color(0xFF111827),
+                        ),
+                        decoration: const InputDecoration(
+                          hintText:
+                              'Tambahkan catatan pelaksanaan rencana penanganan...',
+                          hintStyle: TextStyle(
+                            fontFamily: 'Inter',
+                            color: Color(0xFF8E8E8E),
+                            fontSize: 13,
+                          ),
+                          border: InputBorder.none,
+                          contentPadding: EdgeInsets.all(16),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 24),
+
+                    // Tombol Perbarui (Gradien Hijau)
+                    Container(
+                      width: double.infinity,
+                      height: 52,
+                      decoration: BoxDecoration(
+                        gradient: const LinearGradient(
+                          colors: [Color(0xFF389D33), Color(0xFF178401)],
+                          begin: Alignment.centerLeft,
+                          end: Alignment.centerRight,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x38002600),
+                            blurRadius: 14,
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: _isSaving ? null : _savePlan,
+                          child: Center(
+                            child: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                if (_isSaving)
+                                  const SizedBox(
+                                    width: 18,
+                                    height: 18,
+                                    child: CircularProgressIndicator(
+                                      color: Colors.white,
+                                      strokeWidth: 2,
+                                    ),
+                                  )
+                                else
+                                  const Icon(
+                                    Icons.check_rounded,
+                                    color: Colors.white,
+                                    size: 20,
+                                  ),
+                                const SizedBox(width: 8),
+                                Text(
+                                  _isSaving
+                                      ? 'Menyimpan...'
+                                      : 'Perbarui Rencana Penanganan',
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    color: Colors.white,
+                                    fontWeight: FontWeight.w700,
+                                    fontSize: 15,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+
+                    // Tombol Hapus (Merah konsisten dengan Detail Riwayat)
+                    Container(
+                      width: double.infinity,
+                      height: 50,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFFEE2E2),
+                        border: Border.all(
+                          color: const Color(0xFFFCA5A5),
+                          width: 1.0,
+                        ),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Material(
+                        color: Colors.transparent,
+                        borderRadius: BorderRadius.circular(20),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(20),
+                          onTap: () => _confirmDelete(context),
+                          child: const Row(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(
+                                Icons.delete_outline_rounded,
+                                color: Color(0xFFCC0000),
+                                size: 18,
+                              ),
+                              SizedBox(width: 8),
+                              Text(
+                                'Hapus Rencana Ini',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  color: Color(0xFFCC0000),
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 14,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                  ],
                 ),
               ),
-              const SizedBox(height: 24),
-            ],
+            ),
           ),
-        ),
+        ],
       ),
       bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
     );
@@ -277,10 +328,32 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
     return Text(
       text,
       style: const TextStyle(
-        fontSize: 14,
-        fontWeight: FontWeight.w600,
-        color: AppColors.textPrimary,
+        fontFamily: 'Inter',
+        fontSize: 13,
+        fontWeight: FontWeight.w700,
+        color: Colors.black,
       ),
+    );
+  }
+
+  Widget _buildInputContainer({required Widget child}) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFDF4B2C),
+          width: 1.0,
+        ),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D002600),
+            blurRadius: 6,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: child,
     );
   }
 
@@ -315,11 +388,11 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
     provider.updatePlan(updated);
 
     setState(() => _isSaving = false);
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('✅ Rencana berhasil diperbarui!'),
-        backgroundColor: AppColors.primaryGreen,
-      ),
+    AppToast.showSuccess(
+      context,
+      title: 'Rencana Diperbarui!',
+      subtitle: 'Perubahan rencana penanganan telah disimpan.',
+      duration: const Duration(milliseconds: 2200),
     );
     Navigator.pop(context);
   }

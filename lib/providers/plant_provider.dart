@@ -1,295 +1,147 @@
 import 'package:flutter/material.dart';
 import '../models/plant_model.dart';
-import '../models/scan_history_model.dart';
 
-/// Provider pengelola Data Tanaman & Riwayat Pemindaian sesuai PRD Modul 1
+/// Provider data untuk Halaman Daftar Tanaman (plant_list)
+/// Mengelola daftar tanaman, filter chip ('Semua', 'Sehat', 'Perlu Rawat', 'Parah'),
+/// pencarian, serta transisi antara State Data Dummy & State Kosong (Empty State).
 class PlantProvider extends ChangeNotifier {
-  // In-Memory Database Tanaman
-  final List<PlantModel> _plants = [
+  // Data dummy awal sesuai Figma Frame: plant_list
+  static const List<PlantModel> _initialDummyPlants = [
     PlantModel(
-      id: 'PLT-001',
+      id: 'plt_01',
       name: 'Tomat Cherry Blok A',
-      variety: 'Cherry Tropic',
+      variety: 'Cherry Tropis',
+      hst: 63,
+      location: 'Greenhouse 1 • Rak B3',
+      status: 'Perlu Rawat',
+      badgeText: 'Early Blight',
+      imagePath: 'assets/custom_assets/images/jamur_septoria.png',
       plantingDate: '05 Agustus 2026',
-      location: 'Greenhouse 1 - B3',
-      initialNotes: 'Daun bawah mulai membusuk pasca pemangkasan.',
-      status: 'Sehat',
-      totalScans: 5,
-      createdAt: DateTime(2026, 8, 5),
+      notes: 'Daun bawah mulai membaik pasca pemangkasan.',
     ),
     PlantModel(
-      id: 'PLT-002',
+      id: 'plt_02',
       name: 'Tomat Servo Bedeng 1',
       variety: 'Servo F1',
-      plantingDate: '10 Agustus 2026',
-      location: 'Lahan Terbuka 1 • Bedeng B2',
-      initialNotes: 'Pertumbuhan vegetatif sangat baik.',
+      hst: 25,
+      location: 'Lahan Terbuka • Bedeng 01',
       status: 'Sehat',
-      totalScans: 3,
-      createdAt: DateTime(2026, 8, 10),
+      badgeText: 'Sehat',
+      imagePath: 'assets/images/hero_tomatoes.webp',
     ),
     PlantModel(
-      id: 'PLT-003',
+      id: 'plt_03',
       name: 'Tomat Mawar Bedeng 4',
       variety: 'Mawar Lokal',
-      plantingDate: '18 Agustus 2026',
-      location: 'Lahan Terbuka 1 • Bedeng B4',
-      initialNotes: 'Ada indikasi bercak hawar daun di daun tua.',
-      status: 'Late Blight',
-      totalScans: 4,
-      createdAt: DateTime(2026, 8, 18),
+      hst: 50,
+      location: 'Lahan Terbuka • Bedeng 04',
+      status: 'Parah',
+      badgeText: 'Late Blight',
+      imagePath: 'assets/custom_assets/images/jamur_septoria.png',
     ),
     PlantModel(
-      id: 'PLT-004',
+      id: 'plt_04',
       name: 'Tomat Sayur Blok C',
-      variety: 'Sayur F1',
-      plantingDate: '20 Agustus 2026',
-      location: 'Lahan Terbuka 1 • Bedeng B3',
-      initialNotes: 'Bibit semai 20 hari, media tanah-kompos organik.',
+      variety: 'Gustavi F1',
+      hst: 22,
+      location: 'Lahan Timur • Bedeng 02',
       status: 'Sehat',
-      totalScans: 2,
-      createdAt: DateTime(2026, 8, 20),
+      badgeText: 'Sehat',
+      imagePath: 'assets/images/hero_tomatoes.webp',
     ),
   ];
 
-  // In-Memory Database Riwayat Pemindaian
-  final List<ScanHistoryModel> _scans = [
-    ScanHistoryModel(
-      id: 'SCN-001',
-      plantId: 'PLT-001',
-      plantName: 'Tomat Cherry Blok A',
-      imagePath: 'assets/images/disease_late_blight.webp',
-      timestamp: '06 Okt 2026, 14:25',
-      inputSource: 'Kamera',
-      diseaseDetected: 'Early Blight',
-      confidence: 94.2,
-      severity: 'Sedang',
-      notes: 'Bercak daun muncul di 2 helai daun bagian bawah, segera pangkas dan semprot fungisida tembaga.',
-      createdAt: DateTime(2026, 10, 6, 14, 25),
-    ),
-    ScanHistoryModel(
-      id: 'SCN-002',
-      plantId: 'PLT-002',
-      plantName: 'Tomat Servo Bedeng 1',
-      imagePath: 'assets/images/disease_septoria.webp',
-      timestamp: '05 Okt 2026, 09:12',
-      inputSource: 'Kamera',
-      diseaseDetected: 'Tanaman Sehat',
-      confidence: 98.6,
-      severity: 'Sehat',
-      notes: 'Kondisi daun hijau segar tanpa gejala bercak atau nekrosis.',
-      createdAt: DateTime(2026, 10, 5, 9, 12),
-    ),
-    ScanHistoryModel(
-      id: 'SCN-003',
-      plantId: 'PLT-003',
-      plantName: 'Tomat Mawar Bedeng 4',
-      imagePath: 'assets/images/disease_late_blight.webp',
-      timestamp: '01 Okt 2026, 16:30',
-      inputSource: 'Galeri',
-      diseaseDetected: 'Late Blight',
-      confidence: 99.1,
-      severity: 'Parah',
-      notes: 'Hawar daun parah disertai busuk basah kecokelatan pada tangkai daun.',
-      createdAt: DateTime(2026, 10, 1, 16, 30),
-    ),
-    ScanHistoryModel(
-      id: 'SCN-004',
-      plantId: 'PLT-001',
-      plantName: 'Tomat Cherry Blok A',
-      imagePath: 'assets/images/disease_septoria.webp',
-      timestamp: '28 Sep 2026, 11:05',
-      inputSource: 'Kamera',
-      diseaseDetected: 'Daun Sehat',
-      confidence: 99.1,
-      severity: 'Sehat',
-      notes: 'Pemeriksaan awal pasca pemupukan kedua.',
-      createdAt: DateTime(2026, 9, 28, 11, 5),
-    ),
-  ];
+  late List<PlantModel> _plants;
+  String _searchQuery = '';
+  String _selectedFilter = 'Semua';
 
-  // Search & Filter State untuk Tanaman
-  String _plantSearchQuery = '';
-  String _plantStatusFilter = 'Semua';
-
-  // Search & Filter State untuk Riwayat
-  String _scanSearchQuery = '';
-  String _scanDiseaseFilter = 'Semua';
-
-  // State draft pemindaian aktif
-  String? _selectedPlantIdForScan;
-
-  // Getters
-  List<PlantModel> get allPlants => List.unmodifiable(_plants);
-  List<ScanHistoryModel> get allScans => List.unmodifiable(_scans);
-  String? get selectedPlantIdForScan => _selectedPlantIdForScan;
-  String get plantStatusFilter => _plantStatusFilter;
-  String get scanDiseaseFilter => _scanDiseaseFilter;
-
-  // Filtered Plants
-  List<PlantModel> get filteredPlants {
-    return _plants.where((plant) {
-      final matchesQuery = _plantSearchQuery.isEmpty ||
-          plant.name.toLowerCase().contains(_plantSearchQuery.toLowerCase()) ||
-          plant.location.toLowerCase().contains(_plantSearchQuery.toLowerCase()) ||
-          plant.variety.toLowerCase().contains(_plantSearchQuery.toLowerCase());
-
-      final matchesStatus = _plantStatusFilter == 'Semua' ||
-          plant.status.toLowerCase() == _plantStatusFilter.toLowerCase();
-
-      return matchesQuery && matchesStatus;
-    }).toList();
+  PlantProvider() {
+    _plants = List<PlantModel>.from(_initialDummyPlants);
   }
 
-  // Filtered Scans
-  List<ScanHistoryModel> get filteredScans {
-    return _scans.where((scan) {
-      final matchesQuery = _scanSearchQuery.isEmpty ||
-          scan.plantName.toLowerCase().contains(_scanSearchQuery.toLowerCase()) ||
-          scan.diseaseDetected.toLowerCase().contains(_scanSearchQuery.toLowerCase()) ||
-          scan.timestamp.toLowerCase().contains(_scanSearchQuery.toLowerCase());
+  List<PlantModel> get plants => List.unmodifiable(_plants);
+  String get searchQuery => _searchQuery;
+  String get selectedFilter => _selectedFilter;
 
-      final matchesFilter = _scanDiseaseFilter == 'Semua' ||
-          scan.diseaseDetected.toLowerCase().contains(_scanDiseaseFilter.toLowerCase()) ||
-          scan.severity.toLowerCase() == _scanDiseaseFilter.toLowerCase();
+  /// Daftar tanaman yang sudah difilter berdasarkan pencarian teks dan chip status
+  List<PlantModel> get filteredPlants {
+    return _plants.where((plant) {
+      // 1. Pencarian teks
+      final query = _searchQuery.trim().toLowerCase();
+      final matchesQuery = query.isEmpty ||
+          plant.name.toLowerCase().contains(query) ||
+          plant.variety.toLowerCase().contains(query) ||
+          plant.location.toLowerCase().contains(query) ||
+          plant.badgeText.toLowerCase().contains(query);
+
+      // 2. Filter chip
+      final filter = _selectedFilter.toLowerCase();
+      final matchesFilter = filter == 'semua' ||
+          plant.status.toLowerCase() == filter;
 
       return matchesQuery && matchesFilter;
     }).toList();
   }
 
-  // Setters Filter Tanaman
-  void setPlantSearchQuery(String query) {
-    _plantSearchQuery = query;
-    notifyListeners();
+  /// Menghitung jumlah tanaman berdasarkan filter
+  int countByFilter(String filter) {
+    final f = filter.toLowerCase();
+    if (f == 'semua') return _plants.length;
+    return _plants.where((p) => p.status.toLowerCase() == f).length;
   }
 
-  void setPlantStatusFilter(String filter) {
-    _plantStatusFilter = filter;
-    notifyListeners();
-  }
-
-  // Setters Filter Riwayat
-  void setScanSearchQuery(String query) {
-    _scanSearchQuery = query;
-    notifyListeners();
-  }
-
-  void setScanDiseaseFilter(String filter) {
-    _scanDiseaseFilter = filter;
-    notifyListeners();
-  }
-
-  void resetScanFilter() {
-    _scanSearchQuery = '';
-    _scanDiseaseFilter = 'Semua';
-    notifyListeners();
-  }
-
-  void setSelectedPlantForScan(String? plantId) {
-    _selectedPlantIdForScan = plantId;
-    notifyListeners();
-  }
-
-  PlantModel? getPlantById(String id) {
-    try {
-      return _plants.firstWhere((p) => p.id == id);
-    } catch (_) {
-      return null;
+  void setSearchQuery(String query) {
+    if (_searchQuery != query) {
+      _searchQuery = query;
+      notifyListeners();
     }
   }
 
-  ScanHistoryModel? getScanById(String id) {
-    try {
-      return _scans.firstWhere((s) => s.id == id);
-    } catch (_) {
-      return null;
+  void setSelectedFilter(String filter) {
+    if (_selectedFilter != filter) {
+      _selectedFilter = filter;
+      notifyListeners();
     }
   }
 
-  List<ScanHistoryModel> getScansForPlant(String plantId) {
-    return _scans.where((s) => s.plantId == plantId).toList();
-  }
-
-  ScanHistoryModel? getLatestScanForPlant(String plantId) {
-    final plantScans = getScansForPlant(plantId);
-    if (plantScans.isEmpty) return null;
-    return plantScans.first;
-  }
-
-  // CRUD Tanaman
+  /// Tambah tanaman baru
   void addPlant(PlantModel plant) {
     _plants.insert(0, plant);
     notifyListeners();
   }
 
+  /// Perbarui data tanaman yang sudah ada
   void updatePlant(PlantModel updatedPlant) {
     final index = _plants.indexWhere((p) => p.id == updatedPlant.id);
     if (index != -1) {
       _plants[index] = updatedPlant;
-      // Perbarui juga nama tanaman di riwayat terkait jika berubah
-      for (int i = 0; i < _scans.length; i++) {
-        if (_scans[i].plantId == updatedPlant.id) {
-          _scans[i] = _scans[i].copyWith(plantName: updatedPlant.name);
-        }
-      }
       notifyListeners();
     }
   }
 
-  void deletePlant(String plantId) {
-    _plants.removeWhere((p) => p.id == plantId);
-    // Opsional: Hapus atau tandai riwayat terkait
-    _scans.removeWhere((s) => s.plantId == plantId);
-    if (_selectedPlantIdForScan == plantId) {
-      _selectedPlantIdForScan = null;
-    }
+  /// Hapus tanaman tertentu
+  void deletePlant(String id) {
+    _plants.removeWhere((p) => p.id == id);
     notifyListeners();
   }
 
-  // CRUD Riwayat Pemindaian
-  void addScan(ScanHistoryModel scan) {
-    _scans.insert(0, scan);
-
-    // Update totalScans pada tanaman terkait
-    final plantIndex = _plants.indexWhere((p) => p.id == scan.plantId);
-    if (plantIndex != -1) {
-      final currentPlant = _plants[plantIndex];
-      _plants[plantIndex] = currentPlant.copyWith(
-        totalScans: currentPlant.totalScans + 1,
-        status: scan.isHealthy ? 'Sehat' : (scan.severity == 'Parah' ? 'Parah' : 'Perlu Rawat'),
-      );
-    }
-
+  /// Kosongkan semua data tanaman (untuk testing Empty State / User baru)
+  void clearAllPlants() {
+    _plants.clear();
     notifyListeners();
   }
 
-  void updateScanNotes(String scanId, String newNotes) {
-    final index = _scans.indexWhere((s) => s.id == scanId);
-    if (index != -1) {
-      _scans[index] = _scans[index].copyWith(notes: newNotes);
-      notifyListeners();
-    }
+  /// Kembalikan data dummy awal
+  void resetToDefault() {
+    _plants = List<PlantModel>.from(_initialDummyPlants);
+    _searchQuery = '';
+    _selectedFilter = 'Semua';
+    notifyListeners();
   }
 
-  void deleteScan(String scanId) {
-    final scan = getScanById(scanId);
-    if (scan != null) {
-      _scans.removeWhere((s) => s.id == scanId);
+  /// Compatibility getter untuk modul monitoring rekan tim
+  List<PlantModel> get allPlants => List.unmodifiable(_plants);
 
-      // Decrement totalScans pada tanaman terkait
-      final plantIndex = _plants.indexWhere((p) => p.id == scan.plantId);
-      if (plantIndex != -1) {
-        final currentPlant = _plants[plantIndex];
-        final remainingScans = getScansForPlant(scan.plantId);
-        _plants[plantIndex] = currentPlant.copyWith(
-          totalScans: currentPlant.totalScans > 0 ? currentPlant.totalScans - 1 : 0,
-          status: remainingScans.isEmpty
-              ? 'Sehat'
-              : (remainingScans.first.isHealthy ? 'Sehat' : 'Perlu Rawat'),
-        );
-      }
-
-      notifyListeners();
-    }
-  }
+  /// Compatibility method untuk modul monitoring rekan tim
+  List<dynamic> getScansForPlant(String plantId) => const [];
 }

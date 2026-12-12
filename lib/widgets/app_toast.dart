@@ -13,6 +13,7 @@ class AppToast {
     String? subtitle,
     String? actionLabel,
     VoidCallback? onAction,
+    Duration duration = const Duration(milliseconds: 2500),
   }) {
     final messenger = ScaffoldMessenger.of(context);
     messenger.hideCurrentSnackBar();
@@ -24,7 +25,7 @@ class AppToast {
         elevation: 0,
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
         padding: EdgeInsets.zero,
-        duration: const Duration(seconds: 4),
+        duration: duration,
         content: Container(
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
           decoration: BoxDecoration(

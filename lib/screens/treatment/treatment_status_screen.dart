@@ -7,8 +7,10 @@ import '../../theme/app_sizes.dart';
 import '../../theme/app_text_styles.dart';
 import '../../widgets/app_button.dart';
 import '../../widgets/app_card.dart';
+import '../../widgets/mytimo_bottom_nav.dart';
 import 'add_treatment_screen.dart';
 import 'treatment_progress_screen.dart';
+import 'widgets/treatment_gradient_header.dart';
 
 /// Screen 33: Status & Kendali Khusus
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
@@ -19,59 +21,54 @@ class TreatmentStatusScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: AppColors.textWhite,
-        title: const Text(
-          'Status & Kendali Khusus',
-          style: TextStyle(
-              color: AppColors.textWhite,
-              fontSize: 18,
-              fontWeight: FontWeight.w700),
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textWhite),
-        elevation: 0,
-      ),
-      body: Consumer<TreatmentProvider>(
-        builder: (context, provider, _) {
-          final overdue = provider.overduePlans;
-          final active = provider.activePlans;
-          final completed = provider.completedPlans;
+      body: Column(
+        children: [
+          const TreatmentGradientHeader(title: 'Status & Kendali Khusus'),
+          Expanded(
+            child: Consumer<TreatmentProvider>(
+              builder: (context, provider, _) {
+                final overdue = provider.overduePlans;
+                final active = provider.activePlans;
+                final completed = provider.completedPlans;
 
-          return SingleChildScrollView(
-            padding: const EdgeInsets.all(AppSizes.p16),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                _buildSummaryCards(
-                    active.length, completed.length, overdue.length),
-                const SizedBox(height: AppSizes.p16),
-                if (overdue.isNotEmpty) ...[
-                  _buildOverdueAlert(context, overdue, provider),
-                  const SizedBox(height: AppSizes.p16),
-                ],
-                _buildNeedUpdateSection(context, active, provider),
-                const SizedBox(height: AppSizes.p24),
-                AppButton(
-                  label: '+ Buat Rencana Baru',
-                  onPressed: () {
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => ChangeNotifierProvider.value(
-                          value: provider,
-                          child: const AddTreatmentScreen(),
-                        ),
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(AppSizes.p16),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      _buildSummaryCards(
+                          active.length, completed.length, overdue.length),
+                      const SizedBox(height: AppSizes.p16),
+                      if (overdue.isNotEmpty) ...[
+                        _buildOverdueAlert(context, overdue, provider),
+                        const SizedBox(height: AppSizes.p16),
+                      ],
+                      _buildNeedUpdateSection(context, active, provider),
+                      const SizedBox(height: AppSizes.p24),
+                      AppButton(
+                        label: '+ Buat Rencana Baru',
+                        onPressed: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ChangeNotifierProvider.value(
+                                value: provider,
+                                child: const AddTreatmentScreen(),
+                              ),
+                            ),
+                          );
+                        },
                       ),
-                    );
-                  },
-                ),
-                const SizedBox(height: AppSizes.p24),
-              ],
+                      const SizedBox(height: AppSizes.p24),
+                    ],
+                  ),
+                );
+              },
             ),
-          );
-        },
+          ),
+        ],
       ),
+      bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
     );
   }
 

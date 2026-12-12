@@ -3,6 +3,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'prevention_screen.dart';
 import 'treatment_plan_screen.dart';
+import 'widgets/treatment_gradient_header.dart';
 
 /// Screen 21: Rekomendasi Penanganan
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
@@ -37,22 +38,9 @@ class TreatmentRecommendationScreen extends StatelessWidget {
 
     return Scaffold(
       backgroundColor: AppColors.background,
-      appBar: AppBar(
-        backgroundColor: AppColors.primaryGreen,
-        foregroundColor: AppColors.textWhite,
-        elevation: 0,
-        title: const Text(
-          'Rekomendasi Penanganan',
-          style: TextStyle(
-            color: AppColors.textWhite,
-            fontSize: 18,
-            fontWeight: FontWeight.w700,
-          ),
-        ),
-        iconTheme: const IconThemeData(color: AppColors.textWhite),
-      ),
       body: Column(
         children: [
+          const TreatmentGradientHeader(title: 'Rekomendasi Penanganan'),
           Expanded(
             child: SingleChildScrollView(
               child: Column(
@@ -164,7 +152,7 @@ class TreatmentRecommendationScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFE53935).withOpacity(0.25),
+            color: const Color(0xFFE53935).withValues(alpha: 0.25),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -175,7 +163,7 @@ class TreatmentRecommendationScreen extends StatelessWidget {
           Container(
             padding: const EdgeInsets.all(10),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(Icons.bolt_rounded, color: Colors.white, size: 28),
@@ -220,7 +208,7 @@ class TreatmentRecommendationScreen extends StatelessWidget {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),

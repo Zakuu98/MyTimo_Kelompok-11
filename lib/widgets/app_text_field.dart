@@ -15,10 +15,13 @@ class AppTextField extends StatelessWidget {
   final String? Function(String?)? validator;
   final void Function(String)? onChanged;
   final TextInputAction textInputAction;
-  final int maxLines;
-  final bool readOnly;
-  final VoidCallback? onTap;
-  final bool isRequired;
+  final Color? borderColor;
+  final BorderRadius? borderRadius;
+  final TextStyle? labelStyle;
+  final TextStyle? hintStyle;
+  final Color? prefixIconColor;
+  final double? prefixIconSize;
+  final List<BoxShadow>? boxShadow;
 
   const AppTextField({
     super.key,
@@ -32,82 +35,82 @@ class AppTextField extends StatelessWidget {
     this.validator,
     this.onChanged,
     this.textInputAction = TextInputAction.next,
-    this.maxLines = 1,
-    this.readOnly = false,
-    this.onTap,
-    this.isRequired = false,
+    this.borderColor,
+    this.borderRadius,
+    this.labelStyle,
+    this.hintStyle,
+    this.prefixIconColor,
+    this.prefixIconSize,
+    this.boxShadow,
   });
 
   @override
   Widget build(BuildContext context) {
+    final effectiveRadius = borderRadius ?? AppSizes.roundedXL;
+    final effectiveBorderColor = borderColor ?? AppColors.border;
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        RichText(
-          text: TextSpan(
-            text: label,
-            style: AppTextStyles.formLabel.copyWith(
-              color: AppColors.textPrimary,
-              fontWeight: FontWeight.w600,
-              fontSize: 13.5,
-            ),
-            children: [
-              if (isRequired)
-                const TextSpan(
-                  text: ' *',
-                  style: TextStyle(color: AppColors.tomatoRed, fontWeight: FontWeight.bold),
-                ),
-            ],
-          ),
+        Text(
+          label,
+          style: labelStyle ?? AppTextStyles.formLabel,
         ),
-        const SizedBox(height: 7),
-        TextFormField(
-          controller: controller,
-          obscureText: obscureText,
-          keyboardType: keyboardType,
-          textInputAction: textInputAction,
-          validator: validator,
-          onChanged: onChanged,
-          maxLines: maxLines,
-          readOnly: readOnly,
-          onTap: onTap,
-          style: AppTextStyles.formInput.copyWith(fontSize: 14.5),
-          decoration: InputDecoration(
-            hintText: hintText,
-            hintStyle: AppTextStyles.formHint.copyWith(fontSize: 14),
-            filled: true,
-            fillColor: AppColors.surface,
-            contentPadding: EdgeInsets.symmetric(
-              horizontal: AppSizes.p16,
-              vertical: maxLines > 1 ? AppSizes.p14 : AppSizes.p14,
+        const SizedBox(height: AppSizes.p8),
+        Container(
+          decoration: BoxDecoration(
+            borderRadius: effectiveRadius,
+            boxShadow: boxShadow,
+          ),
+          child: TextFormField(
+            controller: controller,
+            obscureText: obscureText,
+            keyboardType: keyboardType,
+            textInputAction: textInputAction,
+            validator: validator,
+            onChanged: onChanged,
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 14,
+              color: Colors.black,
             ),
-            prefixIcon: prefixIcon != null
-                ? Icon(
-                    prefixIcon,
-                    color: AppColors.textMuted,
-                    size: AppSizes.iconSizeMedium,
-                  )
-                : null,
-            suffixIcon: suffixIcon,
-            border: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSizes.radiusL),
-              borderSide: const BorderSide(color: AppColors.border, width: 1.2),
-            ),
-            enabledBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSizes.radiusL),
-              borderSide: const BorderSide(color: AppColors.border, width: 1.2),
-            ),
-            focusedBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSizes.radiusL),
-              borderSide: const BorderSide(color: AppColors.primaryGreen, width: 1.8),
-            ),
-            errorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSizes.radiusL),
-              borderSide: const BorderSide(color: AppColors.tomatoRed, width: 1.2),
-            ),
-            focusedErrorBorder: OutlineInputBorder(
-              borderRadius: BorderRadius.circular(AppSizes.radiusL),
-              borderSide: const BorderSide(color: AppColors.tomatoRed, width: 1.8),
+            decoration: InputDecoration(
+              hintText: hintText,
+              hintStyle: hintStyle ?? AppTextStyles.formHint,
+              filled: true,
+              fillColor: AppColors.surface,
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: AppSizes.p16,
+                vertical: AppSizes.p14,
+              ),
+              prefixIcon: prefixIcon != null
+                  ? Icon(
+                      prefixIcon,
+                      color: prefixIconColor ?? AppColors.textMuted,
+                      size: prefixIconSize ?? AppSizes.iconSizeMedium,
+                    )
+                  : null,
+              suffixIcon: suffixIcon,
+              border: OutlineInputBorder(
+                borderRadius: effectiveRadius,
+                borderSide: BorderSide(color: effectiveBorderColor, width: 1.0),
+              ),
+              enabledBorder: OutlineInputBorder(
+                borderRadius: effectiveRadius,
+                borderSide: BorderSide(color: effectiveBorderColor, width: 1.0),
+              ),
+              focusedBorder: OutlineInputBorder(
+                borderRadius: effectiveRadius,
+                borderSide: BorderSide(color: effectiveBorderColor, width: 1.5),
+              ),
+              errorBorder: OutlineInputBorder(
+                borderRadius: effectiveRadius,
+                borderSide: const BorderSide(color: AppColors.tomatoRed, width: 1.0),
+              ),
+              focusedErrorBorder: OutlineInputBorder(
+                borderRadius: effectiveRadius,
+                borderSide: const BorderSide(color: AppColors.tomatoRed, width: 1.5),
+              ),
             ),
           ),
         ),

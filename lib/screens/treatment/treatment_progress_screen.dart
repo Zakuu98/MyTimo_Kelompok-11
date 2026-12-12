@@ -3,10 +3,9 @@ import 'package:provider/provider.dart';
 import '../../models/treatment_model.dart';
 import '../../providers/treatment_provider.dart';
 import '../../theme/app_colors.dart';
-import '../../theme/app_sizes.dart';
-import '../../theme/app_text_styles.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'edit_treatment_screen.dart';
+import 'widgets/treatment_gradient_header.dart';
 
 /// Screen 25: Progres Penanganan
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
@@ -37,12 +36,16 @@ class TreatmentProgressScreen extends StatelessWidget {
         final plan = provider.getPlanById(planId);
         if (plan == null) {
           return Scaffold(
-            appBar: AppBar(
-              title: const Text('Progres Penanganan'),
-              backgroundColor: AppColors.primaryGreen,
-              foregroundColor: Colors.white,
+            backgroundColor: AppColors.background,
+            body: Column(
+              children: const [
+                TreatmentGradientHeader(title: 'Progres Penanganan'),
+                Expanded(
+                  child: Center(child: Text('Rencana tidak ditemukan')),
+                ),
+              ],
             ),
-            body: const Center(child: Text('Rencana tidak ditemukan')),
+            bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
           );
         }
 
@@ -50,37 +53,39 @@ class TreatmentProgressScreen extends StatelessWidget {
 
         return Scaffold(
           backgroundColor: AppColors.background,
-          appBar: AppBar(
-            backgroundColor: AppColors.primaryGreen,
-            foregroundColor: AppColors.textWhite,
-            elevation: 0,
-            title: const Text(
-              'Progres Penanganan',
-              style: TextStyle(
-                color: AppColors.textWhite,
-                fontSize: 18,
-                fontWeight: FontWeight.w700,
-              ),
-            ),
-            iconTheme: const IconThemeData(color: AppColors.textWhite),
-            actions: [
-              IconButton(
-                icon: const Icon(Icons.edit_rounded),
-                onPressed: () => Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => ChangeNotifierProvider.value(
-                      value: provider,
-                      child: EditTreatmentScreen(plan: plan),
+          body: Column(
+            children: [
+              TreatmentGradientHeader(
+                title: 'Progres Penanganan',
+                actions: [
+                  GestureDetector(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => ChangeNotifierProvider.value(
+                          value: provider,
+                          child: EditTreatmentScreen(plan: plan),
+                        ),
+                      ),
+                    ),
+                    child: Container(
+                      width: 36,
+                      height: 36,
+                      alignment: Alignment.centerRight,
+                      color: Colors.transparent,
+                      child: const Icon(
+                        Icons.edit_rounded,
+                        color: Colors.white,
+                        size: 20,
+                      ),
                     ),
                   ),
-                ),
+                ],
               ),
-            ],
-          ),
-          body: SingleChildScrollView(
-            padding: const EdgeInsets.all(16),
-            child: Column(
+              Expanded(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.all(20),
+                  child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
                 // Header Card - info progres
@@ -91,7 +96,7 @@ class TreatmentProgressScreen extends StatelessWidget {
                     borderRadius: BorderRadius.circular(16),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.06),
+                        color: Colors.black.withValues(alpha: 0.06),
                         blurRadius: 10,
                         offset: const Offset(0, 2),
                       ),
@@ -199,14 +204,14 @@ class TreatmentProgressScreen extends StatelessWidget {
                         borderRadius: BorderRadius.circular(14),
                         border: Border.all(
                           color: isDone
-                              ? AppColors.primaryGreen.withOpacity(0.3)
+                              ? AppColors.primaryGreen.withValues(alpha: 0.3)
                               : isOverdue
-                                  ? AppColors.tomatoRed.withOpacity(0.3)
+                                  ? AppColors.tomatoRed.withValues(alpha: 0.3)
                                   : AppColors.border,
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
+                            color: Colors.black.withValues(alpha: 0.04),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
@@ -320,12 +325,15 @@ class TreatmentProgressScreen extends StatelessWidget {
                     ),
                   ),
                 ),
-                const SizedBox(height: 24),
-              ],
+                    const SizedBox(height: 24),
+                  ],
+                ),
+              ),
             ),
-          ),
-          bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
-        );
+          ],
+        ),
+        bottomNavigationBar: const MyTimoBottomNav(activeIndex: 1),
+      );
       },
     );
   }
@@ -354,7 +362,7 @@ class TreatmentProgressScreen extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 5),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.12),
+        color: color.withValues(alpha: 0.12),
         borderRadius: BorderRadius.circular(20),
       ),
       child: Text(
