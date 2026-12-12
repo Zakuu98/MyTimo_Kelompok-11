@@ -174,7 +174,7 @@ void main() {
       // Tap Monitor tab
       await tester.tap(find.text('Monitor'));
       await tester.pumpAndSettle();
-      expect(find.text('Monitoring Kesehatan'), findsWidgets);
+      expect(find.text('Monitoring & Analisis'), findsWidgets);
 
       // Return to Beranda tab
       await tester.tap(find.text('Beranda'));

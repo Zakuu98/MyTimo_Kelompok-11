@@ -4,6 +4,7 @@ import '../providers/navigation_provider.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 import 'home/home_screen.dart';
+import 'monitor/monitor_screen.dart';
 import 'plant_list/plant_list_screen.dart';
 import 'scan/camera_scan_screen.dart';
 import 'scan/scan_history_screen.dart';
@@ -29,12 +30,7 @@ class MainNavigationScreen extends StatelessWidget {
               // Dummy slot for center FAB if ever indexed
               HomeScreen(),
               ScanHistoryScreen(isEmbeddedInNav: true),
-              _PlaceholderTab(
-                title: 'Monitoring Kesehatan',
-                subtitle: 'Grafik tren kesehatan kebun dan jadwal perawatan.',
-                iconAsset: 'assets/custom_assets/icons/ic_activity.png',
-                fallbackIcon: Icons.show_chart_rounded,
-              ),
+              MonitorScreen(),
             ],
           ),
           bottomNavigationBar: SizedBox(
@@ -325,100 +321,6 @@ class MainNavigationScreen extends StatelessWidget {
           ),
         );
       },
-    );
-  }
-}
-
-class _PlaceholderTab extends StatelessWidget {
-  final String title;
-  final String subtitle;
-  final String? iconAsset;
-  final IconData fallbackIcon;
-
-  const _PlaceholderTab({
-    required this.title,
-    required this.subtitle,
-    this.iconAsset,
-    required this.fallbackIcon,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      backgroundColor: AppColors.homeBackground,
-      appBar: AppBar(
-        title: Text(
-          title,
-          style: const TextStyle(
-            fontFamily: 'Poppins',
-            fontWeight: FontWeight.w700,
-            fontSize: 18,
-          ),
-        ),
-        backgroundColor: Colors.white,
-        elevation: 0.5,
-        foregroundColor: AppColors.textPrimary,
-      ),
-      body: Center(
-        child: Padding(
-          padding: const EdgeInsets.all(32.0),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Container(
-                width: 80,
-                height: 80,
-                decoration: const BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [Color(0xFFE7FDDD), Color(0xFFC5F3C1)],
-                    begin: Alignment.topCenter,
-                    end: Alignment.bottomCenter,
-                  ),
-                  shape: BoxShape.circle,
-                ),
-                child: Center(
-                  child: iconAsset != null
-                      ? Image.asset(
-                          iconAsset!,
-                          width: 38,
-                          height: 38,
-                          color: const Color(0xFF178401),
-                          errorBuilder: (context, error, stackTrace) => Icon(
-                            fallbackIcon,
-                            size: 38,
-                            color: const Color(0xFF178401),
-                          ),
-                        )
-                      : Icon(
-                          fallbackIcon,
-                          size: 38,
-                          color: const Color(0xFF178401),
-                        ),
-                ),
-              ),
-              const SizedBox(height: 20),
-              Text(
-                title,
-                style: const TextStyle(
-                  fontFamily: 'Poppins',
-                  fontSize: 18,
-                  fontWeight: FontWeight.bold,
-                ),
-              ),
-              const SizedBox(height: 8),
-              Text(
-                subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                  fontFamily: 'Inter',
-                  fontSize: 13,
-                  color: AppColors.textSecondary,
-                ),
-              ),
-            ],
-          ),
-        ),
-      ),
     );
   }
 }

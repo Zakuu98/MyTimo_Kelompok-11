@@ -9,8 +9,17 @@ class AppColors {
   static const Color primaryGreenDark = Color(0xFF1B5E20);
   static const Color primaryGreenLight = Color(0xFF4CAF50);
   static const Color primaryGreenSoft = Color(0xFFD4EAD9); // Secondary button on landing
+  static const Color primaryGreenSurface = Color(0xFFE8F5E9);
   static const Color primaryGreenText = Color(0xFF1E6F29);
   static const Color greenBadgeBackground = Color(0xFFE8F5E9);
+
+  // Status & Severity Badges
+  static const Color statusGreen = Color(0xFF2E7D32);
+  static const Color statusGreenBg = Color(0xFFE8F5E9);
+  static const Color statusYellow = Color(0xFFE65100);
+  static const Color statusYellowBg = Color(0xFFFFF8E1);
+  static const Color statusRed = Color(0xFFD32F2F);
+  static const Color statusRedBg = Color(0xFFFFEBEE);
 
   // Tomato Accent Colors (AI / Alerts / Action)
   static const Color tomatoRed = Color(0xFFE53935);
@@ -29,8 +38,10 @@ class AppColors {
   static const Color surface = Color(0xFFFFFFFF);
   static const Color cardShadow = Color(0x0D000000);
   static const Color border = Color(0xFFE2E8F0);
+  static const Color borderLight = Color(0xFFEAEFEA);
   static const Color borderFocused = Color(0xFF2E7D32);
   static const Color divider = Color(0xFFEEEEEE);
+  static const Color cameraGuideGreen = Color(0xFF00E676);
 
   // Text Colors
   static const Color textPrimary = Color(0xFF1A1C1E);
@@ -39,6 +50,12 @@ class AppColors {
   static const Color textWhite = Color(0xFFFFFFFF);
 
   // Gradients
+  static const LinearGradient greenHeaderGradient = LinearGradient(
+    colors: [Color(0xFF1E6334), Color(0xFF2E7D32)],
+    begin: Alignment.topCenter,
+    end: Alignment.bottomCenter,
+  );
+
   static const LinearGradient homeHeaderGradient = LinearGradient(
     colors: [Color(0xFF2E7D32), Color(0xFF43A047)],
     begin: Alignment.topLeft,

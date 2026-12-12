@@ -138,4 +138,10 @@ class PlantProvider extends ChangeNotifier {
     _selectedFilter = 'Semua';
     notifyListeners();
   }
+
+  /// Compatibility getter untuk modul monitoring rekan tim
+  List<PlantModel> get allPlants => List.unmodifiable(_plants);
+
+  /// Compatibility method untuk modul monitoring rekan tim
+  List<dynamic> getScansForPlant(String plantId) => const [];
 }
