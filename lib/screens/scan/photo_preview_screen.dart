@@ -852,10 +852,23 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                     ),
                   ],
                 ),
-                child: const Column(
+                child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    if (_confidence < 60) ...[
+                      Text(
+                        '⚠ Keyakinan rendah (${_confidence.toStringAsFixed(1)}%). Coba foto ulang daun dengan pencahayaan baik dan fokus jelas.',
+                        style: const TextStyle(
+                          fontFamily: 'Inter',
+                          fontWeight: FontWeight.w600,
+                          fontSize: 11.5,
+                          height: 1.4,
+                          color: Color(0xFFBA6900),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    const Text(
                       'Rekomendasi Penanganan:',
                       style: TextStyle(
                         fontFamily: 'Inter',
@@ -864,10 +877,13 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                         color: Color(0xFF106804),
                       ),
                     ),
-                    SizedBox(height: 6),
+                    const SizedBox(height: 6),
                     Text(
-                      '• Pangkas dan buang daun bawah yang bergejala.\n• Kurangi kelembapan dan hindari menyiram dari atas tajuk.\n• Berikan fungisida tembaga atau nabati secara berkala.',
-                      style: TextStyle(
+                      (_prediction?.recommendations ?? const [
+                        'Pangkas dan buang daun bawah yang bergejala.',
+                        'Kurangi kelembapan dan hindari menyiram dari atas tajuk.',
+                      ]).map((e) => '• $e').join('\n'),
+                      style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 12,
                         height: 1.4,
