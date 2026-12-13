@@ -36,7 +36,7 @@ void main() {
     expect(find.text('Login Berhasil!'), findsOneWidget);
     await tester.pumpAndSettle();
 
-    // 4. Verify HomeScreen & Dashboard Figma elements
+    // 4. Verify HomeScreen & Dashboard Figma elements (data bawaan tersedia untuk akun aktif)
     expect(find.byType(HomeScreen), findsOneWidget);
     expect(find.text('Selamat Datang,'), findsOneWidget);
     expect(find.text('Pindai Daun Tomat'), findsOneWidget);
@@ -44,7 +44,7 @@ void main() {
     expect(find.text('Menu Utama'), findsOneWidget);
     expect(find.text('Pemeriksaan Terbaru'), findsOneWidget);
     expect(find.text('Early Blight'), findsOneWidget);
-    expect(find.text('Septoria'), findsOneWidget);
+    expect(find.text('Daun Sehat'), findsWidgets);
   });
 
   testWidgets('MyTimo registration flow test', (WidgetTester tester) async {

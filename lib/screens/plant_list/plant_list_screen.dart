@@ -27,7 +27,6 @@ class _PlantListScreenState extends State<PlantListScreen> {
     'Semua',
     'Sehat',
     'Perlu Rawat',
-    'Parah',
   ];
 
   @override

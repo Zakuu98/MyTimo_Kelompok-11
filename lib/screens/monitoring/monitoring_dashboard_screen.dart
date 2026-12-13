@@ -1,7 +1,11 @@
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../models/scan_history_model.dart';
+import '../../providers/scan_history_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_sizes.dart';
+import '../scan/scan_history_detail_screen.dart';
 import 'models/diagnosis_summary.dart';
 import 'models/monitoring_dashboard_condition.dart';
 import 'models/plant_summary.dart';
@@ -38,6 +42,9 @@ class MonitoringDashboardScreen extends StatefulWidget {
   final DiagnosisRepositoryInterface? diagnosisRepository;
   final TreatmentRepositoryInterface treatmentRepository;
   final MonitoringRecordRepositoryInterface? recordRepository;
+  final String? initialPlantId;
+  final String? refreshSignal;
+  final bool showBottomNav;
   final bool showDebugControls;
 
   final VoidCallback? onNavigateToAddPlant;
@@ -56,6 +63,9 @@ class MonitoringDashboardScreen extends StatefulWidget {
     this.diagnosisRepository,
     this.treatmentRepository = const MockTreatmentRepository(),
     this.recordRepository,
+    this.initialPlantId,
+    this.refreshSignal,
+    this.showBottomNav = true,
     this.showDebugControls = false,
     this.onNavigateToAddPlant,
     this.onNavigateToScan,
@@ -97,6 +107,20 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     super.initState();
     _defaultDiagnosisRepo = MockDiagnosisRepository();
     _loadDashboardData();
+  }
+
+  @override
+  void didUpdateWidget(covariant MonitoringDashboardScreen oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (widget.initialPlantId != oldWidget.initialPlantId &&
+        widget.initialPlantId != null &&
+        widget.initialPlantId!.isNotEmpty) {
+      _selectedPlant = null;
+      _isDropdownOpen = false;
+      _loadDashboardData();
+    } else if (widget.refreshSignal != oldWidget.refreshSignal) {
+      _loadDashboardData();
+    }
   }
 
   @override
@@ -151,6 +175,12 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         if (_selectedPlant != null) {
           _selectedPlant = _plants.firstWhere(
             (p) => p.id == _selectedPlant!.id,
+            orElse: () => _plants.first,
+          );
+        } else if (widget.initialPlantId != null &&
+            widget.initialPlantId!.isNotEmpty) {
+          _selectedPlant = _plants.firstWhere(
+            (p) => p.id == widget.initialPlantId,
             orElse: () => _plants.first,
           );
         } else {
@@ -467,6 +497,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
       context,
       MaterialPageRoute(
         builder: (context) => StatisticsScreen(
+          plantId: plantId,
           diagnosisRepository: _effectiveDiagnosisRepo,
           showDebugControls: widget.showDebugControls,
           onNavigateToScan: widget.onNavigateToScan,
@@ -570,8 +601,10 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
           ],
         ),
       ),
-      // 3. Bottom Navigation Bar dengan Tab 'Monitor' Aktif
-      bottomNavigationBar: const MonitoringBottomNavBar(activeIndex: 4),
+      // Bottom Navigation Bar dengan Tab 'Monitor' Aktif (opsional saat tertanam di MainNavigationScreen)
+      bottomNavigationBar: widget.showBottomNav
+          ? const MonitoringBottomNavBar(activeIndex: 4)
+          : null,
     );
   }
 
@@ -796,35 +829,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 20.0),
 
-          // 4. Judul Bagian: Pemeriksaan Terbaru Tanaman Ini
-          const Text(
-            'Pemeriksaan Terbaru Tanaman Ini',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14.0,
-              fontWeight: FontWeight.w700,
-              color: Colors.black,
-            ),
-          ),
-
-          const SizedBox(height: 10.0),
-
-          // 5. Kartu Pemeriksaan Terbaru
-          if (_latestDiagnosis != null)
-            LatestExaminationCard(
-              diagnosis: _latestDiagnosis!,
-              activeTreatment: _activeTreatment,
-              onTap: (scanId) {
-                if (widget.onOpenExamination != null) {
-                  widget.onOpenExamination!(scanId);
-                } else if (widget.showDebugControls) {
-                  // TODO (Halaman Detail Diagnosis Anggota 2): Navigator.pushNamed(context, '/examination/detail', arguments: scanId);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Buka detail pemeriksaan $scanId (TODO)')),
-                  );
-                }
-              },
-            ),
+          // 4 & 5. Bagian Scan Terakhir + Foto Hasil Scan Terakhir
+          _buildLatestScanSection(),
 
           // DEBUG ONLY: Tombol navigasi simulasi kondisi untuk mempermudah evaluasi
           if (widget.showDebugControls) ...[
@@ -993,36 +999,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 20.0),
 
-          // 4. Judul Bagian: Pemeriksaan Terbaru Tanaman Ini
-          const Text(
-            'Pemeriksaan Terbaru Tanaman Ini',
-            style: TextStyle(
-              fontFamily: 'Inter',
-              fontSize: 14.0,
-              fontWeight: FontWeight.w700,
-              color: Colors.black,
-            ),
-          ),
-
-          const SizedBox(height: 10.0),
-
-          // 5. Kartu Pemeriksaan Terbaru (dengan badge tren status)
-          if (_latestDiagnosis != null)
-            LatestExaminationCard(
-              diagnosis: _latestDiagnosis!,
-              trend: _progressTrend,
-              activeTreatment: _activeTreatment,
-              onTap: (scanId) {
-                if (widget.onOpenExamination != null) {
-                  widget.onOpenExamination!(scanId);
-                } else if (widget.showDebugControls) {
-                  // TODO (Halaman Detail Diagnosis Anggota 2): Navigator.pushNamed(context, '/examination/detail', arguments: scanId);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('Buka detail pemeriksaan $scanId (TODO)')),
-                  );
-                }
-              },
-            ),
+          // 4 & 5. Bagian Scan Terakhir + Foto Hasil Scan Terakhir
+          _buildLatestScanSection(trend: _progressTrend),
 
           // DEBUG ONLY: Tombol navigasi simulasi kondisi untuk mempermudah evaluasi & testing
           if (widget.showDebugControls) ...[
@@ -1068,5 +1046,106 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         ],
       ),
     );
+  }
+
+  Widget _buildLatestScanSection({ProgressTrend? trend}) {
+    final diagnosis = _latestDiagnosis;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        const Text(
+          'Scan Terakhir',
+          style: TextStyle(
+            fontFamily: 'Inter',
+            fontSize: 14.0,
+            fontWeight: FontWeight.w700,
+            color: Colors.black,
+          ),
+        ),
+        const SizedBox(height: 10.0),
+        if (diagnosis != null)
+          LatestExaminationCard(
+            diagnosis: diagnosis,
+            trend: trend,
+            activeTreatment: _activeTreatment,
+            onTap: _openLatestScanDetail,
+          )
+        else
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+            ),
+            child: const Text(
+              'Tanaman ini belum memiliki riwayat scan.',
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontSize: 12.5,
+                color: Color(0xFF6B7280),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  void _openLatestScanDetail(String scanId) {
+    if (widget.onOpenExamination != null) {
+      widget.onOpenExamination!(scanId);
+      return;
+    }
+
+    ScanHistoryItem? matchedItem;
+    try {
+      final scanProvider = context.read<ScanHistoryProvider>();
+      final match = scanProvider.items.where((e) => e.id == scanId);
+      if (match.isNotEmpty) {
+        matchedItem = match.first;
+      } else if (_selectedPlant != null) {
+        final plantScans = scanProvider.getScansForPlant(
+          plantId: _selectedPlant!.id,
+          plantName: _selectedPlant!.name,
+        );
+        if (plantScans.isNotEmpty) {
+          final sorted = List<ScanHistoryItem>.from(plantScans)
+            ..sort((a, b) => b.date.compareTo(a.date));
+          matchedItem = sorted.first;
+        }
+      }
+    } catch (_) {}
+
+    if (matchedItem != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ScanHistoryDetailScreen(item: matchedItem),
+        ),
+      );
+      return;
+    }
+
+    final diag = _latestDiagnosis;
+    if (diag != null && _selectedPlant != null) {
+      Navigator.of(context).push(
+        MaterialPageRoute(
+          builder: (_) => ScanHistoryDetailScreen(
+            imagePath: diag.photoPath,
+            plantName: _selectedPlant!.name,
+            diagnosisText:
+                'Diagnosis: ${diag.diseaseName} (${(diag.confidence * 100).toStringAsFixed(1)}% Akurat)',
+            initialNotes: diag.note,
+            status: diag.diseaseName.toLowerCase().contains('sehat')
+                ? 'Sehat'
+                : 'Sedang',
+          ),
+        ),
+      );
+    } else if (widget.showDebugControls) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Buka detail pemeriksaan $scanId')),
+      );
+    }
   }
 }

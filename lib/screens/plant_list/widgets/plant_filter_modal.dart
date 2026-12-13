@@ -18,7 +18,7 @@ class PlantFilterModal extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final plantProvider = Provider.of<PlantProvider>(context);
-    final statusList = ['Semua', 'Sehat', 'Perlu Rawat', 'Parah'];
+    final statusList = ['Semua', 'Sehat', 'Perlu Rawat'];
 
     return Container(
       decoration: const BoxDecoration(

@@ -6,30 +6,55 @@ import '../models/treatment_model.dart';
 /// Provider untuk modul Treatment & Prevention Management
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class TreatmentProvider extends ChangeNotifier {
+  static final Set<String> builtInPlanIds =
+      TreatmentDummyData.samplePlans.map((p) => p.id).toSet();
+
   List<TreatmentPlan> _plans = [];
+  final Map<String, List<TreatmentPlan>> _personalByUser = {};
+  String _userId = DatabaseHelper.demoUserId;
 
   TreatmentProvider() {
     _plans = List.from(TreatmentDummyData.samplePlans);
     initFromDatabase();
   }
 
-  /// Muat rencana penanganan beserta langkahnya dari SQLite;
-  /// seed data dummy awal jika tabel `treatment_plans` masih kosong.
+  String get userId => _userId;
+
+  bool isBuiltInPlan(String id) =>
+      _userId != DatabaseHelper.demoUserId && builtInPlanIds.contains(id);
+
+  List<TreatmentPlan> _composeVisiblePlans(String userId) {
+    if (userId == DatabaseHelper.demoUserId) {
+      return List.from(TreatmentDummyData.samplePlans);
+    }
+    final personal = _personalByUser[userId] ?? const <TreatmentPlan>[];
+    return <TreatmentPlan>[...personal, ...TreatmentDummyData.samplePlans];
+  }
+
+  /// Mengganti akun aktif: mempertahankan rencana bawaan + memuat rencana pribadi akun tersebut.
+  Future<void> syncUser(String userId) async {
+    if (_userId == userId) return;
+    _userId = userId;
+    _plans = _composeVisiblePlans(userId);
+    notifyListeners();
+    await initFromDatabase();
+  }
+
+  /// Muat rencana penanganan bawaan & pribadi dari SQLite tanpa menghapus data bawaan yang sudah tersimpan.
   Future<void> initFromDatabase() async {
     if (kIsWeb) return;
     try {
-      final planRows = await DatabaseHelper.instance.queryAll(
+      await _seedBuiltInPlansIfNeeded();
+
+      final planRows = await DatabaseHelper.instance.queryWhere(
         'treatment_plans',
+        where: 'user_id IN (?, ?)',
+        whereArgs: [DatabaseHelper.demoUserId, _userId],
         orderBy: 'created_at DESC',
       );
-      if (planRows.isEmpty) {
-        for (final plan in TreatmentDummyData.samplePlans) {
-          await _insertPlanToDb(plan);
-        }
-        return;
-      }
 
-      final loadedPlans = <TreatmentPlan>[];
+      final personalLoaded = <TreatmentPlan>[];
+      final builtInLoaded = <TreatmentPlan>[];
       for (final row in planRows) {
         final planId = row['id'] as String;
         final stepRows = await DatabaseHelper.instance.queryWhere(
@@ -38,13 +63,43 @@ class TreatmentProvider extends ChangeNotifier {
           whereArgs: [planId],
           orderBy: 'step_order ASC',
         );
-        loadedPlans.add(_planFromRow(row, stepRows));
+        final plan = _planFromRow(row, stepRows);
+        final rowUserId = (row['user_id'] as String?) ?? DatabaseHelper.demoUserId;
+        if (rowUserId == DatabaseHelper.demoUserId) {
+          builtInLoaded.add(plan);
+        } else {
+          personalLoaded.add(plan);
+        }
       }
 
-      _plans = loadedPlans;
+      if (_userId != DatabaseHelper.demoUserId) {
+        _personalByUser[_userId] = personalLoaded;
+      }
+
+      _plans = <TreatmentPlan>[
+        ...personalLoaded,
+        ...(builtInLoaded.isNotEmpty
+            ? builtInLoaded
+            : TreatmentDummyData.samplePlans),
+      ];
       notifyListeners();
     } catch (_) {
       // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
+    }
+  }
+
+  Future<void> _seedBuiltInPlansIfNeeded() async {
+    final existingRows = await DatabaseHelper.instance.queryWhere(
+      'treatment_plans',
+      where: 'user_id = ?',
+      whereArgs: [DatabaseHelper.demoUserId],
+    );
+    final existingIds = existingRows.map((r) => r['id'] as String).toSet();
+
+    for (final plan in TreatmentDummyData.samplePlans) {
+      if (!existingIds.contains(plan.id)) {
+        await _insertPlanToDb(plan, userIdOverride: DatabaseHelper.demoUserId);
+      }
     }
   }
 
@@ -52,8 +107,8 @@ class TreatmentProvider extends ChangeNotifier {
     try {
       final rows = await DatabaseHelper.instance.queryWhere(
         'plants',
-        where: 'LOWER(name) = LOWER(?)',
-        whereArgs: [plantName.trim()],
+        where: 'LOWER(name) = LOWER(?) AND user_id IN (?, ?)',
+        whereArgs: [plantName.trim(), DatabaseHelper.demoUserId, _userId],
       );
       if (rows.isNotEmpty) {
         return rows.first['id'] as String;
@@ -88,6 +143,7 @@ class TreatmentProvider extends ChangeNotifier {
 
     return TreatmentPlan(
       id: row['id'] as String,
+      plantId: row['plant_id'] as String?,
       plantName: row['plant_name'] as String,
       diseaseName: row['disease_name'] as String,
       diagnosisId: row['diagnosis_id'] as String?,
@@ -124,22 +180,47 @@ class TreatmentProvider extends ChangeNotifier {
   List<TreatmentPlan> get overduePlans =>
       _plans.where((p) => p.isOverdue).toList();
 
+  /// Mengambil rencana perawatan yang terhubung ke tanaman tertentu berdasarkan ID atau nama.
+  List<TreatmentPlan> getPlansForPlant({
+    String? plantId,
+    required String plantName,
+  }) {
+    return _plans.where((p) {
+      if (plantId != null &&
+          plantId.isNotEmpty &&
+          p.plantId != null &&
+          p.plantId!.isNotEmpty) {
+        return p.plantId == plantId;
+      }
+      return p.plantName.toLowerCase() == plantName.toLowerCase();
+    }).toList();
+  }
+
   // =========================================================================
   // CRUD Operations
   // =========================================================================
 
   void createPlan(TreatmentPlan plan) {
     _plans.insert(0, plan);
+    if (_userId != DatabaseHelper.demoUserId) {
+      final list = _personalByUser.putIfAbsent(_userId, () => <TreatmentPlan>[]);
+      list.insert(0, plan);
+    }
     notifyListeners();
     _insertPlanToDb(plan);
   }
 
-  Future<void> _insertPlanToDb(TreatmentPlan plan) async {
+  Future<void> _insertPlanToDb(
+    TreatmentPlan plan, {
+    String? userIdOverride,
+  }) async {
     if (kIsWeb) return;
     try {
-      final plantId = await _resolvePlantId(plan.plantName);
-      await DatabaseHelper.instance.insert('treatment_plans', {
+      final plantId =
+          plan.plantId ?? await _resolvePlantId(plan.plantName);
+      await DatabaseHelper.instance.insertIgnore('treatment_plans', {
         'id': plan.id,
+        'user_id': userIdOverride ?? _userId,
         'plant_id': plantId,
         'plant_name': plan.plantName,
         'disease_name': plan.diseaseName,
@@ -153,7 +234,7 @@ class TreatmentProvider extends ChangeNotifier {
 
       for (var i = 0; i < plan.steps.length; i++) {
         final step = plan.steps[i];
-        await DatabaseHelper.instance.insert('treatment_steps', {
+        await DatabaseHelper.instance.insertIgnore('treatment_steps', {
           'id': step.id,
           'plan_id': plan.id,
           'description': step.description,
@@ -165,29 +246,42 @@ class TreatmentProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void updatePlan(TreatmentPlan updatedPlan) {
+  bool updatePlan(TreatmentPlan updatedPlan) {
+    if (isBuiltInPlan(updatedPlan.id)) return false;
     final index = _plans.indexWhere((p) => p.id == updatedPlan.id);
-    if (index != -1) {
-      _plans[index] = updatedPlan;
-      notifyListeners();
-      _updatePlanInDb(updatedPlan);
+    if (index == -1) return false;
+    _plans[index] = updatedPlan;
+    final personalList = _personalByUser[_userId];
+    if (personalList != null) {
+      final pIdx = personalList.indexWhere((p) => p.id == updatedPlan.id);
+      if (pIdx != -1) personalList[pIdx] = updatedPlan;
     }
+    notifyListeners();
+    _updatePlanInDb(updatedPlan);
+    return true;
   }
 
   Future<void> _updatePlanInDb(TreatmentPlan plan) async {
-    if (kIsWeb) return;
+    if (kIsWeb || isBuiltInPlan(plan.id)) return;
     try {
-      final plantId = await _resolvePlantId(plan.plantName);
-      await DatabaseHelper.instance.updateById('treatment_plans', plan.id, {
-        'plant_id': plantId,
-        'plant_name': plan.plantName,
-        'disease_name': plan.diseaseName,
-        'diagnosis_id': plan.diagnosisId,
-        'status': plan.status.name,
-        'priority': plan.priority.name,
-        'notes': plan.notes,
-        'target_date': plan.targetDate.toIso8601String(),
-      });
+      final plantId =
+          plan.plantId ?? await _resolvePlantId(plan.plantName);
+      await DatabaseHelper.instance.updateWhere(
+        'treatment_plans',
+        {
+          'user_id': _userId,
+          'plant_id': plantId,
+          'plant_name': plan.plantName,
+          'disease_name': plan.diseaseName,
+          'diagnosis_id': plan.diagnosisId,
+          'status': plan.status.name,
+          'priority': plan.priority.name,
+          'notes': plan.notes,
+          'target_date': plan.targetDate.toIso8601String(),
+        },
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [plan.id, _userId],
+      );
 
       final db = await DatabaseHelper.instance.database;
       await db.delete(
@@ -209,16 +303,23 @@ class TreatmentProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  void deletePlan(String planId) {
+  bool deletePlan(String planId) {
+    if (isBuiltInPlan(planId)) return false;
     _plans.removeWhere((p) => p.id == planId);
+    _personalByUser[_userId]?.removeWhere((p) => p.id == planId);
     notifyListeners();
     _deletePlanFromDb(planId);
+    return true;
   }
 
   Future<void> _deletePlanFromDb(String planId) async {
-    if (kIsWeb) return;
+    if (kIsWeb || isBuiltInPlan(planId)) return;
     try {
-      await DatabaseHelper.instance.deleteById('treatment_plans', planId);
+      await DatabaseHelper.instance.deleteWhere(
+        'treatment_plans',
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [planId, _userId],
+      );
     } catch (_) {}
   }
 
@@ -234,9 +335,10 @@ class TreatmentProvider extends ChangeNotifier {
   // Step Operations
   // =========================================================================
 
-  void updateStepStatus(String planId, String stepId, bool isCompleted) {
+  bool updateStepStatus(String planId, String stepId, bool isCompleted) {
+    if (isBuiltInPlan(planId)) return false;
     final planIndex = _plans.indexWhere((p) => p.id == planId);
-    if (planIndex == -1) return;
+    if (planIndex == -1) return false;
 
     final plan = _plans[planIndex];
     final updatedSteps = plan.steps.map((step) {
@@ -259,7 +361,13 @@ class TreatmentProvider extends ChangeNotifier {
       newStatus = TreatmentStatus.sedangBerjalan;
     }
 
-    _plans[planIndex] = plan.copyWith(steps: updatedSteps, status: newStatus);
+    final updatedPlan = plan.copyWith(steps: updatedSteps, status: newStatus);
+    _plans[planIndex] = updatedPlan;
+    final personalList = _personalByUser[_userId];
+    if (personalList != null) {
+      final pIdx = personalList.indexWhere((p) => p.id == planId);
+      if (pIdx != -1) personalList[pIdx] = updatedPlan;
+    }
     notifyListeners();
     _updateStepInDb(
       planId,
@@ -268,6 +376,7 @@ class TreatmentProvider extends ChangeNotifier {
       isCompleted ? DateTime.now() : null,
       newStatus,
     );
+    return true;
   }
 
   Future<void> _updateStepInDb(
@@ -277,15 +386,23 @@ class TreatmentProvider extends ChangeNotifier {
     DateTime? completedAt,
     TreatmentStatus newStatus,
   ) async {
-    if (kIsWeb) return;
+    if (kIsWeb || isBuiltInPlan(planId)) return;
     try {
-      await DatabaseHelper.instance.updateById('treatment_steps', stepId, {
-        'is_completed': isCompleted ? 1 : 0,
-        'completed_at': completedAt?.toIso8601String(),
-      });
-      await DatabaseHelper.instance.updateById('treatment_plans', planId, {
-        'status': newStatus.name,
-      });
+      await DatabaseHelper.instance.updateWhere(
+        'treatment_steps',
+        {
+          'is_completed': isCompleted ? 1 : 0,
+          'completed_at': completedAt?.toIso8601String(),
+        },
+        where: 'id = ? AND plan_id = ?',
+        whereArgs: [stepId, planId],
+      );
+      await DatabaseHelper.instance.updateWhere(
+        'treatment_plans',
+        {'status': newStatus.name},
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [planId, _userId],
+      );
     } catch (_) {}
   }
 

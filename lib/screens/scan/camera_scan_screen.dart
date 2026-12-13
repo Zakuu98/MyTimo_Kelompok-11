@@ -1,6 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import '../../services/scan_access_helper.dart';
 import 'photo_preview_screen.dart';
 
 /// Halaman Kamera Scan AI sesuai Desain Figma Frame: Kamera_Scan
@@ -90,6 +91,13 @@ class _CameraScanScreenState extends State<CameraScanScreen>
 
   /// Mengambil gambar (kamera/galeri) lalu membuka pratinjau + diagnosis AI.
   Future<void> _pickImage(ImageSource source) async {
+    if (!await ScanAccessHelper.ensurePlantRegistered(context)) return;
+    if (!mounted) return;
+    if (source == ImageSource.camera &&
+        !await ScanAccessHelper.requestCameraPermission(context)) {
+      return;
+    }
+    if (!mounted) return;
     try {
       final file = await ImagePicker().pickImage(
         source: source,
@@ -99,7 +107,10 @@ class _CameraScanScreenState extends State<CameraScanScreen>
       if (file == null || !mounted) return;
       final saved = await Navigator.of(context).push<bool>(
         MaterialPageRoute(
-          builder: (_) => PhotoPreviewScreen(imagePath: file.path),
+          builder: (_) => PhotoPreviewScreen(
+            imagePath: file.path,
+            plantName: widget.plantName,
+          ),
         ),
       );
       if (saved == true && mounted) Navigator.of(context).pop(true);

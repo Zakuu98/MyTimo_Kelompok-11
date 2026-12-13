@@ -27,17 +27,23 @@ class SharedPlantRepository implements PlantRepositoryInterface {
   @override
   Future<List<PlantSummary>> getPlantSummaries() async {
     return plantProvider.plants.map((plant) {
-      final count = scanHistoryProvider.countForPlant(
+      final scans = scanHistoryProvider.getScansForPlant(
         plantId: plant.id,
         plantName: plant.name,
       );
+      final sortedScans = List<ScanHistoryItem>.from(scans)
+        ..sort((a, b) => b.date.compareTo(a.date));
+      final latestPhoto = sortedScans.isNotEmpty &&
+              sortedScans.first.imageAsset.isNotEmpty
+          ? sortedScans.first.imageAsset
+          : (plant.imagePath.isNotEmpty ? plant.imagePath : null);
       return PlantSummary(
         id: plant.id,
         name: plant.name,
-        imagePath: plant.imagePath.isNotEmpty ? plant.imagePath : null,
-        photoPath: plant.imagePath.isNotEmpty ? plant.imagePath : null,
+        imagePath: plant.imagePath.isNotEmpty ? plant.imagePath : latestPhoto,
+        photoPath: latestPhoto,
         isActive: true,
-        scanCount: count,
+        scanCount: scans.length,
         plantedDate: DateTime.now().subtract(Duration(days: plant.hst)),
       );
     }).toList();

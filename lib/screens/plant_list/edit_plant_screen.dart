@@ -161,8 +161,19 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
       notes: _notesController.text.trim(),
     );
 
-    // Perbarui data di PlantProvider
-    Provider.of<PlantProvider>(context, listen: false).updatePlant(updatedPlant);
+    // Perbarui data di PlantProvider (tolak mutasi data bawaan oleh akun pribadi)
+    final updated = Provider.of<PlantProvider>(context, listen: false)
+        .updatePlant(updatedPlant);
+    if (!updated) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Data bawaan MyTimo tidak dapat diubah'),
+          backgroundColor: Color(0xFFD97706),
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+      return;
+    }
 
     // Kembali ke Daftar Tanaman dengan nilai `true`
     Navigator.of(context).pop(true);

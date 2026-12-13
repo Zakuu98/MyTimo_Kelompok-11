@@ -20,12 +20,14 @@ class StatisticsScreen extends StatefulWidget {
   /// Penyedia waktu acuan saat ini (dapat disuntik di unit/widget test).
   final DateTime Function()? nowProvider;
 
-  /// Callback navigasi ke modul pemindaian saat data kosong.
+  /// Filter tanaman spesifik (opsional). Jika diisi, statistik hanya menghitung tanaman tersebut.
+  final String? plantId;
   final void Function(String plantId)? onNavigateToScan;
   final String defaultPlantIdForScan;
 
   const StatisticsScreen({
     super.key,
+    this.plantId,
     this.diagnosisRepository,
     this.showDebugControls = false,
     this.nowProvider,
@@ -73,7 +75,10 @@ class StatisticsScreenState extends State<StatisticsScreen> {
 
     try {
       final entries = await _effectiveDiagnosisRepo.getAllDiagnoses();
-      _allEntries = entries;
+      final targetPlantId = widget.plantId?.trim();
+      _allEntries = (targetPlantId != null && targetPlantId.isNotEmpty)
+          ? entries.where((e) => e.plantId == targetPlantId).toList()
+          : entries;
       _stats = buildDiagnosisStatistics(_allEntries, _selectedRange);
       _selectedBucketIndex = null;
     } catch (_) {
@@ -439,16 +444,7 @@ class StatisticsScreenState extends State<StatisticsScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: MonitoringBottomNavBar(
-        activeIndex: 4,
-        onTabSelected: (index) {
-          if (index == 0) {
-            Navigator.pushReplacementNamed(context, '/home');
-          } else if (index != 4) {
-            Navigator.pop(context);
-          }
-        },
-      ),
+      bottomNavigationBar: const MonitoringBottomNavBar(activeIndex: 4),
     );
   }
 

@@ -9,7 +9,8 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const String _databaseName = 'mytimo_local.db';
-  static const int _databaseVersion = 1;
+  static const int _databaseVersion = 2;
+  static const String demoUserId = 'usr_demo_default';
 
   Database? _database;
 
@@ -31,7 +32,27 @@ class DatabaseHelper {
         await db.execute('PRAGMA foreign_keys = ON');
       },
       onCreate: _onCreate,
+      onUpgrade: _onUpgrade,
     );
+  }
+
+  Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
+    if (oldVersion < 2) {
+      const tables = [
+        'plants',
+        'scan_history',
+        'diagnoses',
+        'treatment_plans',
+        'monitoring_records',
+      ];
+      for (final table in tables) {
+        try {
+          await db.execute(
+            "ALTER TABLE $table ADD COLUMN user_id TEXT NOT NULL DEFAULT '$demoUserId'",
+          );
+        } catch (_) {}
+      }
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
@@ -53,6 +74,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE plants (
         id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT '$demoUserId',
         name TEXT NOT NULL,
         variety TEXT NOT NULL DEFAULT '',
         hst INTEGER NOT NULL DEFAULT 1,
@@ -72,6 +94,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE scan_history (
         id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT '$demoUserId',
         plant_id TEXT NOT NULL,
         plant_name TEXT NOT NULL,
         title TEXT NOT NULL,
@@ -91,6 +114,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE diagnoses (
         id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT '$demoUserId',
         scan_id TEXT NOT NULL,
         plant_id TEXT NOT NULL,
         disease_name TEXT NOT NULL,
@@ -120,6 +144,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE treatment_plans (
         id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT '$demoUserId',
         plant_id TEXT,
         plant_name TEXT NOT NULL,
         disease_name TEXT NOT NULL,
@@ -150,6 +175,7 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE monitoring_records (
         id TEXT PRIMARY KEY,
+        user_id TEXT NOT NULL DEFAULT '$demoUserId',
         plant_id TEXT NOT NULL,
         scan_id TEXT,
         record_date TEXT NOT NULL,
@@ -192,6 +218,15 @@ class DatabaseHelper {
     );
   }
 
+  Future<int> insertIgnore(String table, Map<String, dynamic> data) async {
+    final db = await database;
+    return db.insert(
+      table,
+      data,
+      conflictAlgorithm: ConflictAlgorithm.ignore,
+    );
+  }
+
   Future<List<Map<String, dynamic>>> queryAll(
     String table, {
     String? orderBy,
@@ -227,6 +262,34 @@ class DatabaseHelper {
       data,
       where: '$idColumn = ?',
       whereArgs: [id],
+    );
+  }
+
+  Future<int> updateWhere(
+    String table,
+    Map<String, dynamic> data, {
+    required String where,
+    required List<Object?> whereArgs,
+  }) async {
+    final db = await database;
+    return db.update(
+      table,
+      data,
+      where: where,
+      whereArgs: whereArgs,
+    );
+  }
+
+  Future<int> deleteWhere(
+    String table, {
+    required String where,
+    required List<Object?> whereArgs,
+  }) async {
+    final db = await database;
+    return db.delete(
+      table,
+      where: where,
+      whereArgs: whereArgs,
     );
   }
 

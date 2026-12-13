@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../services/recap_pdf_service.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_sizes.dart';
 import 'models/monitoring_record_models.dart';
@@ -217,20 +218,164 @@ class RecapScreenState extends State<RecapScreen> {
     }
   }
 
-  void _handlePrintReport() {
-    // TODO (Pembuatan Laporan PDF):
-    // Integrasikan generator PDF setelah tim menyepakati package pihak ketiga di pubspec.yaml.
+  Future<void> _handlePrintReport() async {
     if (widget.onPrintReport != null) {
       widget.onPrintReport!(widget.plantId);
-    } else if (widget.showDebugControls) {
+      return;
+    }
+
+    final plantName = _plant?.name ?? 'Tanaman';
+    final ageHst = calculateAgeInHst(_plant?.plantedDate);
+
+    try {
+      final saved = await RecapPdfService.generateAndSavePdf(
+        plantName: plantName,
+        ageHst: ageHst,
+        summary: _summary,
+        records: _records,
+      );
+      if (!mounted) return;
+      _showPdfReadySheet(saved);
+    } catch (e) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text(
-            '[DEBUG ONLY] Cetak Laporan PDF untuk ${widget.plantId} (menunggu package PDF)',
-          ),
+          content: Text('Gagal membuat laporan PDF: $e'),
+          backgroundColor: AppColors.statusRed,
         ),
       );
     }
+  }
+
+  void _showPdfReadySheet(RecapPdfSaveResult result) {
+    showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(20, 16, 20, 24),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Center(
+                  child: Container(
+                    width: 40,
+                    height: 4,
+                    decoration: BoxDecoration(
+                      color: Colors.grey.shade300,
+                      borderRadius: BorderRadius.circular(2),
+                    ),
+                  ),
+                ),
+                const SizedBox(height: 16),
+                Row(
+                  children: [
+                    Container(
+                      width: 44,
+                      height: 44,
+                      decoration: BoxDecoration(
+                        color: const Color(0xFFEAF9E7),
+                        borderRadius: BorderRadius.circular(12),
+                      ),
+                      child: const Icon(
+                        Icons.picture_as_pdf_rounded,
+                        color: AppColors.primaryGreen,
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          const Text(
+                            'Laporan PDF Tersimpan',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                          Text(
+                            'Lokasi: ${result.displayLocation}',
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12,
+                              color: AppColors.textSecondary,
+                            ),
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 20),
+                Row(
+                  children: [
+                    Expanded(
+                      child: OutlinedButton.icon(
+                        onPressed: () async {
+                          Navigator.pop(sheetCtx);
+                          final ok = await RecapPdfService.sharePdf(result);
+                          if (!ok && mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Tidak ada aplikasi pembagi PDF yang tersedia',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.share_rounded, size: 18),
+                        label: const Text('Bagikan PDF'),
+                        style: OutlinedButton.styleFrom(
+                          foregroundColor: AppColors.primaryGreen,
+                          side: const BorderSide(color: AppColors.primaryGreen),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(width: 12),
+                    Expanded(
+                      child: ElevatedButton.icon(
+                        onPressed: () async {
+                          Navigator.pop(sheetCtx);
+                          final ok = await RecapPdfService.openPdf(result);
+                          if (!ok && mounted) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Text(
+                                  'Tidak ditemukan aplikasi pembuka PDF di perangkat',
+                                ),
+                              ),
+                            );
+                          }
+                        },
+                        icon: const Icon(Icons.open_in_new_rounded, size: 18),
+                        label: const Text('Buka PDF'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: AppColors.primaryGreen,
+                          foregroundColor: Colors.white,
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _confirmDeleteRecord(MonitoringRecord record) async {
@@ -299,9 +444,13 @@ class RecapScreenState extends State<RecapScreen> {
                       const SizedBox(height: AppSizes.p12),
 
                       // 3. Kartu Daftar Record atau State Kosong
-                      if (_records.isEmpty)
-                        _buildEmptyRecordsState()
-                      else ...[
+                      if (_records.isEmpty) ...[
+                        _buildEmptyRecordsState(),
+                        if (_summary.totalExaminations > 0) ...[
+                          const SizedBox(height: AppSizes.p16),
+                          _buildPrintPdfButton(),
+                        ],
+                      ] else ...[
                         _buildRecordsCard(),
                         const SizedBox(height: AppSizes.p16),
                         _buildPrintPdfButton(),
@@ -319,16 +468,7 @@ class RecapScreenState extends State<RecapScreen> {
           ],
         ),
       ),
-      bottomNavigationBar: MonitoringBottomNavBar(
-        activeIndex: 4,
-        onTabSelected: (index) {
-          if (index == 0) {
-            Navigator.pushReplacementNamed(context, '/home');
-          } else if (index != 4) {
-            Navigator.pop(context);
-          }
-        },
-      ),
+      bottomNavigationBar: const MonitoringBottomNavBar(activeIndex: 4),
     );
   }
 

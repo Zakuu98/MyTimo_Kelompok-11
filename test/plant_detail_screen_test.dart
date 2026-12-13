@@ -177,7 +177,7 @@ void main() {
       await tester.tap(find.text('Rencana'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Modul Rencana'), findsOneWidget);
+      expect(find.text('Belum Ada Rencana Perawatan'), findsOneWidget);
 
       // Tap 'Ringkasan' back
       await tester.tap(find.text('Ringkasan'));

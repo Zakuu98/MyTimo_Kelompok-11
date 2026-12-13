@@ -1,13 +1,14 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../../models/disease_catalog.dart';
 import '../../../models/disease_model.dart';
-import '../../../models/scan_history_model.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../../providers/navigation_provider.dart';
 import '../../../providers/scan_history_provider.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
+import '../../../widgets/stored_image.dart';
 
 /// Bagian Pemeriksaan Terbaru sesuai Desain Figma Frame: home
 /// Menampilkan kartu hasil deteksi visual (Tomat Cherry Blok A & Tomat Servo Bedeng 1)
@@ -27,9 +28,9 @@ class RecentDiagnosisSection extends StatelessWidget {
       searchQuery = context.watch<DashboardProvider>().searchQuery.toLowerCase();
     } catch (_) {}
 
-    List<ScanHistoryItem> newlyAdded = const [];
+    ScanHistoryProvider? scanProvider;
     try {
-      newlyAdded = context.watch<ScanHistoryProvider>().addedItems;
+      scanProvider = context.watch<ScanHistoryProvider>();
     } catch (_) {}
 
     final defaultCards = <({
@@ -75,23 +76,26 @@ class RecentDiagnosisSection extends StatelessWidget {
         badgeTextColor: AppColors.plantBadgeSehatText,
         title: 'Tomat Sayur Blok C',
         subtitle: '20 Sep • 98.0%',
-        diseaseId: 'early_blight',
+        diseaseId: 'healthy',
       ),
     ];
 
-    final dynamicCards = newlyAdded.map((item) {
-      return (
-        imageAsset: item.imageAsset,
-        badgeText: item.diseaseName,
-        badgeBg: item.badgeBgColor,
-        badgeTextColor: item.badgeTextColor,
-        title: item.plantName,
-        subtitle: 'Baru saja • ${item.confidence.toStringAsFixed(1)}%',
-        diseaseId: 'early_blight',
-      );
-    }).toList();
+    final sourceCards = scanProvider != null
+        ? scanProvider.items
+            .map((item) => (
+                  imageAsset: item.imageAsset,
+                  badgeText: item.diseaseName,
+                  badgeBg: item.badgeBgColor,
+                  badgeTextColor: item.badgeTextColor,
+                  title: item.plantName,
+                  subtitle:
+                      '${item.dateTimeText} • ${item.confidence.toStringAsFixed(1)}%',
+                  diseaseId: item.diseaseName,
+                ))
+            .toList()
+        : defaultCards;
 
-    final allCards = [...dynamicCards, ...defaultCards].where((c) {
+    final allCards = sourceCards.where((c) {
       if (searchQuery.isEmpty) return true;
       return c.title.toLowerCase().contains(searchQuery) ||
           c.badgeText.toLowerCase().contains(searchQuery);
@@ -265,8 +269,8 @@ class RecentDiagnosisSection extends StatelessWidget {
                   child: Stack(
                     children: [
                       Positioned.fill(
-                        child: Image.asset(
-                          imageAsset,
+                        child: StoredImage(
+                          path: imageAsset,
                           fit: BoxFit.cover,
                           errorBuilder: (context, error, stackTrace) => Container(
                             color: Colors.grey.shade300,
@@ -342,32 +346,9 @@ class RecentDiagnosisSection extends StatelessWidget {
 
   void _openDiseaseDetails(BuildContext context, String diseaseId) {
     final dashboard = context.read<DashboardProvider>();
-    final disease = dashboard.diseases.firstWhere(
-      (d) =>
-          d.id.toLowerCase() == diseaseId.toLowerCase() ||
-          d.localName.toLowerCase().contains(diseaseId.toLowerCase()) ||
-          d.scientificName.toLowerCase().contains(diseaseId.toLowerCase()),
-      orElse: () => dashboard.diseases.isNotEmpty
-          ? dashboard.diseases.first
-          : const DiseaseModel(
-              id: 'early_blight',
-              localName: 'Early Blight (Alternaria)',
-              scientificName: 'Alternaria solani',
-              category: 'Jamur / Fungi',
-              description:
-                  'Bercak cincin konsentris coklat kehitaman pada daun bagian bawah tanaman tomat.',
-              treatmentSteps: [
-                'Pangkas daun yang terinfeksi dan buang jauh dari area kebun',
-                'Semprotkan fungisida kontak berbahan aktif Mankozeb 2-3 g/L',
-                'Atur jarak tanam agar sirkulasi udara lebih lancar',
-              ],
-              preventionSteps: [
-                'Lakukan rotasi tanaman non-Solanaceae minimal 2 musim',
-                'Gunakan mulsa plastik perak untuk menekan percikan air tanah',
-                'Hindari penyiraman daun secara langsung (overhead watering)',
-              ],
-              imagePath: 'assets/images/hero_tomatoes.webp',
-            ),
+    final disease = DiseaseCatalog.findByNameOrId(
+      diseaseId,
+      extraSources: dashboard.diseases,
     );
 
     showModalBottomSheet(

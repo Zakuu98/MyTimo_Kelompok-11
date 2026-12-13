@@ -385,9 +385,18 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
       status: _selectedStatus,
       notes: _notesController.text.trim(),
     );
-    provider.updatePlan(updated);
-
+    final ok = provider.updatePlan(updated);
     setState(() => _isSaving = false);
+    if (!ok) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Rencana penanganan bawaan MyTimo tidak dapat diubah'),
+          backgroundColor: Color(0xFFD97706),
+        ),
+      );
+      return;
+    }
+
     AppToast.showSuccess(
       context,
       title: 'Rencana Diperbarui!',
@@ -414,8 +423,19 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
           ElevatedButton(
             onPressed: () {
               final provider = context.read<TreatmentProvider>();
-              provider.deletePlan(widget.plan.id);
+              final deleted = provider.deletePlan(widget.plan.id);
               Navigator.pop(context); // dialog
+              if (!deleted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Text(
+                      'Rencana penanganan bawaan MyTimo tidak dapat dihapus',
+                    ),
+                    backgroundColor: Color(0xFFD97706),
+                  ),
+                );
+                return;
+              }
               Navigator.pop(context); // edit screen
               Navigator.pop(context); // progress screen
               ScaffoldMessenger.of(context).showSnackBar(

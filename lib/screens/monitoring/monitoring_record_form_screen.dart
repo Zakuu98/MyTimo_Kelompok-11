@@ -382,16 +382,7 @@ class _MonitoringRecordFormScreenState
           ],
         ),
       ),
-      bottomNavigationBar: MonitoringBottomNavBar(
-        activeIndex: 4,
-        onTabSelected: (index) {
-          if (index == 0) {
-            Navigator.pushReplacementNamed(context, '/home');
-          } else if (index != 4) {
-            Navigator.pop(context);
-          }
-        },
-      ),
+      bottomNavigationBar: const MonitoringBottomNavBar(activeIndex: 4),
     );
   }
 

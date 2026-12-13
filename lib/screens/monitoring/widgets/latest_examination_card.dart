@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import '../../../widgets/stored_image.dart';
 import '../models/diagnosis_summary.dart';
 import '../models/progress_trend.dart';
 import '../monitoring_constants.dart';
@@ -30,7 +31,7 @@ class LatestExaminationCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final formattedDate = MonitoringDateHelper.formatShortDate(diagnosis.date);
+    final formattedDateTime = MonitoringDateHelper.formatDateWithTime(diagnosis.date);
 
     return Material(
       color: Colors.transparent,
@@ -57,8 +58,8 @@ class LatestExaminationCard extends StatelessWidget {
                   height: MonitoringConstants.latestExamPhotoSize,
                   color: MonitoringConstants.activeBadgeBg,
                   child: diagnosis.photoPath != null && diagnosis.photoPath!.isNotEmpty
-                      ? Image.asset(
-                          diagnosis.photoPath!,
+                      ? StoredImage(
+                          path: diagnosis.photoPath!,
                           fit: BoxFit.cover,
                           errorBuilder: (_, _, _) => _buildPlaceholder(),
                         )
@@ -79,7 +80,7 @@ class LatestExaminationCard extends StatelessWidget {
                       children: [
                         Flexible(
                           child: Text(
-                            '$formattedDate • ${diagnosis.diseaseName}',
+                            '$formattedDateTime • ${diagnosis.diseaseName}',
                             style: const TextStyle(
                               fontFamily: 'Inter',
                               fontSize: 12.0,

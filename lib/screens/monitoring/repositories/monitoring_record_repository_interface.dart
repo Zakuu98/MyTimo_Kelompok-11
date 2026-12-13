@@ -37,27 +37,128 @@ class InMemoryMonitoringRecordRepository
   static final InMemoryMonitoringRecordRepository shared =
       InMemoryMonitoringRecordRepository();
 
-  final List<MonitoringRecord> _records;
+  final List<MonitoringRecord> _builtInRecords;
+  final Map<String, List<MonitoringRecord>> _personalByUser = {};
   final Duration delay;
   final bool _useDatabase;
+  String _userId = DatabaseHelper.demoUserId;
   int _idSeed = 0;
 
   InMemoryMonitoringRecordRepository({
     List<MonitoringRecord>? initialRecords,
     this.delay = const Duration(milliseconds: 80),
   })  : _useDatabase = initialRecords == null,
-        _records = List<MonitoringRecord>.from(
+        _builtInRecords = List<MonitoringRecord>.from(
           initialRecords ?? _buildDefaultSampleRecords(),
         );
 
+  static final Set<String> _builtInAppIds =
+      _buildAppPlantRecords().map((r) => r.id).toSet();
+
+  String get userId => _userId;
+
+  bool isBuiltInRecord(String id) =>
+      _userId != DatabaseHelper.demoUserId && _builtInAppIds.contains(id);
+
+  /// Mengganti akun aktif sambil mempertahankan data bawaan terpisah dari data pribadi per user.
+  void setUserId(String userId) {
+    if (_userId == userId) return;
+    _userId = userId;
+  }
+
   String _generateRecordId() =>
       'rec_${DateTime.now().microsecondsSinceEpoch}_${++_idSeed}';
+
+  static List<MonitoringRecord> _buildAppPlantRecords() {
+    return [
+      MonitoringRecord(
+        id: 'rec_plt01_02',
+        plantId: 'plt_01',
+        date: DateTime(2026, 10, 6, 14, 30),
+        note: 'Bercak cincin aktif mulai muncul di 2 helai daun bawah, sedang disemprot fungisida.',
+        status: RecordStatus.worsened,
+        linkedScanId: 'scan-1',
+        conditionLabel: 'Early Blight',
+        createdAt: DateTime(2026, 10, 6, 14, 30),
+      ),
+      MonitoringRecord(
+        id: 'rec_plt01_01',
+        plantId: 'plt_01',
+        date: DateTime(2026, 9, 20, 11, 15),
+        note: 'Tanaman tumbuh stabil pada fase vegetatif.',
+        status: RecordStatus.same,
+        linkedScanId: 'scan-4',
+        conditionLabel: 'Daun Sehat',
+        createdAt: DateTime(2026, 9, 20, 11, 15),
+      ),
+      MonitoringRecord(
+        id: 'rec_plt02_02',
+        plantId: 'plt_02',
+        date: DateTime(2026, 10, 4, 9, 30),
+        note: 'Daun hijau segar, batang kokoh tanpa gejala penyakit.',
+        status: RecordStatus.improved,
+        linkedScanId: 'scan-2',
+        conditionLabel: 'Daun Sehat',
+        createdAt: DateTime(2026, 10, 4, 9, 30),
+      ),
+      MonitoringRecord(
+        id: 'rec_plt02_01',
+        plantId: 'plt_02',
+        date: DateTime(2026, 9, 15, 9, 0),
+        note: 'Pertumbuhan tunas baru optimal.',
+        status: RecordStatus.same,
+        linkedScanId: 'scan-6',
+        conditionLabel: 'Daun Sehat',
+        createdAt: DateTime(2026, 9, 15, 9, 0),
+      ),
+      MonitoringRecord(
+        id: 'rec_plt03_02',
+        plantId: 'plt_03',
+        date: DateTime(2026, 10, 1, 16, 45),
+        note: 'Lesi basah melebar pasca hujan, dilakukan isolasi & sanitasi daun.',
+        status: RecordStatus.worsened,
+        linkedScanId: 'scan-3',
+        conditionLabel: 'Late Blight',
+        createdAt: DateTime(2026, 10, 1, 16, 45),
+      ),
+      MonitoringRecord(
+        id: 'rec_plt03_01',
+        plantId: 'plt_03',
+        date: DateTime(2026, 9, 12, 15, 30),
+        note: 'Gejala awal bercak coklat di tepi daun bawah.',
+        status: RecordStatus.same,
+        linkedScanId: 'scan-7',
+        conditionLabel: 'Early Blight',
+        createdAt: DateTime(2026, 9, 12, 15, 30),
+      ),
+      MonitoringRecord(
+        id: 'rec_plt04_02',
+        plantId: 'plt_04',
+        date: DateTime(2026, 10, 3, 10, 30),
+        note: 'Pemulihan berhasil, seluruh daun kembali bersih dan sehat.',
+        status: RecordStatus.improved,
+        linkedScanId: 'scan-5',
+        conditionLabel: 'Daun Sehat',
+        createdAt: DateTime(2026, 10, 3, 10, 30),
+      ),
+      MonitoringRecord(
+        id: 'rec_plt04_01',
+        plantId: 'plt_04',
+        date: DateTime(2026, 9, 18, 10, 30),
+        note: 'Ditemukan bercak ringan, langsung dilakukan pemangkasan dan penyemprotan preventif.',
+        status: RecordStatus.same,
+        linkedScanId: 'scan-8',
+        conditionLabel: 'Early Blight',
+        createdAt: DateTime(2026, 9, 18, 10, 30),
+      ),
+    ];
+  }
 
   static List<MonitoringRecord> _buildDefaultSampleRecords() {
     final now = DateTime.now();
 
     return [
-      // DATA CONTOH/SAMPLE: Cherry A -> 3 record (Membaik, Tetap, Memburuk)
+      ..._buildAppPlantRecords(),
       MonitoringRecord(
         id: 'rec_cherry_003',
         plantId: 'plant_cherry_a',
@@ -114,9 +215,39 @@ class InMemoryMonitoringRecordRepository
     ];
   }
 
-  Map<String, dynamic> _recordToRow(MonitoringRecord record) {
+  Future<void> _seedBuiltInAppRecordsIfNeeded() async {
+    final plantRows = await DatabaseHelper.instance.queryWhere(
+      'plants',
+      where: 'user_id = ?',
+      whereArgs: [DatabaseHelper.demoUserId],
+    );
+    if (plantRows.isEmpty) return;
+    final plantIds = plantRows.map((r) => r['id'] as String).toSet();
+
+    final existingRows = await DatabaseHelper.instance.queryWhere(
+      'monitoring_records',
+      where: 'user_id = ?',
+      whereArgs: [DatabaseHelper.demoUserId],
+    );
+    final existingIds = existingRows.map((r) => r['id'] as String).toSet();
+
+    for (final rec in _buildAppPlantRecords()) {
+      if (!existingIds.contains(rec.id) && plantIds.contains(rec.plantId)) {
+        await DatabaseHelper.instance.insertIgnore(
+          'monitoring_records',
+          _recordToRow(rec, userIdOverride: DatabaseHelper.demoUserId),
+        );
+      }
+    }
+  }
+
+  Map<String, dynamic> _recordToRow(
+    MonitoringRecord record, {
+    String? userIdOverride,
+  }) {
     return {
       'id': record.id,
+      'user_id': userIdOverride ?? _userId,
       'plant_id': record.plantId,
       'scan_id': record.linkedScanId,
       'record_date': record.date.toIso8601String(),
@@ -148,26 +279,37 @@ class InMemoryMonitoringRecordRepository
     );
   }
 
+  List<MonitoringRecord> _memoryRecordsForPlant(String plantId) {
+    final personal = (_personalByUser[_userId] ?? const <MonitoringRecord>[])
+        .where((r) => r.plantId == plantId);
+    if (!_useDatabase) {
+      return [..._builtInRecords.where((r) => r.plantId == plantId), ...personal];
+    }
+    return [
+      ...personal,
+      ..._builtInRecords.where((r) => r.plantId == plantId),
+    ];
+  }
+
   @override
   Future<List<MonitoringRecord>> getRecords(String plantId) async {
     if (delay > Duration.zero) await Future.delayed(delay);
     if (!kIsWeb && _useDatabase) {
       try {
+        await _seedBuiltInAppRecordsIfNeeded();
         final rows = await DatabaseHelper.instance.queryWhere(
           'monitoring_records',
-          where: 'plant_id = ?',
-          whereArgs: [plantId],
+          where: 'plant_id = ? AND user_id IN (?, ?)',
+          whereArgs: [plantId, DatabaseHelper.demoUserId, _userId],
           orderBy: 'record_date DESC',
         );
-        if (rows.isNotEmpty) {
-          final dbRecords = rows.map(_recordFromRow).toList();
+        final dbRecords = rows.map(_recordFromRow).toList();
+        if (dbRecords.isNotEmpty) {
           return List.unmodifiable(sortRecordsNewestFirst(dbRecords));
         }
       } catch (_) {}
     }
-    final plantRecords =
-        _records.where((record) => record.plantId == plantId).toList();
-    return List.unmodifiable(sortRecordsNewestFirst(plantRecords));
+    return List.unmodifiable(sortRecordsNewestFirst(_memoryRecordsForPlant(plantId)));
   }
 
   @override
@@ -183,15 +325,19 @@ class InMemoryMonitoringRecordRepository
       try {
         final rows = await DatabaseHelper.instance.queryWhere(
           'monitoring_records',
-          where: 'id = ?',
-          whereArgs: [id],
+          where: 'id = ? AND user_id IN (?, ?)',
+          whereArgs: [id, DatabaseHelper.demoUserId, _userId],
         );
         if (rows.isNotEmpty) {
           return _recordFromRow(rows.first);
         }
       } catch (_) {}
     }
-    for (final record in _records) {
+    final personal = _personalByUser[_userId] ?? const <MonitoringRecord>[];
+    for (final record in personal) {
+      if (record.id == id) return record;
+    }
+    for (final record in _builtInRecords) {
       if (record.id == id) return record;
     }
     return null;
@@ -203,15 +349,21 @@ class InMemoryMonitoringRecordRepository
     final toSave = record.id.trim().isEmpty
         ? record.copyWith(id: _generateRecordId())
         : record;
-    _records.removeWhere((existing) => existing.id == toSave.id);
-    _records.add(toSave);
+    if (!_useDatabase) {
+      _builtInRecords.removeWhere((existing) => existing.id == toSave.id);
+      _builtInRecords.add(toSave);
+    } else {
+      final list = _personalByUser.putIfAbsent(_userId, () => <MonitoringRecord>[]);
+      list.removeWhere((existing) => existing.id == toSave.id);
+      list.add(toSave);
+    }
 
     if (!kIsWeb && _useDatabase) {
       try {
         final plantRows = await DatabaseHelper.instance.queryWhere(
           'plants',
-          where: 'id = ?',
-          whereArgs: [toSave.plantId],
+          where: 'id = ? AND user_id IN (?, ?)',
+          whereArgs: [toSave.plantId, DatabaseHelper.demoUserId, _userId],
         );
         if (plantRows.isNotEmpty) {
           await DatabaseHelper.instance.insert(
@@ -227,39 +379,64 @@ class InMemoryMonitoringRecordRepository
   @override
   Future<MonitoringRecord> updateRecord(MonitoringRecord record) async {
     if (delay > Duration.zero) await Future.delayed(delay);
-    final index = _records.indexWhere((existing) => existing.id == record.id);
+    if (isBuiltInRecord(record.id)) {
+      return record;
+    }
+
     late final MonitoringRecord result;
+    if (!_useDatabase) {
+      final index =
+          _builtInRecords.indexWhere((existing) => existing.id == record.id);
+      if (index >= 0) {
+        final existing = _builtInRecords[index];
+        result = record.copyWith(
+          id: existing.id,
+          plantId: existing.plantId,
+          createdAt: existing.createdAt,
+        );
+        _builtInRecords[index] = result;
+      } else {
+        _builtInRecords.add(record);
+        result = record;
+      }
+      return result;
+    }
+
+    final personalList =
+        _personalByUser.putIfAbsent(_userId, () => <MonitoringRecord>[]);
+    final index = personalList.indexWhere((existing) => existing.id == record.id);
     if (index >= 0) {
-      final existing = _records[index];
+      final existing = personalList[index];
       result = record.copyWith(
         id: existing.id,
         plantId: existing.plantId,
         createdAt: existing.createdAt,
       );
-      _records[index] = result;
+      personalList[index] = result;
     } else {
-      _records.add(record);
+      personalList.add(record);
       result = record;
     }
 
-    if (!kIsWeb && _useDatabase) {
+    if (!kIsWeb) {
       try {
         final existingRows = await DatabaseHelper.instance.queryWhere(
           'monitoring_records',
-          where: 'id = ?',
-          whereArgs: [result.id],
+          where: 'id = ? AND user_id = ?',
+          whereArgs: [result.id, _userId],
         );
         if (existingRows.isNotEmpty) {
-          await DatabaseHelper.instance.updateById(
+          await DatabaseHelper.instance.updateWhere(
             'monitoring_records',
-            result.id,
             _recordToRow(result),
+            where: 'id = ? AND user_id = ?',
+            whereArgs: [result.id, _userId],
           );
         } else {
           final plantRows = await DatabaseHelper.instance.queryWhere(
             'plants',
-            where: 'id = ?',
-            whereArgs: [result.plantId],
+            where: 'id = ? AND user_id IN (?, ?)',
+            whereArgs: [result.plantId, DatabaseHelper.demoUserId, _userId],
           );
           if (plantRows.isNotEmpty) {
             await DatabaseHelper.instance.insert(
@@ -276,10 +453,21 @@ class InMemoryMonitoringRecordRepository
   @override
   Future<void> deleteRecord(String id) async {
     if (delay > Duration.zero) await Future.delayed(delay);
-    _records.removeWhere((record) => record.id == id);
-    if (!kIsWeb && _useDatabase) {
+    if (isBuiltInRecord(id)) return;
+
+    if (!_useDatabase) {
+      _builtInRecords.removeWhere((record) => record.id == id);
+      return;
+    }
+
+    _personalByUser[_userId]?.removeWhere((record) => record.id == id);
+    if (!kIsWeb) {
       try {
-        await DatabaseHelper.instance.deleteById('monitoring_records', id);
+        await DatabaseHelper.instance.deleteWhere(
+          'monitoring_records',
+          where: 'id = ? AND user_id = ?',
+          whereArgs: [id, _userId],
+        );
       } catch (_) {}
     }
   }

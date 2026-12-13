@@ -52,13 +52,12 @@ void main() {
       expect(find.textContaining('Deteksi hama & jamur langsung di kebun dalam 2 detik'), findsOneWidget);
       expect(find.text('Buka Kamera'), findsOneWidget);
 
-      // 3. Stats Row
+      // 3. Stats Row (dinamis sesuai jumlah tanaman pada PlantProvider/SQLite)
       expect(find.text('Total Tanaman'), findsOneWidget);
       expect(find.text('Perlu Rawat'), findsOneWidget);
       expect(find.text('Daun Sehat'), findsOneWidget);
-      expect(find.text('12'), findsOneWidget);
-      expect(find.text('3'), findsOneWidget);
-      expect(find.text('9'), findsOneWidget);
+      expect(find.text('4'), findsOneWidget);
+      expect(find.text('2'), findsNWidgets(2));
 
       // 4. Menu Utama
       expect(find.text('Menu Utama'), findsOneWidget);
@@ -171,10 +170,10 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.text('Riwayat Pemindaian'), findsWidgets);
 
-      // Tap Monitor tab
+      // Tap Monitor tab -> langsung menampilkan halaman utama Monitoring Tanaman
       await tester.tap(find.text('Monitor'));
       await tester.pumpAndSettle();
-      expect(find.text('Monitoring & Analisis'), findsWidgets);
+      expect(find.text('Monitoring Tanaman'), findsWidgets);
 
       // Return to Beranda tab
       await tester.tap(find.text('Beranda'));

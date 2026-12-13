@@ -82,6 +82,7 @@ class TreatmentStep {
 
 class TreatmentPlan {
   final String id;
+  final String? plantId;
   final String plantName;
   final String diseaseName;
   final String? diagnosisId;
@@ -94,6 +95,7 @@ class TreatmentPlan {
 
   const TreatmentPlan({
     required this.id,
+    this.plantId,
     required this.plantName,
     required this.diseaseName,
     this.diagnosisId,
@@ -107,6 +109,7 @@ class TreatmentPlan {
 
   TreatmentPlan copyWith({
     String? id,
+    String? plantId,
     String? plantName,
     String? diseaseName,
     String? diagnosisId,
@@ -119,6 +122,7 @@ class TreatmentPlan {
   }) {
     return TreatmentPlan(
       id: id ?? this.id,
+      plantId: plantId ?? this.plantId,
       plantName: plantName ?? this.plantName,
       diseaseName: diseaseName ?? this.diseaseName,
       diagnosisId: diagnosisId ?? this.diagnosisId,
@@ -166,21 +170,23 @@ class TreatmentProgress {
 }
 
 // ===========================================================================
-// Dummy / Mock Data — sesuai Figma MyTimo
+// ===========================================================================
+// Data Bawaan MyTimo — Rencana Penanganan Terhubung ke Setiap Tanaman
 // ===========================================================================
 
 class TreatmentDummyData {
   TreatmentDummyData._();
 
   static List<TreatmentPlan> get samplePlans => [
-        // Plan 1 — Berjalan, 67% sesuai Figma
+        // Plan 1 — Tomat Cherry Blok A (Early Blight)
         TreatmentPlan(
           id: 'tp-001',
+          plantId: 'plt_01',
           plantName: 'Tomat Cherry Blok A',
           diseaseName: 'Pemulihan Early Blight Daun Bawah',
-          diagnosisId: 'diag-001',
-          createdAt: DateTime.now().subtract(const Duration(days: 5)),
-          targetDate: DateTime(2026, 10, 8),
+          diagnosisId: 'diag_01',
+          createdAt: DateTime(2026, 10, 6, 15, 0),
+          targetDate: DateTime(2026, 10, 13),
           status: TreatmentStatus.sedangBerjalan,
           priority: TreatmentPriority.tinggi,
           notes: 'Gunakan masker saat semprot, pastikan daun kering.',
@@ -204,69 +210,101 @@ class TreatmentDummyData {
             ),
           ],
         ),
-        // Plan 2 — Selesai 100%
+        // Plan 2 — Tomat Mawar Bedeng 4 (Late Blight)
         TreatmentPlan(
           id: 'tp-002',
+          plantId: 'plt_03',
           plantName: 'Tomat Mawar Bedeng 4',
           diseaseName: 'Sanitasi & Fungisida Late Blight',
-          diagnosisId: 'diag-003',
-          createdAt: DateTime.now().subtract(const Duration(days: 15)),
+          diagnosisId: 'diag_04',
+          createdAt: DateTime(2026, 10, 1, 17, 0),
           targetDate: DateTime(2026, 10, 9),
-          status: TreatmentStatus.selesai,
+          status: TreatmentStatus.sedangBerjalan,
           priority: TreatmentPriority.mendesak,
-          notes: 'Penyakit menyebar cepat akibat cuaca lembab. Penanganan berhasil.',
+          notes: 'Penyakit menyebar cepat akibat cuaca lembab. Pantau intensif.',
           steps: [
             TreatmentStep(
               id: 'step-002-1',
               description: 'Isolasi tanaman yang terinfeksi',
               isCompleted: true,
-              completedAt: DateTime.now().subtract(const Duration(days: 14)),
+              completedAt: DateTime(2026, 10, 2, 9, 0),
             ),
             TreatmentStep(
               id: 'step-002-2',
               description: 'Aplikasi fungisida sistemik metalaksil 2g/L',
               isCompleted: true,
-              completedAt: DateTime.now().subtract(const Duration(days: 12)),
+              completedAt: DateTime(2026, 10, 4, 8, 30),
             ),
             TreatmentStep(
               id: 'step-002-3',
               description: 'Perbaiki sirkulasi udara antar tanaman',
               isCompleted: true,
-              completedAt: DateTime.now().subtract(const Duration(days: 10)),
+              completedAt: DateTime(2026, 10, 6, 10, 0),
             ),
-            TreatmentStep(
+            const TreatmentStep(
               id: 'step-002-4',
-              description: 'Monitor dan catat perkembangan harian',
-              isCompleted: true,
-              completedAt: DateTime.now().subtract(const Duration(days: 5)),
+              description: 'Monitor dan scan evaluasi lanjutan',
+              isCompleted: false,
             ),
           ],
         ),
-        // Plan 3 — Berjalan
+        // Plan 3 — Tomat Sayur Blok C (Pencegahan Pasca Early Blight)
         TreatmentPlan(
           id: 'tp-003',
+          plantId: 'plt_04',
           plantName: 'Tomat Sayur Blok C',
           diseaseName: 'Pencegahan Rutin Spora Jamur',
-          createdAt: DateTime.now().subtract(const Duration(days: 1)),
+          diagnosisId: 'diag_03',
+          createdAt: DateTime(2026, 9, 19, 8, 0),
           targetDate: DateTime(2026, 10, 10),
-          status: TreatmentStatus.sedangBerjalan,
+          status: TreatmentStatus.selesai,
           priority: TreatmentPriority.rendah,
-          notes: 'Pencegahan rutin sebelum musim hujan.',
+          notes: 'Pemulihan selesai, tanaman kembali sehat.',
           steps: [
-            const TreatmentStep(
+            TreatmentStep(
               id: 'step-003-1',
               description: 'Semprot fungisida preventif tembaga',
-              isCompleted: false,
+              isCompleted: true,
+              completedAt: DateTime(2026, 9, 21, 8, 0),
             ),
-            const TreatmentStep(
+            TreatmentStep(
               id: 'step-003-2',
-              description: 'Rotasi tanaman & bersihkan lahan',
-              isCompleted: false,
+              description: 'Rotasi & pembersihan gulma area bedeng',
+              isCompleted: true,
+              completedAt: DateTime(2026, 9, 25, 9, 30),
             ),
-            const TreatmentStep(
+            TreatmentStep(
               id: 'step-003-3',
               description: 'Periksa kondisi mulsa plastik',
-              isCompleted: false,
+              isCompleted: true,
+              completedAt: DateTime(2026, 10, 2, 10, 0),
+            ),
+          ],
+        ),
+        // Plan 4 — Tomat Servo Bedeng 1 (Pemeliharaan Rutin Tanaman Sehat)
+        TreatmentPlan(
+          id: 'tp-004',
+          plantId: 'plt_02',
+          plantName: 'Tomat Servo Bedeng 1',
+          diseaseName: 'Pemeliharaan & Nutrisi Vegetatif',
+          diagnosisId: 'diag_02',
+          createdAt: DateTime(2026, 9, 16, 8, 0),
+          targetDate: DateTime(2026, 10, 12),
+          status: TreatmentStatus.selesai,
+          priority: TreatmentPriority.rendah,
+          notes: 'Tanaman dalam kondisi sehat, lanjutkan pemupukan berimbang.',
+          steps: [
+            TreatmentStep(
+              id: 'step-004-1',
+              description: 'Pemberian pupuk NPK seimbang fase vegetatif',
+              isCompleted: true,
+              completedAt: DateTime(2026, 9, 20, 7, 30),
+            ),
+            TreatmentStep(
+              id: 'step-004-2',
+              description: 'Pemeriksaan drainase bedeng 01',
+              isCompleted: true,
+              completedAt: DateTime(2026, 10, 4, 9, 30),
             ),
           ],
         ),

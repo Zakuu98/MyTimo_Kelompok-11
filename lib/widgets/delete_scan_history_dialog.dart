@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../screens/scan/scan_history_screen.dart';
+import 'stored_image.dart';
 
 /// Modal dialog konfirmasi hapus riwayat pemindaian sesuai Desain Figma Frame: Hapus_Riwayat
 /// Menampilkan:
@@ -238,8 +239,8 @@ class DeleteScanHistoryDialog extends StatelessWidget {
               borderRadius: BorderRadius.circular(16),
             ),
             clipBehavior: Clip.antiAlias,
-            child: Image.asset(
-              imageAsset,
+            child: StoredImage(
+              path: imageAsset,
               fit: BoxFit.cover,
               errorBuilder: (_, _, _) => Container(
                 color: const Color(0xFF2E7D32),

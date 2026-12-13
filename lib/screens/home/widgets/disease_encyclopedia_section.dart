@@ -19,7 +19,7 @@ class DiseaseEncyclopediaSection extends StatelessWidget {
   Widget build(BuildContext context) {
     return Consumer<DashboardProvider>(
       builder: (context, dashboard, _) {
-        final diseases = dashboard.diseases;
+        final diseases = dashboard.diseases.take(3).toList();
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,

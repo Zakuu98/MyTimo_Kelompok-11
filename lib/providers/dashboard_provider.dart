@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
+import '../models/disease_catalog.dart';
 import '../models/disease_model.dart';
 import '../models/diagnosis_history_model.dart';
 import '../models/weather_stat_model.dart';
@@ -101,9 +102,20 @@ class DashboardProvider extends ChangeNotifier {
   ];
 
   String _searchQuery = '';
+  String _userId = DatabaseHelper.demoUserId;
 
   DashboardProvider() {
     initFromDatabase();
+  }
+
+  String get userId => _userId;
+
+  /// Mengganti akun aktif dan memuat ulang statistik & diagnosis bawaan + pribadi dari SQLite.
+  Future<void> syncUser(String userId) async {
+    if (_userId == userId) return;
+    _userId = userId;
+    notifyListeners();
+    await initFromDatabase();
   }
 
   /// Muat data referensi penyakit (`diseases`) dan riwayat diagnosis (`diagnoses`) dari SQLite.
@@ -111,27 +123,40 @@ class DashboardProvider extends ChangeNotifier {
     if (kIsWeb) return;
     try {
       final diseaseRows = await DatabaseHelper.instance.queryAll('diseases');
-      if (diseaseRows.isEmpty) {
-        for (final disease in _diseases) {
-          await DatabaseHelper.instance.insert('diseases', {
-            'id': disease.id,
-            'local_name': disease.localName,
-            'scientific_name': disease.scientificName,
-            'category': disease.category,
-            'description': disease.description,
-            'treatment_steps': jsonEncode(disease.treatmentSteps),
-            'prevention_steps': jsonEncode(disease.preventionSteps),
-            'image_path': disease.imagePath,
-          });
-        }
+      final existingIds = diseaseRows.map((r) => r['id'] as String).toSet();
+      final missingDiseases = DiseaseCatalog.allDiseases
+          .where((d) => !existingIds.contains(d.id))
+          .toList();
+      for (final disease in missingDiseases) {
+        await DatabaseHelper.instance.insert('diseases', {
+          'id': disease.id,
+          'local_name': disease.localName,
+          'scientific_name': disease.scientificName,
+          'category': disease.category,
+          'description': disease.description,
+          'treatment_steps': jsonEncode(disease.treatmentSteps),
+          'prevention_steps': jsonEncode(disease.preventionSteps),
+          'image_path': disease.imagePath,
+        });
+      }
+      if (diseaseRows.isNotEmpty) {
+        final loadedDiseases = diseaseRows.map(_diseaseFromRow).toList();
+        _diseases
+          ..clear()
+          ..addAll(loadedDiseases)
+          ..addAll(missingDiseases);
       } else {
         _diseases
           ..clear()
-          ..addAll(diseaseRows.map(_diseaseFromRow));
+          ..addAll(DiseaseCatalog.allDiseases);
       }
 
-      final diagnosisRows = await DatabaseHelper.instance.queryAll(
+      await _seedBuiltInDiagnosesIfNeeded();
+
+      final diagnosisRows = await DatabaseHelper.instance.queryWhere(
         'diagnoses',
+        where: 'user_id IN (?, ?)',
+        whereArgs: [DatabaseHelper.demoUserId, _userId],
         orderBy: 'diagnosed_at DESC',
       );
       if (diagnosisRows.isNotEmpty) {
@@ -141,9 +166,97 @@ class DashboardProvider extends ChangeNotifier {
           ..addAll(loaded);
       }
 
+      final plantRows = await DatabaseHelper.instance.queryWhere(
+        'plants',
+        where: 'user_id IN (?, ?)',
+        whereArgs: [DatabaseHelper.demoUserId, _userId],
+      );
+      final totalPlants = plantRows.length;
+      final healthyPlants = plantRows
+          .where((r) => ((r['status'] as String?) ?? '').toLowerCase() == 'sehat')
+          .length;
+      final carePlants = plantRows.where((r) {
+        final s = ((r['status'] as String?) ?? '').toLowerCase();
+        return s == 'perlu rawat' || s == 'parah';
+      }).length;
+      final healthyPct =
+          totalPlants > 0 ? ((healthyPlants / totalPlants) * 100).round() : 0;
+      _weatherStat = _weatherStat.copyWith(
+        totalDetections: totalPlants,
+        activeThreatCount: carePlants,
+        healthyPercentage: healthyPct,
+      );
+
       notifyListeners();
     } catch (_) {
       // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
+    }
+  }
+
+  Future<void> _seedBuiltInDiagnosesIfNeeded() async {
+    final existingDiag = await DatabaseHelper.instance.queryWhere(
+      'diagnoses',
+      where: 'user_id = ?',
+      whereArgs: [DatabaseHelper.demoUserId],
+    );
+    final existingIds = existingDiag.map((r) => r['id'] as String).toSet();
+
+    final scanRows = await DatabaseHelper.instance.queryWhere(
+      'scan_history',
+      where: 'user_id = ?',
+      whereArgs: [DatabaseHelper.demoUserId],
+    );
+    if (scanRows.isEmpty) return;
+    final scanIds = scanRows.map((r) => r['id'] as String).toSet();
+
+    const builtInDiagnoses = [
+      (
+        id: 'diag_01',
+        scanId: 'scan-1',
+        plantId: 'plt_01',
+        disease: 'Early Blight',
+        confidence: 94.2,
+        at: '2026-10-06T14:20:00.000',
+      ),
+      (
+        id: 'diag_02',
+        scanId: 'scan-2',
+        plantId: 'plt_02',
+        disease: 'Daun Sehat',
+        confidence: 98.0,
+        at: '2026-10-04T09:15:00.000',
+      ),
+      (
+        id: 'diag_03',
+        scanId: 'scan-5',
+        plantId: 'plt_04',
+        disease: 'Daun Sehat',
+        confidence: 97.8,
+        at: '2026-10-03T10:15:00.000',
+      ),
+      (
+        id: 'diag_04',
+        scanId: 'scan-3',
+        plantId: 'plt_03',
+        disease: 'Late Blight',
+        confidence: 89.5,
+        at: '2026-10-01T16:30:00.000',
+      ),
+    ];
+
+    for (final d in builtInDiagnoses) {
+      if (!existingIds.contains(d.id) && scanIds.contains(d.scanId)) {
+        await DatabaseHelper.instance.insertIgnore('diagnoses', {
+          'id': d.id,
+          'user_id': DatabaseHelper.demoUserId,
+          'scan_id': d.scanId,
+          'plant_id': d.plantId,
+          'disease_name': d.disease,
+          'confidence': d.confidence,
+          'validation_status': 'valid',
+          'diagnosed_at': d.at,
+        });
+      }
     }
   }
 
@@ -199,6 +312,11 @@ class DashboardProvider extends ChangeNotifier {
   List<DiseaseModel> get diseases => List.unmodifiable(_diseases);
   List<DiagnosisHistoryModel> get recentDiagnoses => List.unmodifiable(_recentDiagnoses);
   String get searchQuery => _searchQuery;
+
+  /// Mencari detail penyakit berdasarkan ID atau nama kelas hasil diagnosis.
+  DiseaseModel findDisease(String query) {
+    return DiseaseCatalog.findByNameOrId(query, extraSources: _diseases);
+  }
 
   void setSearchQuery(String query) {
     final trimmed = query.trim();
@@ -283,6 +401,7 @@ class DashboardProvider extends ChangeNotifier {
 
       await DatabaseHelper.instance.insert('diagnoses', {
         'id': diagnosis.id,
+        'user_id': _userId,
         'scan_id': scanId,
         'plant_id': plantId,
         'disease_name': diseaseName ?? diagnosis.title,

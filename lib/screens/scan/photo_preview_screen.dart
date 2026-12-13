@@ -2,6 +2,7 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/disease_catalog.dart';
 import '../../models/diagnosis_history_model.dart';
 import '../../models/plant_model.dart';
 import '../../providers/dashboard_provider.dart';
@@ -9,7 +10,9 @@ import '../../providers/plant_provider.dart';
 import '../../providers/scan_history_provider.dart';
 import '../../providers/treatment_provider.dart';
 import '../../services/disease_classifier.dart';
+import '../../services/image_storage.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
+import '../../widgets/stored_image.dart';
 import '../treatment/add_treatment_screen.dart';
 
 /// Halaman Pratinjau Foto Daun sesuai Desain Figma Frame: Pratinjau_Foto
@@ -42,6 +45,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   late final TextEditingController _notesController;
   bool _isProcessing = false;
   DiseasePrediction? _prediction;
+  LeafValidationResult? _leafValidation;
 
   String get _diseaseLabel => _prediction?.displayName ?? 'Early Blight';
   double get _confidence => _prediction?.confidence ?? 94.2;
@@ -52,8 +56,23 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     _selectedPlantName = widget.plantName ?? 'Tomat Cherry Blok A';
     _notesController = TextEditingController(
       text: widget.leafConditionNotes ??
-          'Bercak cincin kecokelatan di daun bawah ke-3',
+          (widget.imagePath == null
+              ? 'Bercak cincin kecokelatan di daun bawah ke-3'
+              : ''),
     );
+    _validatePreviewFile();
+  }
+
+  Future<void> _validatePreviewFile() async {
+    final path = widget.imagePath;
+    if (path == null || path.startsWith('assets/') || !File(path).existsSync()) {
+      return;
+    }
+    try {
+      final result = await DiseaseClassifier.instance.validateFile(path);
+      if (!mounted) return;
+      setState(() => _leafValidation = result);
+    } catch (_) {}
   }
 
   @override
@@ -206,10 +225,8 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         fit: StackFit.expand,
         children: [
           // Gambar Pratinjau Foto Daun
-          (!imageAsset.startsWith('assets/') && File(imageAsset).existsSync()
-                  ? Image.file(File(imageAsset), fit: BoxFit.cover)
-                  : Image.asset(
-            imageAsset,
+          StoredImage(
+            path: imageAsset,
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Image.asset(
               'assets/images/hero_tomatoes.webp',
@@ -225,7 +242,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 ),
               ),
             ),
-          )),
+          ),
 
           // 4 Corner Brackets Putih (30x30, border 3.5px solid #FFFFFF)
           Positioned(
@@ -292,65 +309,83 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
 
   /// 2. Card Validasi "Kualitas Citra Memenuhi Syarat"
   Widget _buildImageQualityCard() {
+    final validation = _leafValidation;
+    final isInvalidLeaf = validation != null && !validation.isValid;
+    final title = isInvalidLeaf
+        ? 'Objek Daun Tomat Tidak Terdeteksi'
+        : 'Kualitas Citra Memenuhi Syarat';
+    final subtitle = validation == null
+        ? 'Resolusi 1080×1080 • Format JPEG • Fokus Daun Baik'
+        : isInvalidLeaf
+            ? (validation.reason ??
+                'Foto tidak menampilkan daun tomat yang jelas. Silakan foto ulang.')
+            : 'Resolusi ${validation.width}×${validation.height} • Daun Tomat Terdeteksi';
+
     return Container(
       width: double.infinity,
       constraints: const BoxConstraints(minHeight: 66),
       padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
       decoration: BoxDecoration(
-        color: const Color(0xFFEAF9E7),
-        border: Border.all(color: const Color(0xFFBFE8B9), width: 1.0),
+        color: isInvalidLeaf ? const Color(0xFFFFF4E5) : const Color(0xFFEAF9E7),
+        border: Border.all(
+          color: isInvalidLeaf ? const Color(0xFFF6C37A) : const Color(0xFFBFE8B9),
+          width: 1.0,
+        ),
         borderRadius: BorderRadius.circular(18),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Icon lingkaran centang gradien hijau
           Container(
             width: 30,
             height: 30,
-            decoration: const BoxDecoration(
+            decoration: BoxDecoration(
               shape: BoxShape.circle,
               gradient: LinearGradient(
                 begin: Alignment.topCenter,
                 end: Alignment.bottomCenter,
-                colors: [Color(0xFF389D33), Color(0xFF178401)],
+                colors: isInvalidLeaf
+                    ? const [Color(0xFFF59E0B), Color(0xFFD97706)]
+                    : const [Color(0xFF389D33), Color(0xFF178401)],
               ),
             ),
-            child: const Center(
+            child: Center(
               child: Icon(
-                Icons.check_rounded,
+                isInvalidLeaf ? Icons.warning_amber_rounded : Icons.check_rounded,
                 color: Colors.white,
                 size: 18,
               ),
             ),
           ),
           const SizedBox(width: 10),
-
-          // Teks Status & Detail
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisAlignment: MainAxisAlignment.center,
-              children: const [
+              children: [
                 Text(
-                  'Kualitas Citra Memenuhi Syarat',
+                  title,
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 13,
                     fontWeight: FontWeight.w700,
-                    color: Color(0xFF178401),
+                    color: isInvalidLeaf
+                        ? const Color(0xFFB45309)
+                        : const Color(0xFF178401),
                   ),
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
                 ),
-                SizedBox(height: 2),
+                const SizedBox(height: 2),
                 Text(
-                  'Resolusi 1080×1080 • Format JPEG • Fokus Daun Baik',
+                  subtitle,
                   style: TextStyle(
                     fontFamily: 'Inter',
                     fontSize: 11,
                     fontWeight: FontWeight.w400,
-                    color: Color(0xFF106804),
+                    color: isInvalidLeaf
+                        ? const Color(0xFF92400E)
+                        : const Color(0xFF106804),
                   ),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
@@ -710,16 +745,29 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     setState(() {
       _isProcessing = true;
     });
+    if (widget.imagePath == null) {
+      Future.delayed(const Duration(milliseconds: 600), () {
+        if (!mounted) return;
+        setState(() {
+          _isProcessing = false;
+        });
+        _showDiagnosisResultModal();
+      });
+      return;
+    }
     _runClassification();
   }
 
   Future<void> _runClassification() async {
     final path = widget.imagePath;
     DiseasePrediction? result;
+    String? nonLeafMessage;
     String? error;
     if (path != null && !path.startsWith('assets/') && File(path).existsSync()) {
       try {
         result = await DiseaseClassifier.instance.classifyFile(path);
+      } on InvalidLeafImageException catch (e) {
+        nonLeafMessage = e.message;
       } catch (e) {
         error = 'Gagal menganalisis gambar: $e';
       }
@@ -731,6 +779,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       _isProcessing = false;
       _prediction = result;
     });
+    if (nonLeafMessage != null) {
+      _showInvalidLeafDialog(nonLeafMessage);
+      return;
+    }
     if (result == null) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text(error ?? 'Diagnosis gagal.')),
@@ -738,6 +790,55 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       return;
     }
     _showDiagnosisResultModal();
+  }
+
+  void _showInvalidLeafDialog(String reason) {
+    showDialog<void>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        title: const Row(
+          children: [
+            Icon(Icons.warning_amber_rounded, color: Color(0xFFD97706)),
+            SizedBox(width: 8),
+            Expanded(
+              child: Text(
+                'Bukan Foto Daun Tomat',
+                style: TextStyle(
+                  fontFamily: 'Poppins',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 16,
+                ),
+              ),
+            ),
+          ],
+        ),
+        content: Text(
+          '$reason\n\nDiagnosis tidak dapat dilanjutkan jika objek bukan daun tomat.',
+          style: const TextStyle(fontFamily: 'Inter', fontSize: 13, height: 1.4),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: const Text('Tutup'),
+          ),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF178401),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: () {
+              Navigator.pop(ctx);
+              Navigator.of(context).pop(false);
+            },
+            child: const Text('Foto Ulang'),
+          ),
+        ],
+      ),
+    );
   }
 
   /// Modal Hasil Diagnosis AI
@@ -943,8 +1044,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                         borderRadius: BorderRadius.circular(23),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(23),
-                          onTap: () {
-                            _persistDiagnosisResult();
+                          onTap: () async {
+                            await _persistDiagnosisResult();
+                            if (!ctx.mounted || !mounted) return;
                             Navigator.pop(ctx);
                             Navigator.pop(context, true);
                           },
@@ -969,8 +1071,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               SizedBox(
                 width: double.infinity,
                 child: TextButton.icon(
-                  onPressed: () {
-                    _persistDiagnosisResult();
+                  onPressed: () async {
+                    final saved = await _persistDiagnosisResult();
+                    if (!ctx.mounted || !mounted) return;
                     Navigator.pop(ctx);
                     TreatmentProvider? treatmentProvider;
                     try {
@@ -981,9 +1084,21 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                         builder: (_) => treatmentProvider != null
                             ? ChangeNotifierProvider.value(
                                 value: treatmentProvider,
-                                child: const AddTreatmentScreen(),
+                                child: AddTreatmentScreen(
+                                  initialPlantId: saved.plantId,
+                                  initialPlantName: _selectedPlantName,
+                                  initialDiseaseName: _diseaseLabel,
+                                  initialConfidence: _confidence,
+                                  initialScanId: saved.scanId,
+                                ),
                               )
-                            : const AddTreatmentScreen(),
+                            : AddTreatmentScreen(
+                                initialPlantId: saved.plantId,
+                                initialPlantName: _selectedPlantName,
+                                initialDiseaseName: _diseaseLabel,
+                                initialConfidence: _confidence,
+                                initialScanId: saved.scanId,
+                              ),
                       ),
                     );
                   },
@@ -1010,10 +1125,16 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  void _persistDiagnosisResult() {
-    final scannedImage =
+  Future<({String plantId, String? scanId})> _persistDiagnosisResult() async {
+    final rawImage =
         widget.imagePath ?? 'assets/custom_assets/images/jamur_septoria.png';
-    final notesText = _notesController.text.trim();
+    final scannedImage = await ImageStorage.persistScanImage(rawImage);
+    if (!mounted) return (plantId: '', scanId: null);
+    final rawNotes = _notesController.text.trim();
+    final notesText = rawNotes.isNotEmpty
+        ? rawNotes
+        : DiseaseCatalog.findByNameOrId(_diseaseLabel).description;
+    final isHealthy = _prediction?.isHealthy ?? false;
     String resolvedPlantId = '';
 
     try {
@@ -1025,7 +1146,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         resolvedPlantId = targetPlant.id;
         plantProvider.updatePlant(
           targetPlant.copyWith(
-            status: 'Perlu Rawat',
+            status: isHealthy ? 'Sehat' : 'Perlu Rawat',
             badgeText: _diseaseLabel,
             imagePath: scannedImage,
           ),
@@ -1064,6 +1185,8 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             diseaseName: _diseaseLabel,
           );
     } catch (_) {}
+
+    return (plantId: resolvedPlantId, scanId: savedScanId);
   }
 
 }

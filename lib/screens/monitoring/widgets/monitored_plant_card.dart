@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../../theme/app_colors.dart';
+import '../../../widgets/stored_image.dart';
 import '../models/plant_summary.dart';
 import '../monitoring_constants.dart';
 
@@ -62,8 +63,8 @@ class MonitoredPlantCard extends StatelessWidget {
                       width: MonitoringConstants.plantImageSize,
                       height: MonitoringConstants.plantImageSize,
                       child: plant.effectivePhotoPath != null
-                          ? Image.asset(
-                              plant.effectivePhotoPath!,
+                          ? StoredImage(
+                              path: plant.effectivePhotoPath!,
                               fit: BoxFit.cover,
                               errorBuilder: (_, _, _) => _buildImageFallback(),
                             )
@@ -244,82 +245,93 @@ class MonitoredPlantDropdownMenu extends StatelessWidget {
                 ),
               ),
               const Divider(height: 1),
-              ...plants.map((p) {
-                final isSelected = p.id == selectedPlant.id;
+              ConstrainedBox(
+                constraints: const BoxConstraints(maxHeight: 280),
+                child: SingleChildScrollView(
+                  child: Column(
+                    mainAxisSize: MainAxisSize.min,
+                    children: plants.map((p) {
+                      final isSelected = p.id == selectedPlant.id;
 
-                return InkWell(
-                  onTap: () => onPlantSelected(p),
-                  child: Container(
-                    color: isSelected
-                        ? AppColors.primaryGreenSoft.withValues(alpha: 0.35)
-                        : Colors.transparent,
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 16.0,
-                      vertical: 10.0,
-                    ),
-                    child: Row(
-                      children: [
-                        // Thumbnail atau Placeholder
-                        ClipRRect(
-                          borderRadius: BorderRadius.circular(8.0),
-                          child: SizedBox(
-                            width: 36.0,
-                            height: 36.0,
-                            child: p.effectivePhotoPath != null
-                                ? Image.asset(
-                                    p.effectivePhotoPath!,
-                                    fit: BoxFit.cover,
-                                    errorBuilder: (_, _, _) => _buildThumbFallback(),
-                                  )
-                                : _buildThumbFallback(),
+                      return InkWell(
+                        onTap: () => onPlantSelected(p),
+                        child: Container(
+                          color: isSelected
+                              ? AppColors.primaryGreenSoft.withValues(alpha: 0.35)
+                              : Colors.transparent,
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 16.0,
+                            vertical: 10.0,
                           ),
-                        ),
-                        const SizedBox(width: 12.0),
-
-                        // Nama Tanaman & Keterangan Pemeriksaan
-                        Expanded(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
+                          child: Row(
                             children: [
-                              Text(
-                                p.name,
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 13.5,
-                                  fontWeight: isSelected ? FontWeight.w700 : FontWeight.w600,
-                                  color: isSelected
-                                      ? MonitoringConstants.primaryActionGreen
-                                      : AppColors.textPrimary,
+                              // Thumbnail atau Placeholder
+                              ClipRRect(
+                                borderRadius: BorderRadius.circular(8.0),
+                                child: SizedBox(
+                                  width: 36.0,
+                                  height: 36.0,
+                                  child: p.effectivePhotoPath != null
+                                      ? StoredImage(
+                                          path: p.effectivePhotoPath!,
+                                          fit: BoxFit.cover,
+                                          errorBuilder: (_, _, _) =>
+                                              _buildThumbFallback(),
+                                        )
+                                      : _buildThumbFallback(),
                                 ),
                               ),
-                              const SizedBox(height: 2.0),
-                              Text(
-                                '${p.scanCount} pemeriksaan tersimpan',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 11.0,
-                                  fontWeight: FontWeight.w400,
-                                  color: p.scanCount > 0
-                                      ? MonitoringConstants.primaryActionGreen
-                                      : AppColors.textSecondary,
+                              const SizedBox(width: 12.0),
+
+                              // Nama Tanaman & Keterangan Pemeriksaan
+                              Expanded(
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Text(
+                                      p.name,
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 13.5,
+                                        fontWeight: isSelected
+                                            ? FontWeight.w700
+                                            : FontWeight.w600,
+                                        color: isSelected
+                                            ? MonitoringConstants.primaryActionGreen
+                                            : AppColors.textPrimary,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 2.0),
+                                    Text(
+                                      '${p.scanCount} pemeriksaan tersimpan',
+                                      style: TextStyle(
+                                        fontFamily: 'Inter',
+                                        fontSize: 11.0,
+                                        fontWeight: FontWeight.w400,
+                                        color: p.scanCount > 0
+                                            ? MonitoringConstants.primaryActionGreen
+                                            : AppColors.textSecondary,
+                                      ),
+                                    ),
+                                  ],
                                 ),
                               ),
+
+                              // Checkmark jika terpilih
+                              if (isSelected)
+                                const Icon(
+                                  Icons.check_circle_rounded,
+                                  color: MonitoringConstants.primaryActionGreen,
+                                  size: 20.0,
+                                ),
                             ],
                           ),
                         ),
-
-                        // Checkmark jika terpilih
-                        if (isSelected)
-                          const Icon(
-                            Icons.check_circle_rounded,
-                            color: MonitoringConstants.primaryActionGreen,
-                            size: 20.0,
-                          ),
-                      ],
-                    ),
+                      );
+                    }).toList(),
                   ),
-                );
-              }),
+                ),
+              ),
             ],
           ),
         ),

@@ -5,6 +5,31 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as img;
 import 'package:tflite_flutter/tflite_flutter.dart';
 
+/// Exception ketika gambar yang diuji bukan merupakan citra daun tomat.
+class InvalidLeafImageException implements Exception {
+  final String message;
+  const InvalidLeafImageException(this.message);
+  @override
+  String toString() => message;
+}
+
+/// Hasil validasi awal citra daun sebelum/saat inferensi.
+class LeafValidationResult {
+  final bool isValid;
+  final int width;
+  final int height;
+  final double leafRatio;
+  final String? reason;
+
+  const LeafValidationResult({
+    required this.isValid,
+    required this.width,
+    required this.height,
+    required this.leafRatio,
+    this.reason,
+  });
+}
+
 /// Hasil klasifikasi penyakit daun tomat.
 class DiseasePrediction {
   /// Label asli dari model, mis. `Tomato___Early_blight`.
@@ -142,6 +167,130 @@ class DiseaseClassifier {
         .toList();
   }
 
+  /// Memvalidasi apakah berkas gambar [path] benar-benar mengandung objek daun.
+  Future<LeafValidationResult> validateFile(String path) async {
+    final bytes = await File(path).readAsBytes();
+    var image = img.decodeImage(bytes);
+    if (image == null) {
+      return const LeafValidationResult(
+        isValid: false,
+        width: 0,
+        height: 0,
+        leafRatio: 0,
+        reason: 'Gambar tidak dapat dibaca.',
+      );
+    }
+    image = img.bakeOrientation(image);
+    return _validateLeafImage(image);
+  }
+
+  LeafValidationResult _validateLeafImage(img.Image image) {
+    const sampleSize = 128;
+    final sample = img.copyResize(
+      image,
+      width: sampleSize,
+      height: sampleSize,
+      interpolation: img.Interpolation.average,
+    );
+
+    final leafMask = List<bool>.filled(sampleSize * sampleSize, false);
+    var leafCount = 0;
+    var centerLeafCount = 0;
+    var centerTotal = 0;
+    var lumaSum = 0.0;
+    var lumaSqSum = 0.0;
+
+    final cMin = (sampleSize * 0.2).round();
+    final cMax = (sampleSize * 0.8).round();
+
+    for (var y = 0; y < sampleSize; y++) {
+      for (var x = 0; x < sampleSize; x++) {
+        final p = sample.getPixel(x, y);
+        final r = p.r / 255.0;
+        final g = p.g / 255.0;
+        final b = p.b / 255.0;
+
+        final luma = 0.299 * p.r + 0.587 * p.g + 0.114 * p.b;
+        lumaSum += luma;
+        lumaSqSum += luma * luma;
+
+        final mx = math.max(r, math.max(g, b));
+        final mn = math.min(r, math.min(g, b));
+        final diff = mx - mn;
+        final sat = mx == 0 ? 0.0 : diff / mx;
+
+        var hue = 0.0;
+        if (diff > 1e-5) {
+          if (mx == r) {
+            hue = (60.0 * ((g - b) / diff) + 360.0) % 360.0;
+          } else if (mx == g) {
+            hue = (60.0 * ((b - r) / diff) + 120.0) % 360.0;
+          } else {
+            hue = (60.0 * ((r - g) / diff) + 240.0) % 360.0;
+          }
+        }
+
+        // Rentang warna daun (kuning-kehijauan hingga hijau tua)
+        final isLeafPixel =
+            hue >= 35.0 && hue <= 165.0 && sat >= 0.14 && mx >= 0.12;
+        if (isLeafPixel) {
+          leafMask[y * sampleSize + x] = true;
+          leafCount++;
+        }
+        if (x >= cMin && x < cMax && y >= cMin && y < cMax) {
+          centerTotal++;
+          if (isLeafPixel) centerLeafCount++;
+        }
+      }
+    }
+
+    const totalPixels = sampleSize * sampleSize;
+    final leafRatio = leafCount / totalPixels;
+    final centerLeafRatio = centerTotal == 0 ? 0.0 : centerLeafCount / centerTotal;
+
+    final meanLuma = lumaSum / totalPixels;
+    final variance = math.max(0.0, (lumaSqSum / totalPixels) - meanLuma * meanLuma);
+    final lumaStd = math.sqrt(variance);
+
+    // Koherensi spasial agar noise acak tidak lolos sebagai daun
+    var cohPairs = 0;
+    for (var y = 0; y < sampleSize; y++) {
+      final row = y * sampleSize;
+      for (var x = 0; x < sampleSize - 1; x++) {
+        if (leafMask[row + x] && leafMask[row + x + 1]) cohPairs++;
+      }
+    }
+    final coherence = leafCount == 0 ? 0.0 : cohPairs / leafCount;
+
+    if (lumaStd < 8.0) {
+      return LeafValidationResult(
+        isValid: false,
+        width: image.width,
+        height: image.height,
+        leafRatio: leafRatio,
+        reason: 'Gambar terlalu polos/seragam dan tidak menunjukkan tekstur daun.',
+      );
+    }
+
+    if (leafRatio < 0.08 || centerLeafRatio < 0.12 || coherence < 0.65) {
+      return LeafValidationResult(
+        isValid: false,
+        width: image.width,
+        height: image.height,
+        leafRatio: leafRatio,
+        reason:
+            'Objek daun tomat tidak terdeteksi. Pastikan daun tomat berada di tengah frame.',
+      );
+    }
+
+    return LeafValidationResult(
+      isValid: true,
+      width: image.width,
+      height: image.height,
+      leafRatio: leafRatio,
+    );
+  }
+
   /// Menjalankan inferensi pada berkas gambar [path].
   Future<DiseasePrediction> classifyFile(String path) async {
     await _ensureLoaded();
@@ -151,6 +300,14 @@ class DiseaseClassifier {
       throw const FormatException('Gambar tidak dapat dibaca.');
     }
     image = img.bakeOrientation(image);
+
+    final validation = _validateLeafImage(image);
+    if (!validation.isValid) {
+      throw InvalidLeafImageException(
+        validation.reason ?? 'Gambar bukan daun tomat yang valid.',
+      );
+    }
+
     final resized = img.copyResize(
       image,
       width: inputSize,
@@ -188,11 +345,18 @@ class DiseaseClassifier {
     final order = List<int>.generate(probs.length, (i) => i)
       ..sort((a, b) => probs[b].compareTo(probs[a]));
     final best = order.first;
+    final confidence = probs[best] * 100;
+    if (confidence < 50.0) {
+      throw const InvalidLeafImageException(
+        'Model tidak dapat mengenali daun tomat secara meyakinkan. Coba foto ulang daun lebih dekat dan jelas.',
+      );
+    }
+
     final raw = _labels[best];
     return DiseasePrediction(
       rawLabel: raw,
       displayName: _nameOf(raw),
-      confidence: probs[best] * 100,
+      confidence: confidence,
       isHealthy: raw.toLowerCase().contains('healthy'),
       recommendations: _recommendations[raw] ?? _defaultRecommendation,
       topPredictions: [

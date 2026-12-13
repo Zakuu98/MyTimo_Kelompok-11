@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/navigation_provider.dart';
-import '../screens/scan/camera_scan_screen.dart';
+import '../services/scan_access_helper.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 
@@ -90,7 +90,18 @@ class MyTimoBottomNav extends StatelessWidget {
           Positioned(
             top: 0,
             child: GestureDetector(
-              onTap: onPindaiTap ?? () => openScannerSheet(context),
+              onTap: onPindaiTap ?? () {
+                final navigator = Navigator.of(context);
+                if (activeIndex == 2 && navigator.canPop()) {
+                  try {
+                    Provider.of<NavigationProvider>(context, listen: false).setIndex(0);
+                  } catch (_) {}
+                  navigator.popUntil((route) => route.isFirst);
+                  openScannerSheet(navigator.context);
+                  return;
+                }
+                openScannerSheet(context);
+              },
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
@@ -208,7 +219,9 @@ class MyTimoBottomNav extends StatelessWidget {
   }
 
   /// Membuka bottom sheet pilihan sumber pemindaian daun tomat (Kamera / Galeri)
-  static void openScannerSheet(BuildContext context) {
+  static Future<void> openScannerSheet(BuildContext context) async {
+    if (!await ScanAccessHelper.ensurePlantRegistered(context)) return;
+    if (!context.mounted) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
@@ -249,11 +262,12 @@ class MyTimoBottomNav extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(width: AppSizes.p12),
-                    const Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Pemindaian Daun Tomat',
+                    const Expanded(
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          Text(
+                            'Pemindaian Daun Tomat',
                           style: TextStyle(
                             fontFamily: 'Poppins',
                             fontSize: 16,
@@ -270,6 +284,7 @@ class MyTimoBottomNav extends StatelessWidget {
                           ),
                         ),
                       ],
+                    ),
                     ),
                   ],
                 ),
@@ -296,11 +311,7 @@ class MyTimoBottomNav extends StatelessWidget {
                   ),
                   onTap: () {
                     Navigator.pop(sheetCtx);
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const CameraScanScreen(),
-                      ),
-                    );
+                    ScanAccessHelper.launchCameraScan(context);
                   },
                 ),
                 const SizedBox(height: AppSizes.p8),
@@ -326,11 +337,7 @@ class MyTimoBottomNav extends StatelessWidget {
                   ),
                   onTap: () {
                     Navigator.pop(sheetCtx);
-                    Navigator.of(context).push(
-                      MaterialPageRoute(
-                        builder: (_) => const CameraScanScreen(),
-                      ),
-                    );
+                    ScanAccessHelper.launchGalleryScan(context);
                   },
                 ),
               ],

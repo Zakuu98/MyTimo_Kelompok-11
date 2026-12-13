@@ -83,6 +83,10 @@ class AuthProvider extends ChangeNotifier {
 
   UserModel? get currentUser => _currentUser;
 
+  /// ID akun yang digunakan untuk isolasi data SQLite (dummy terpisah dari akun pribadi).
+  String get activeStorageUserId =>
+      _currentUser?.id ?? DatabaseHelper.demoUserId;
+
   /// Profil aktif yang selalu tersedia di UI (fallback ke dummy jika belum login)
   UserModel get activeProfile =>
       _currentUser ??

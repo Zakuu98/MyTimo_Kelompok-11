@@ -16,6 +16,7 @@ import 'screens/auth/register_screen.dart';
 import 'screens/landing/landing_screen.dart';
 import 'screens/main_navigation_screen.dart';
 import 'screens/monitoring/monitoring_dashboard_screen.dart';
+import 'screens/monitoring/repositories/monitoring_record_repository_interface.dart';
 import 'screens/plant_list/add_plant_screen.dart';
 import 'screens/plant_list/edit_plant_screen.dart';
 import 'screens/plant_list/plant_detail_screen.dart';
@@ -59,21 +60,56 @@ class MyTimoApp extends StatelessWidget {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
-        ChangeNotifierProvider(create: (_) => DashboardProvider()),
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
-        ChangeNotifierProvider(create: (_) => PlantProvider()),
-        ChangeNotifierProvider(create: (_) => ScanHistoryProvider()),
-        ChangeNotifierProvider(create: (_) => TreatmentProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, DashboardProvider>(
+          create: (_) => DashboardProvider(),
+          update: (_, auth, dash) {
+            final d = dash ?? DashboardProvider();
+            d.syncUser(auth.activeStorageUserId);
+            return d;
+          },
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, PlantProvider>(
+          create: (_) => PlantProvider(),
+          update: (_, auth, plants) {
+            final p = plants ?? PlantProvider();
+            final uid = auth.activeStorageUserId;
+            InMemoryMonitoringRecordRepository.shared.setUserId(uid);
+            p.syncUser(uid);
+            return p;
+          },
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, ScanHistoryProvider>(
+          create: (_) => ScanHistoryProvider(),
+          update: (_, auth, scans) {
+            final s = scans ?? ScanHistoryProvider();
+            s.syncUser(auth.activeStorageUserId);
+            return s;
+          },
+        ),
+        ChangeNotifierProxyProvider<AuthProvider, TreatmentProvider>(
+          create: (_) => TreatmentProvider(),
+          update: (_, auth, treatments) {
+            final t = treatments ?? TreatmentProvider();
+            t.syncUser(auth.activeStorageUserId);
+            return t;
+          },
+        ),
       ],
       child: MaterialApp(
         title: 'MyTimo',
         debugShowCheckedModeBanner: false,
         builder: (context, child) {
-          if (!kIsWeb || child == null) return child ?? const SizedBox.shrink();
+          final dismissedChild = GestureDetector(
+            behavior: HitTestBehavior.translucent,
+            onTap: () => FocusManager.instance.primaryFocus?.unfocus(),
+            child: child ?? const SizedBox.shrink(),
+          );
+          if (!kIsWeb || child == null) return dismissedChild;
           return LayoutBuilder(
             builder: (context, constraints) {
               if (constraints.maxWidth <= 500) {
-                return child;
+                return dismissedChild;
               }
               return ColoredBox(
                 color: const Color(0xFF0d0d1a),
@@ -103,7 +139,7 @@ class MyTimoApp extends StatelessWidget {
                             viewPadding: EdgeInsets.zero,
                             viewInsets: EdgeInsets.zero,
                           ),
-                          child: child,
+                          child: dismissedChild,
                         ),
                       ),
                     ),

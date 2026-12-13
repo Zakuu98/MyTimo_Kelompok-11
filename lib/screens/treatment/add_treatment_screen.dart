@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/plant_model.dart';
+import '../../models/scan_history_model.dart';
 import '../../models/treatment_model.dart';
 import '../../providers/plant_provider.dart';
+import '../../providers/scan_history_provider.dart';
 import '../../providers/treatment_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/app_toast.dart';
@@ -11,13 +14,19 @@ import 'widgets/treatment_gradient_header.dart';
 /// Screen 24: Buat Rencana Rawat
 /// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class AddTreatmentScreen extends StatefulWidget {
+  final String? initialPlantId;
+  final String? initialPlantName;
   final String? initialDiseaseName;
   final double? initialConfidence;
+  final String? initialScanId;
 
   const AddTreatmentScreen({
     super.key,
+    this.initialPlantId,
+    this.initialPlantName,
     this.initialDiseaseName,
     this.initialConfidence,
+    this.initialScanId,
   });
 
   @override
@@ -28,25 +37,10 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
   final _formKey = GlobalKey<FormState>();
   final _titleController = TextEditingController();
 
-  String _selectedPlant = 'Tomat Cherry Blok A';
-  String _selectedDiagnosis = 'Early Blight (94.2%) • 06 Okt 2026';
+  String _selectedPlant = '';
   DateTime _targetDate = DateTime.now().add(const Duration(days: 14));
   final Set<int> _selectedSteps = {0, 1}; // default 2 step terpilih
   bool _isSaving = false;
-
-  final List<String> _plantOptions = [
-    'Tomat Cherry Blok A',
-    'Tomat Servo Bedeng 1',
-    'Tomat Mawar Bedeng 4',
-    'Tomat Sayur Blok C',
-  ];
-
-  final List<String> _diagnosisOptions = [
-    'Early Blight (94.2%) • 06 Okt 2026',
-    'Late Blight (88.5%) • 05 Okt 2026',
-    'Leaf Mold (76.1%) • 04 Okt 2026',
-    'Tambahkan manual',
-  ];
 
   final List<String> _availableSteps = [
     'Pangkas daun berpenyakit & bakar',
@@ -60,9 +54,7 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
   @override
   void initState() {
     super.initState();
-    if (widget.initialDiseaseName != null) {
-      _selectedDiagnosis = '${widget.initialDiseaseName} (${widget.initialConfidence?.toStringAsFixed(1) ?? '0.0'}%)';
-    }
+    _selectedPlant = widget.initialPlantName ?? '';
   }
 
   @override
@@ -77,31 +69,72 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
     return '${d.day} ${months[d.month]} ${d.year}';
   }
 
-  List<String> _getPlantOptions(BuildContext context) {
+  List<PlantModel> _getPlants(BuildContext context) {
     try {
-      final names = context
-          .watch<PlantProvider>()
-          .plants
-          .map((p) => p.name)
-          .where((n) => n.isNotEmpty)
-          .toSet()
-          .toList();
-      if (names.isNotEmpty) {
-        for (final fallback in _plantOptions) {
-          if (!names.contains(fallback)) names.add(fallback);
-        }
-        return names;
-      }
-    } catch (_) {}
-    return _plantOptions;
+      return context.watch<PlantProvider>().plants;
+    } catch (_) {
+      return const [];
+    }
+  }
+
+  ScanHistoryItem? _findLatestScanForPlant(
+    BuildContext context,
+    PlantModel? plant,
+    String plantName,
+  ) {
+    try {
+      final scanProvider = context.watch<ScanHistoryProvider>();
+      final scans = scanProvider.getScansForPlant(
+        plantId: plant?.id,
+        plantName: plantName,
+      );
+      if (scans.isEmpty) return null;
+      final sorted = List<ScanHistoryItem>.from(scans)
+        ..sort((a, b) => b.date.compareTo(a.date));
+      return sorted.first;
+    } catch (_) {
+      return null;
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final plantOptions = _getPlantOptions(context);
-    if (!plantOptions.contains(_selectedPlant)) {
-      _selectedPlant = plantOptions.first;
+    final plants = _getPlants(context);
+    final plantOptions = plants.map((p) => p.name).where((n) => n.isNotEmpty).toList();
+    if (plantOptions.isNotEmpty) {
+      if (_selectedPlant.isEmpty && widget.initialPlantId != null) {
+        final match = plants.where((p) => p.id == widget.initialPlantId);
+        if (match.isNotEmpty) _selectedPlant = match.first.name;
+      }
+      if (!plantOptions.contains(_selectedPlant)) {
+        _selectedPlant = plantOptions.first;
+      }
     }
+
+    PlantModel? selectedPlantModel;
+    for (final p in plants) {
+      if (p.name == _selectedPlant) {
+        selectedPlantModel = p;
+        break;
+      }
+    }
+
+    final latestScan = _selectedPlant.isNotEmpty
+        ? _findLatestScanForPlant(context, selectedPlantModel, _selectedPlant)
+        : null;
+
+    final String? resolvedDisease = latestScan?.diseaseName ??
+        (widget.initialDiseaseName != null &&
+                (_selectedPlant == widget.initialPlantName ||
+                    widget.initialPlantName == null)
+            ? widget.initialDiseaseName
+            : null);
+    final String? resolvedDiagnosisId = latestScan?.id ?? widget.initialScanId;
+    final String diagnosisDisplay = latestScan != null
+        ? '${latestScan.diseaseName} (${latestScan.confidence.toStringAsFixed(1)}%) • ${latestScan.dateTimeText}'
+        : (resolvedDisease != null
+            ? '$resolvedDisease (${(widget.initialConfidence ?? 0).toStringAsFixed(1)}%)'
+            : 'Belum ada hasil scan untuk tanaman ini');
 
     return Scaffold(
       backgroundColor: AppColors.background,
@@ -120,23 +153,42 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                     // Tanaman Terkait
                     _buildLabel('Tanaman Terkait *'),
                     const SizedBox(height: 8),
-                    _buildDropdown(
-                      value: _selectedPlant,
-                      items: plantOptions,
-                      prefixIcon: Icons.eco_outlined,
-                      onChanged: (val) => setState(() => _selectedPlant = val!),
-                    ),
+                    if (plantOptions.isEmpty)
+                      _buildReadOnlyField(
+                        text: 'Belum ada tanaman terdaftar',
+                        prefixIcon: Icons.eco_outlined,
+                        isMuted: true,
+                      )
+                    else
+                      _buildDropdown(
+                        value: _selectedPlant,
+                        items: plantOptions,
+                        prefixIcon: Icons.eco_outlined,
+                        onChanged: (val) => setState(() => _selectedPlant = val!),
+                      ),
                     const SizedBox(height: 16),
 
-                    // Dasar Diagnosis
+                    // Dasar Diagnosis (otomatis dari scan terakhir, terkunci read-only)
                     _buildLabel('Dasar Diagnosis *'),
                     const SizedBox(height: 8),
-                    _buildDropdown(
-                      value: _selectedDiagnosis,
-                      items: _diagnosisOptions,
+                    _buildReadOnlyField(
+                      text: diagnosisDisplay,
                       prefixIcon: Icons.document_scanner_outlined,
-                      onChanged: (val) =>
-                          setState(() => _selectedDiagnosis = val!),
+                      suffixIcon: Icons.lock_outline_rounded,
+                      isMuted: resolvedDisease == null,
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      resolvedDisease != null
+                          ? 'Diambil otomatis dari hasil scan terakhir (terkunci).'
+                          : 'Lakukan pemindaian pada tanaman ini terlebih dahulu untuk mengisi dasar diagnosis.',
+                      style: TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 11.5,
+                        color: resolvedDisease != null
+                            ? const Color(0xFF106804)
+                            : const Color(0xFFD97706),
+                      ),
                     ),
                     const SizedBox(height: 16),
 
@@ -328,7 +380,13 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                         borderRadius: BorderRadius.circular(20),
                         child: InkWell(
                           borderRadius: BorderRadius.circular(20),
-                          onTap: _isSaving ? null : _savePlan,
+                          onTap: _isSaving
+                              ? null
+                              : () => _savePlan(
+                                    plantId: selectedPlantModel?.id,
+                                    resolvedDisease: resolvedDisease,
+                                    diagnosisId: resolvedDiagnosisId,
+                                  ),
                           child: Center(
                             child: Row(
                               mainAxisSize: MainAxisSize.min,
@@ -411,6 +469,45 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
     );
   }
 
+  Widget _buildReadOnlyField({
+    required String text,
+    required IconData prefixIcon,
+    IconData? suffixIcon,
+    bool isMuted = false,
+  }) {
+    return Container(
+      decoration: BoxDecoration(
+        color: const Color(0xFFF3F4F6),
+        borderRadius: BorderRadius.circular(18),
+        border: Border.all(
+          color: const Color(0xFFD1D5DB),
+          width: 1.0,
+        ),
+      ),
+      child: TextFormField(
+        key: ValueKey(text),
+        initialValue: text,
+        readOnly: true,
+        enabled: false,
+        style: TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 13.5,
+          fontWeight: FontWeight.w600,
+          color: isMuted ? const Color(0xFF6B7280) : const Color(0xFF111827),
+        ),
+        decoration: InputDecoration(
+          prefixIcon: Icon(prefixIcon, color: const Color(0xFF6B7280), size: 19),
+          suffixIcon: suffixIcon != null
+              ? Icon(suffixIcon, color: const Color(0xFF6B7280), size: 18)
+              : null,
+          border: InputBorder.none,
+          contentPadding:
+              const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+        ),
+      ),
+    );
+  }
+
   Widget _buildDropdown({
     required String value,
     required List<String> items,
@@ -463,7 +560,29 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
     if (picked != null) setState(() => _targetDate = picked);
   }
 
-  void _savePlan() {
+  void _savePlan({
+    String? plantId,
+    String? resolvedDisease,
+    String? diagnosisId,
+  }) {
+    if (_selectedPlant.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Daftarkan tanaman terlebih dahulu'),
+          backgroundColor: AppColors.warningOrange,
+        ),
+      );
+      return;
+    }
+    if (resolvedDisease == null || resolvedDisease.trim().isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Lakukan pemindaian terlebih dahulu untuk dasar diagnosis'),
+          backgroundColor: AppColors.warningOrange,
+        ),
+      );
+      return;
+    }
     if (!_formKey.currentState!.validate()) return;
     if (_selectedSteps.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -492,8 +611,10 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
 
     final newPlan = TreatmentPlan(
       id: planId,
+      plantId: plantId,
       plantName: _selectedPlant,
-      diseaseName: _selectedDiagnosis,
+      diseaseName: resolvedDisease,
+      diagnosisId: diagnosisId,
       createdAt: DateTime.now(),
       targetDate: _targetDate,
       status: TreatmentStatus.sedangBerjalan,

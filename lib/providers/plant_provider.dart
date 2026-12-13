@@ -4,11 +4,11 @@ import '../database/database_helper.dart';
 import '../models/plant_model.dart';
 
 /// Provider data untuk Halaman Daftar Tanaman (plant_list)
-/// Mengelola daftar tanaman, filter chip ('Semua', 'Sehat', 'Perlu Rawat', 'Parah'),
-/// pencarian, serta transisi antara State Data Dummy & State Kosong (Empty State).
+/// Mengelola daftar tanaman bawaan MyTimo + tanaman pribadi per akun (`user_id`),
+/// filter chip ('Semua', 'Sehat', 'Perlu Rawat'), dan pencarian.
 class PlantProvider extends ChangeNotifier {
-  // Data dummy awal sesuai Figma Frame: plant_list
-  static const List<PlantModel> _initialDummyPlants = [
+  // Data tanaman bawaan MyTimo yang tersedia untuk seluruh akun (bersifat permanen)
+  static const List<PlantModel> _builtInPlants = [
     PlantModel(
       id: 'plt_01',
       name: 'Tomat Cherry Blok A',
@@ -53,54 +53,119 @@ class PlantProvider extends ChangeNotifier {
     ),
   ];
 
+  static final Set<String> builtInPlantIds =
+      _builtInPlants.map((p) => p.id).toSet();
+
   late List<PlantModel> _plants;
+  final Map<String, List<PlantModel>> _personalByUser = {};
   String _searchQuery = '';
   String _selectedFilter = 'Semua';
+  String _userId = DatabaseHelper.demoUserId;
 
   PlantProvider() {
-    _plants = List<PlantModel>.from(_initialDummyPlants);
+    _plants = List<PlantModel>.from(_builtInPlants);
     initFromDatabase();
   }
 
-  /// Muat data tanaman dari SQLite; seed data dummy awal jika tabel masih kosong.
+  String get userId => _userId;
+
+  /// Menandakan apakah tanaman merupakan data bawaan yang tidak boleh diubah/dihapus akun pribadi.
+  bool isBuiltInPlant(String id) =>
+      _userId != DatabaseHelper.demoUserId && builtInPlantIds.contains(id);
+
+  List<PlantModel> _composeVisiblePlants(String userId) {
+    if (userId == DatabaseHelper.demoUserId) {
+      return List<PlantModel>.from(_builtInPlants);
+    }
+    final personal = _personalByUser[userId] ?? const <PlantModel>[];
+    return <PlantModel>[...personal, ..._builtInPlants];
+  }
+
+  /// Mengganti akun aktif: mempertahankan data bawaan + memuat tanaman pribadi akun tersebut.
+  Future<void> syncUser(String userId) async {
+    if (_userId == userId) return;
+    _userId = userId;
+    _searchQuery = '';
+    _selectedFilter = 'Semua';
+    _plants = _composeVisiblePlants(userId);
+    notifyListeners();
+    await initFromDatabase();
+  }
+
+  /// Muat data tanaman bawaan & pribadi dari SQLite tanpa mereset data bawaan yang sudah ada.
   Future<void> initFromDatabase() async {
     if (kIsWeb) return;
     try {
-      final rows = await DatabaseHelper.instance.queryAll(
+      await _seedBuiltInPlantsIfNeeded();
+
+      final rows = await DatabaseHelper.instance.queryWhere(
         'plants',
+        where: 'user_id IN (?, ?)',
+        whereArgs: [DatabaseHelper.demoUserId, _userId],
         orderBy: 'created_at DESC',
       );
-      if (rows.isEmpty) {
-        final baseTime = DateTime.now();
-        for (var i = 0; i < _initialDummyPlants.length; i++) {
-          final timestamp =
-              baseTime.subtract(Duration(seconds: i)).toIso8601String();
-          await DatabaseHelper.instance.insert(
-            'plants',
-            _plantToRow(
-              _initialDummyPlants[i],
-              createdAt: timestamp,
-              updatedAt: timestamp,
-            ),
-          );
+
+      final personalLoaded = <PlantModel>[];
+      final builtInLoaded = <PlantModel>[];
+      for (final row in rows) {
+        final plant = _plantFromRow(row);
+        final rowUserId = (row['user_id'] as String?) ?? DatabaseHelper.demoUserId;
+        if (rowUserId == DatabaseHelper.demoUserId) {
+          builtInLoaded.add(plant);
+        } else {
+          personalLoaded.add(plant);
         }
-        return;
       }
 
-      _plants = rows.map(_plantFromRow).toList();
+      if (_userId != DatabaseHelper.demoUserId) {
+        _personalByUser[_userId] = personalLoaded;
+      }
+
+      _plants = <PlantModel>[
+        ...personalLoaded,
+        ...(builtInLoaded.isNotEmpty ? builtInLoaded : _builtInPlants),
+      ];
       notifyListeners();
     } catch (_) {
       // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
     }
   }
 
+  Future<void> _seedBuiltInPlantsIfNeeded() async {
+    final existingRows = await DatabaseHelper.instance.queryWhere(
+      'plants',
+      where: 'user_id = ?',
+      whereArgs: [DatabaseHelper.demoUserId],
+    );
+    final existingIds = existingRows.map((r) => r['id'] as String).toSet();
+    final baseTime = DateTime(2026, 9, 1);
+    for (var i = 0; i < _builtInPlants.length; i++) {
+      final plant = _builtInPlants[i];
+      if (!existingIds.contains(plant.id)) {
+        final timestamp =
+            baseTime.add(Duration(minutes: i)).toIso8601String();
+        await DatabaseHelper.instance.insertIgnore(
+          'plants',
+          _plantToRow(
+            plant,
+            userIdOverride: DatabaseHelper.demoUserId,
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          ),
+        );
+      }
+    }
+  }
+
   Map<String, dynamic> _plantToRow(
     PlantModel plant, {
+    String? userIdOverride,
     String? createdAt,
     required String updatedAt,
   }) {
     return {
       'id': plant.id,
+      'user_id': userIdOverride ?? _userId,
       'name': plant.name,
       'variety': plant.variety,
       'hst': plant.hst,
@@ -147,10 +212,13 @@ class PlantProvider extends ChangeNotifier {
           plant.location.toLowerCase().contains(query) ||
           plant.badgeText.toLowerCase().contains(query);
 
-      // 2. Filter chip
+      // 2. Filter chip ('Parah' digabung ke kategori 'Perlu Rawat')
       final filter = _selectedFilter.toLowerCase();
+      final statusLower = plant.status.toLowerCase();
       final matchesFilter = filter == 'semua' ||
-          plant.status.toLowerCase() == filter;
+          ((filter == 'perlu rawat' || filter == 'perlu dirawat')
+              ? (statusLower == 'perlu rawat' || statusLower == 'parah')
+              : statusLower == filter);
 
       return matchesQuery && matchesFilter;
     }).toList();
@@ -160,6 +228,12 @@ class PlantProvider extends ChangeNotifier {
   int countByFilter(String filter) {
     final f = filter.toLowerCase();
     if (f == 'semua') return _plants.length;
+    if (f == 'perlu rawat' || f == 'perlu dirawat') {
+      return _plants.where((p) {
+        final s = p.status.toLowerCase();
+        return s == 'perlu rawat' || s == 'parah';
+      }).length;
+    }
     return _plants.where((p) => p.status.toLowerCase() == f).length;
   }
 
@@ -177,9 +251,13 @@ class PlantProvider extends ChangeNotifier {
     }
   }
 
-  /// Tambah tanaman baru
+  /// Tambah tanaman baru milik akun aktif
   void addPlant(PlantModel plant) {
     _plants.insert(0, plant);
+    if (_userId != DatabaseHelper.demoUserId) {
+      final list = _personalByUser.putIfAbsent(_userId, () => <PlantModel>[]);
+      list.insert(0, plant);
+    }
     notifyListeners();
     _insertPlantToDb(plant);
   }
@@ -195,45 +273,60 @@ class PlantProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Perbarui data tanaman yang sudah ada
-  void updatePlant(PlantModel updatedPlant) {
+  /// Perbarui data tanaman pribadi (data bawaan tidak boleh diubah akun pribadi)
+  bool updatePlant(PlantModel updatedPlant) {
+    if (isBuiltInPlant(updatedPlant.id)) return false;
     final index = _plants.indexWhere((p) => p.id == updatedPlant.id);
-    if (index != -1) {
-      _plants[index] = updatedPlant;
-      notifyListeners();
-      _updatePlantInDb(updatedPlant);
+    if (index == -1) return false;
+    _plants[index] = updatedPlant;
+    final personalList = _personalByUser[_userId];
+    if (personalList != null) {
+      final pIdx = personalList.indexWhere((p) => p.id == updatedPlant.id);
+      if (pIdx != -1) personalList[pIdx] = updatedPlant;
     }
+    notifyListeners();
+    _updatePlantInDb(updatedPlant);
+    return true;
   }
 
   Future<void> _updatePlantInDb(PlantModel plant) async {
-    if (kIsWeb) return;
+    if (kIsWeb || isBuiltInPlant(plant.id)) return;
     try {
       final now = DateTime.now().toIso8601String();
-      await DatabaseHelper.instance.updateById(
+      await DatabaseHelper.instance.updateWhere(
         'plants',
-        plant.id,
         _plantToRow(plant, updatedAt: now),
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [plant.id, _userId],
       );
     } catch (_) {}
   }
 
-  /// Hapus tanaman tertentu
-  void deletePlant(String id) {
+  /// Hapus tanaman pribadi (data bawaan tidak boleh dihapus akun pribadi)
+  bool deletePlant(String id) {
+    if (isBuiltInPlant(id)) return false;
     _plants.removeWhere((p) => p.id == id);
+    _personalByUser[_userId]?.removeWhere((p) => p.id == id);
     notifyListeners();
     _deletePlantFromDb(id);
+    return true;
   }
 
   Future<void> _deletePlantFromDb(String id) async {
-    if (kIsWeb) return;
+    if (kIsWeb || isBuiltInPlant(id)) return;
     try {
-      await DatabaseHelper.instance.deleteById('plants', id);
+      await DatabaseHelper.instance.deleteWhere(
+        'plants',
+        where: 'id = ? AND user_id = ?',
+        whereArgs: [id, _userId],
+      );
     } catch (_) {}
   }
 
-  /// Kosongkan semua data tanaman (untuk testing Empty State / User baru)
+  /// Kosongkan semua data tanaman (untuk testing Empty State)
   void clearAllPlants() {
     _plants.clear();
+    _personalByUser.remove(_userId);
     notifyListeners();
     _clearPlantsInDb();
   }
@@ -241,14 +334,17 @@ class PlantProvider extends ChangeNotifier {
   Future<void> _clearPlantsInDb() async {
     if (kIsWeb) return;
     try {
-      final db = await DatabaseHelper.instance.database;
-      await db.delete('plants');
+      await DatabaseHelper.instance.deleteWhere(
+        'plants',
+        where: 'user_id = ?',
+        whereArgs: [_userId],
+      );
     } catch (_) {}
   }
 
-  /// Kembalikan data dummy awal
+  /// Kembalikan daftar tanaman bawaan
   void resetToDefault() {
-    _plants = List<PlantModel>.from(_initialDummyPlants);
+    _plants = _composeVisiblePlants(_userId);
     _searchQuery = '';
     _selectedFilter = 'Semua';
     notifyListeners();
@@ -258,21 +354,7 @@ class PlantProvider extends ChangeNotifier {
   Future<void> _resetPlantsInDb() async {
     if (kIsWeb) return;
     try {
-      final db = await DatabaseHelper.instance.database;
-      await db.delete('plants');
-      final baseTime = DateTime.now();
-      for (var i = 0; i < _initialDummyPlants.length; i++) {
-        final timestamp =
-            baseTime.subtract(Duration(seconds: i)).toIso8601String();
-        await DatabaseHelper.instance.insert(
-          'plants',
-          _plantToRow(
-            _initialDummyPlants[i],
-            createdAt: timestamp,
-            updatedAt: timestamp,
-          ),
-        );
-      }
+      await _seedBuiltInPlantsIfNeeded();
     } catch (_) {}
   }
 

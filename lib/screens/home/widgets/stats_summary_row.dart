@@ -12,12 +12,29 @@ class StatsSummaryRow extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    PlantProvider? plantProvider;
+    try {
+      plantProvider = context.watch<PlantProvider>();
+    } catch (_) {}
+
     return Consumer<DashboardProvider>(
       builder: (context, dashboard, _) {
-        final stat = dashboard.weatherStat;
-        final totalTanaman = '${stat.totalDetections}';
-        final perluRawat = '${stat.activeThreatCount}';
-        final daunSehat = '${stat.totalDetections - stat.activeThreatCount}';
+        final plants = plantProvider?.plants;
+        final totalCount = plants?.length ?? dashboard.weatherStat.totalDetections;
+        final careCount = plants != null
+            ? plants
+                .where((p) =>
+                    p.status.toLowerCase() == 'perlu rawat' ||
+                    p.status.toLowerCase() == 'parah')
+                .length
+            : dashboard.weatherStat.activeThreatCount;
+        final healthyCount = plants != null
+            ? plants.where((p) => p.status.toLowerCase() == 'sehat').length
+            : (totalCount - careCount);
+
+        final totalTanaman = '$totalCount';
+        final perluRawat = '$careCount';
+        final daunSehat = '$healthyCount';
 
         return Row(
           children: [

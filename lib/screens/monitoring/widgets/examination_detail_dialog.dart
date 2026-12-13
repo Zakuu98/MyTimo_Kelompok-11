@@ -121,17 +121,19 @@ class ExaminationDetailDialog extends StatelessWidget {
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(_sheetRadius),
                   ),
-                  child: SingleChildScrollView(
-                    padding: const EdgeInsets.only(
-                      top: _fabSize / 2 + 16.0,
-                      left: 20.0,
-                      right: 20.0,
-                      bottom: 24.0,
-                    ),
-                    child: Column(
-                      mainAxisSize: MainAxisSize.min,
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: [
+                  child: Stack(
+                    children: [
+                      SingleChildScrollView(
+                        padding: const EdgeInsets.only(
+                          top: _fabSize / 2 + 16.0,
+                          left: 20.0,
+                          right: 20.0,
+                          bottom: 24.0,
+                        ),
+                        child: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          crossAxisAlignment: CrossAxisAlignment.stretch,
+                          children: [
                         // 2. Judul "Detail Pemeriksaan ke-{n}"
                         Text(
                           'Detail Pemeriksaan ke-${entry.sequenceNumber}',
@@ -270,6 +272,27 @@ class ExaminationDetailDialog extends StatelessWidget {
                         ),
                       ],
                     ),
+                  ),
+                      Positioned(
+                        top: 8.0,
+                        right: 8.0,
+                        child: IconButton(
+                          key: const Key('close_examination_detail_button'),
+                          tooltip: 'Tutup',
+                          onPressed: () => Navigator.of(context).pop(),
+                          icon: const Icon(
+                            Icons.close_rounded,
+                            color: Color(0xFF4B5563),
+                            size: 22.0,
+                          ),
+                          style: IconButton.styleFrom(
+                            backgroundColor: const Color(0xFFF3F4F6),
+                            minimumSize: const Size(34, 34),
+                            padding: EdgeInsets.zero,
+                          ),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),

@@ -1,14 +1,22 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/plant_model.dart';
+import '../../models/treatment_model.dart';
 import '../../providers/plant_provider.dart';
 import '../../providers/scan_history_provider.dart';
+import '../../providers/treatment_provider.dart';
+import '../../services/scan_access_helper.dart';
 import '../../widgets/app_success_dialog.dart';
 import '../../widgets/delete_plant_dialog.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
-import '../scan/camera_scan_screen.dart';
+import '../../widgets/stored_image.dart';
+import '../monitoring/monitoring_dashboard_screen.dart';
+import '../monitoring/repositories/shared_state_monitoring_repositories.dart';
+import '../monitoring/timeline_screen.dart';
 import '../scan/scan_history_detail_screen.dart';
 import '../scan/scan_history_screen.dart';
+import '../treatment/add_treatment_screen.dart';
+import '../treatment/treatment_progress_screen.dart';
 import 'edit_plant_screen.dart';
 
 /// Halaman Detail Tanaman sesuai Desain Figma Frame: plant_detail
@@ -31,7 +39,20 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
   late PlantModel _currentPlant;
   int _selectedTabIndex = 0; // 0: Ringkasan, 1: Riwayat, 2: Rencana, 3: Monitor
   bool _isFavorite = false;
-  final bool _hasScanHistory = true;
+
+  bool get _hasScanHistory {
+    try {
+      return context
+          .read<ScanHistoryProvider>()
+          .getScansForPlant(
+            plantId: _currentPlant.id,
+            plantName: _currentPlant.name,
+          )
+          .isNotEmpty;
+    } catch (_) {
+      return true;
+    }
+  }
 
   final List<String> _tabs = const [
     'Ringkasan',
@@ -87,7 +108,17 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     if (confirmed == true && mounted) {
       final plantName = _currentPlant.name;
       final plantProvider = Provider.of<PlantProvider>(context, listen: false);
-      plantProvider.deletePlant(_currentPlant.id);
+      final deleted = plantProvider.deletePlant(_currentPlant.id);
+      if (!deleted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Data bawaan MyTimo tidak dapat dihapus'),
+            backgroundColor: Color(0xFFD97706),
+            behavior: SnackBarBehavior.floating,
+          ),
+        );
+        return;
+      }
 
       Navigator.of(context).pop(true);
 
@@ -151,13 +182,9 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
               child: ElevatedButton.icon(
                 onPressed: () {
                   Navigator.pop(ctx);
-                  Navigator.push(
+                  ScanAccessHelper.launchCameraScan(
                     context,
-                    MaterialPageRoute(
-                      builder: (_) => CameraScanScreen(
-                        plantName: _currentPlant.name,
-                      ),
-                    ),
+                    plantName: _currentPlant.name,
                   );
                 },
                 icon: const Icon(Icons.camera_alt_rounded, color: Colors.white),
@@ -171,6 +198,38 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                 ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: const Color(0xFF178401),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ),
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 46,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.pop(ctx);
+                  ScanAccessHelper.launchGalleryScan(
+                    context,
+                    plantName: _currentPlant.name,
+                  );
+                },
+                icon: const Icon(
+                  Icons.photo_library_rounded,
+                  color: Color(0xFF178401),
+                ),
+                label: const Text(
+                  'Pilih dari Galeri',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF178401),
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xFF178401)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(16),
                   ),
@@ -232,8 +291,8 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                     ),
                   )
                 else
-                  Image.asset(
-                    _currentPlant.imagePath,
+                  StoredImage(
+                    path: _currentPlant.imagePath,
                     fit: BoxFit.cover,
                     errorBuilder: (context, error, stackTrace) => Container(
                       color: const Color(0xFF2C961B),
@@ -485,9 +544,12 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                       if (_hasScanHistory) ...[
                         _buildDeleteScanHistoryButton(),
                       ],
+                    ] else if (_selectedTabIndex == 1) ...[
+                      _buildPlantHistoryTab(),
+                    ] else if (_selectedTabIndex == 2) ...[
+                      _buildPlantTreatmentTab(),
                     ] else ...[
-                      // Konten Placeholder untuk Tab Lainnya
-                      _buildOtherTabPlaceholder(),
+                      _buildPlantMonitorTab(),
                     ],
                   ],
                 ),
@@ -882,8 +944,8 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                 // Foto Thumbnail Scan (44x44)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
-                  child: Image.asset(
-                    displayImage,
+                  child: StoredImage(
+                    path: displayImage,
                     width: 44,
                     height: 44,
                     fit: BoxFit.cover,
@@ -1058,43 +1120,528 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  Widget _buildOtherTabPlaceholder() {
+  Widget _buildPlantHistoryTab() {
+    List<ScanHistoryItem> scans = const [];
+    try {
+      scans = context.watch<ScanHistoryProvider>().getScansForPlant(
+            plantId: _currentPlant.id,
+            plantName: _currentPlant.name,
+          );
+    } catch (_) {}
+
+    if (scans.isEmpty) {
+      return _buildTabEmptyCard(
+        icon: Icons.history_rounded,
+        title: 'Belum Ada Riwayat Scan',
+        subtitle:
+            '${_currentPlant.name} belum memiliki riwayat pemindaian. Lakukan scan untuk mulai mencatat diagnosis.',
+        buttonLabel: 'Pindai Daun Sekarang',
+        onPressed: _showScanModal,
+      );
+    }
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        for (final scan in scans)
+          Container(
+            margin: const EdgeInsets.only(bottom: 10),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(18),
+              boxShadow: const [
+                BoxShadow(
+                  color: Color(0x0D002600),
+                  blurRadius: 6,
+                  offset: Offset(0, 2),
+                ),
+              ],
+            ),
+            child: Material(
+              color: Colors.transparent,
+              borderRadius: BorderRadius.circular(18),
+              child: InkWell(
+                borderRadius: BorderRadius.circular(18),
+                onTap: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => ScanHistoryDetailScreen(item: scan),
+                    ),
+                  );
+                },
+                child: Padding(
+                  padding: const EdgeInsets.all(12),
+                  child: Row(
+                    children: [
+                      ClipRRect(
+                        borderRadius: BorderRadius.circular(12),
+                        child: StoredImage(
+                          path: scan.imageAsset,
+                          width: 56,
+                          height: 56,
+                          fit: BoxFit.cover,
+                          errorBuilder: (_, _, _) => Container(
+                            width: 56,
+                            height: 56,
+                            color: const Color(0xFFEAF9E7),
+                            child: const Icon(
+                              Icons.image_outlined,
+                              color: Color(0xFF178401),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              scan.title,
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w700,
+                                fontSize: 13,
+                                color: Colors.black,
+                              ),
+                            ),
+                            const SizedBox(height: 3),
+                            Text(
+                              scan.dateTimeText,
+                              style: const TextStyle(
+                                fontFamily: 'Inter',
+                                fontSize: 11,
+                                color: Color(0xFF6B7280),
+                              ),
+                            ),
+                            if (scan.notes.isNotEmpty) ...[
+                              const SizedBox(height: 3),
+                              Text(
+                                scan.notes,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 11,
+                                  color: Color(0xFF8E8E8E),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                      const Icon(
+                        Icons.chevron_right_rounded,
+                        color: Color(0xFF8E8E8E),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+            ),
+          ),
+      ],
+    );
+  }
+
+  Widget _buildPlantTreatmentTab() {
+    List<TreatmentPlan> plans = const [];
+    TreatmentProvider? treatmentProvider;
+    try {
+      treatmentProvider = context.watch<TreatmentProvider>();
+      plans = treatmentProvider.getPlansForPlant(
+        plantId: _currentPlant.id,
+        plantName: _currentPlant.name,
+      );
+    } catch (_) {}
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        if (plans.isEmpty)
+          _buildTabEmptyCard(
+            icon: Icons.assignment_outlined,
+            title: 'Belum Ada Rencana Perawatan',
+            subtitle:
+                'Belum ada rencana perawatan untuk ${_currentPlant.name}. Buat rencana berdasarkan hasil scan terakhir.',
+            buttonLabel: 'Buat Rencana Perawatan',
+            onPressed: () => _openAddTreatmentForPlant(treatmentProvider),
+          )
+        else ...[
+          for (final plan in plans)
+            Container(
+              margin: const EdgeInsets.only(bottom: 10),
+              decoration: BoxDecoration(
+                color: Colors.white,
+                borderRadius: BorderRadius.circular(18),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color(0x0D002600),
+                    blurRadius: 6,
+                    offset: Offset(0, 2),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                borderRadius: BorderRadius.circular(18),
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(18),
+                  onTap: () {
+                    Navigator.of(context).push(
+                      MaterialPageRoute(
+                        builder: (_) =>
+                            TreatmentProgressScreen(planId: plan.id),
+                      ),
+                    );
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.all(14),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Row(
+                          children: [
+                            Expanded(
+                              child: Text(
+                                plan.diseaseName,
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontWeight: FontWeight.w700,
+                                  fontSize: 13.5,
+                                ),
+                              ),
+                            ),
+                            Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 8,
+                                vertical: 3,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEAF9E7),
+                                borderRadius: BorderRadius.circular(10),
+                              ),
+                              child: Text(
+                                '${(plan.progressPercent * 100).round()}% • ${plan.status.label}',
+                                style: const TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 10.5,
+                                  fontWeight: FontWeight.w700,
+                                  color: Color(0xFF178401),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        LinearProgressIndicator(
+                          value: plan.progressPercent,
+                          minHeight: 6,
+                          borderRadius: BorderRadius.circular(4),
+                          backgroundColor: const Color(0xFFF1F5F9),
+                          valueColor: const AlwaysStoppedAnimation<Color>(
+                            Color(0xFF178401),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text(
+                          '${plan.completedSteps}/${plan.totalSteps} langkah selesai',
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 11.5,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          const SizedBox(height: 6),
+          SizedBox(
+            height: 46,
+            child: OutlinedButton.icon(
+              onPressed: () => _openAddTreatmentForPlant(treatmentProvider),
+              icon: const Icon(Icons.add_rounded, color: Color(0xFF178401)),
+              label: const Text(
+                'Tambah Rencana Perawatan',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  color: Color(0xFF178401),
+                ),
+              ),
+              style: OutlinedButton.styleFrom(
+                side: const BorderSide(color: Color(0xFF178401)),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+          ),
+        ],
+      ],
+    );
+  }
+
+  void _openAddTreatmentForPlant(TreatmentProvider? treatmentProvider) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => treatmentProvider != null
+            ? ChangeNotifierProvider.value(
+                value: treatmentProvider,
+                child: AddTreatmentScreen(
+                  initialPlantId: _currentPlant.id,
+                  initialPlantName: _currentPlant.name,
+                ),
+              )
+            : AddTreatmentScreen(
+                initialPlantId: _currentPlant.id,
+                initialPlantName: _currentPlant.name,
+              ),
+      ),
+    );
+  }
+
+  Widget _buildPlantMonitorTab() {
+    PlantProvider? plantProvider;
+    ScanHistoryProvider? scanProvider;
+    TreatmentProvider? treatmentProvider;
+    try {
+      plantProvider = context.read<PlantProvider>();
+    } catch (_) {}
+    try {
+      scanProvider = context.watch<ScanHistoryProvider>();
+    } catch (_) {}
+    try {
+      treatmentProvider = context.watch<TreatmentProvider>();
+    } catch (_) {}
+
+    final scans = scanProvider?.getScansForPlant(
+          plantId: _currentPlant.id,
+          plantName: _currentPlant.name,
+        ) ??
+        const [];
+    final latestScan = scans.isNotEmpty ? scans.first : null;
+    final plans = treatmentProvider?.getPlansForPlant(
+          plantId: _currentPlant.id,
+          plantName: _currentPlant.name,
+        ) ??
+        const [];
+
     return Container(
       width: double.infinity,
-      padding: const EdgeInsets.symmetric(vertical: 40, horizontal: 20),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(20),
+        boxShadow: const [
+          BoxShadow(
+            color: Color(0x0D002600),
+            blurRadius: 8,
+            offset: Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.show_chart_rounded,
+                color: Color(0xFF178401),
+                size: 22,
+              ),
+              const SizedBox(width: 8),
+              Expanded(
+                child: Text(
+                  'Ringkasan Monitoring ${_currentPlant.name}',
+                  style: const TextStyle(
+                    fontFamily: 'Poppins',
+                    fontWeight: FontWeight.w700,
+                    fontSize: 14,
+                  ),
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 12),
+          Text(
+            'Total pemindaian: ${scans.length} kali • Rencana perawatan: ${plans.length}',
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              color: Color(0xFF4B5563),
+            ),
+          ),
+          const SizedBox(height: 6),
+          Text(
+            latestScan != null
+                ? 'Diagnosis terakhir: ${latestScan.diseaseName} (${latestScan.confidence.toStringAsFixed(1)}%)'
+                : 'Belum ada hasil diagnosis terbaru.',
+            style: const TextStyle(
+              fontFamily: 'Inter',
+              fontSize: 12.5,
+              fontWeight: FontWeight.w600,
+              color: Color(0xFF111827),
+            ),
+          ),
+          const SizedBox(height: 16),
+          SizedBox(
+            width: double.infinity,
+            height: 46,
+            child: ElevatedButton.icon(
+              onPressed: () {
+                if (plantProvider != null &&
+                    scanProvider != null &&
+                    treatmentProvider != null) {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => MonitoringDashboardScreen(
+                        initialPlantId: _currentPlant.id,
+                        plantRepository: SharedPlantRepository(
+                          plantProvider: plantProvider!,
+                          scanHistoryProvider: scanProvider!,
+                        ),
+                        scanCountRepository: SharedScanCountRepository(
+                          plantProvider: plantProvider,
+                          scanHistoryProvider: scanProvider,
+                        ),
+                        diagnosisRepository: SharedDiagnosisRepository(
+                          plantProvider: plantProvider,
+                          scanHistoryProvider: scanProvider,
+                        ),
+                        treatmentRepository: SharedTreatmentRepository(
+                          plantProvider: plantProvider,
+                          treatmentProvider: treatmentProvider!,
+                        ),
+                        onNavigateToScan: (_) => _showScanModal(),
+                      ),
+                    ),
+                  );
+                } else {
+                  Navigator.pushNamed(context, '/monitoring');
+                }
+              },
+              icon: const Icon(Icons.insights_rounded, color: Colors.white),
+              label: const Text(
+                'Detail Monitoring Tanaman',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  color: Colors.white,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFF178401),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(16),
+                ),
+              ),
+            ),
+          ),
+          if (plantProvider != null && scanProvider != null) ...[
+            const SizedBox(height: 10),
+            SizedBox(
+              width: double.infinity,
+              height: 44,
+              child: OutlinedButton.icon(
+                onPressed: () {
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (_) => TimelineScreen(
+                        plantId: _currentPlant.id,
+                        plantRepository: SharedPlantRepository(
+                          plantProvider: plantProvider!,
+                          scanHistoryProvider: scanProvider!,
+                        ),
+                        diagnosisRepository: SharedDiagnosisRepository(
+                          plantProvider: plantProvider,
+                          scanHistoryProvider: scanProvider,
+                        ),
+                      ),
+                    ),
+                  );
+                },
+                icon: const Icon(
+                  Icons.timeline_rounded,
+                  color: Color(0xFF178401),
+                ),
+                label: const Text(
+                  'Lihat Timeline Kondisi',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontWeight: FontWeight.w700,
+                    color: Color(0xFF178401),
+                  ),
+                ),
+                style: OutlinedButton.styleFrom(
+                  side: const BorderSide(color: Color(0xFF178401)),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(16),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTabEmptyCard({
+    required IconData icon,
+    required String title,
+    required String subtitle,
+    required String buttonLabel,
+    required VoidCallback onPressed,
+  }) {
+    return Container(
+      width: double.infinity,
+      padding: const EdgeInsets.symmetric(vertical: 28, horizontal: 20),
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(20),
       ),
       child: Column(
         children: [
-          Icon(
-            _selectedTabIndex == 1
-                ? Icons.history_rounded
-                : (_selectedTabIndex == 2
-                    ? Icons.assignment_outlined
-                    : Icons.show_chart_rounded),
-            size: 48,
-            color: const Color(0xFF2C961B),
-          ),
-          const SizedBox(height: 12),
+          Icon(icon, size: 44, color: const Color(0xFF2C961B)),
+          const SizedBox(height: 10),
           Text(
-            'Modul ${_tabs[_selectedTabIndex]}',
+            title,
             style: const TextStyle(
               fontFamily: 'Poppins',
-              fontSize: 16,
+              fontSize: 15,
               fontWeight: FontWeight.w700,
             ),
           ),
           const SizedBox(height: 6),
           Text(
-            'Informasi ${_tabs[_selectedTabIndex].toLowerCase()} untuk tanaman ${_currentPlant.name} sesuai panduan PRD.',
+            subtitle,
             textAlign: TextAlign.center,
             style: const TextStyle(
               fontFamily: 'Inter',
               fontSize: 12,
               color: Color(0xFF6B7280),
             ),
+          ),
+          const SizedBox(height: 16),
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: const Color(0xFF178401),
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(14),
+              ),
+            ),
+            onPressed: onPressed,
+            child: Text(buttonLabel),
           ),
         ],
       ),

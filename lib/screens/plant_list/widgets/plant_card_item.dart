@@ -4,6 +4,7 @@ import '../../../models/plant_model.dart';
 import '../../../providers/plant_provider.dart';
 import '../../../widgets/app_success_dialog.dart';
 import '../../../widgets/delete_plant_dialog.dart';
+import '../../../widgets/stored_image.dart';
 import '../edit_plant_screen.dart';
 import '../plant_detail_screen.dart';
 
@@ -91,8 +92,8 @@ class PlantCardItem extends StatelessWidget {
                               size: 32,
                             ),
                           )
-                        : Image.asset(
-                            plant.imagePath,
+                        : StoredImage(
+                            path: plant.imagePath,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
                                 Container(
@@ -455,11 +456,17 @@ class PlantCardItem extends StatelessWidget {
     );
 
     if (confirmed == true && context.mounted) {
-      Provider.of<PlantProvider>(context, listen: false).deletePlant(plant.id);
+      final deleted =
+          Provider.of<PlantProvider>(context, listen: false).deletePlant(plant.id);
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Tanaman "${plant.name}" telah dihapus'),
-          backgroundColor: const Color(0xFFDC2626),
+          content: Text(
+            deleted
+                ? 'Tanaman "${plant.name}" telah dihapus'
+                : 'Data bawaan MyTimo tidak dapat dihapus',
+          ),
+          backgroundColor:
+              deleted ? const Color(0xFFDC2626) : const Color(0xFFD97706),
           duration: const Duration(seconds: 2),
           behavior: SnackBarBehavior.floating,
         ),

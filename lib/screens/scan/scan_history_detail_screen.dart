@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../models/disease_catalog.dart';
 import '../../providers/scan_history_provider.dart';
 import '../../widgets/delete_scan_history_dialog.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
+import '../../widgets/stored_image.dart';
 import 'edit_scan_note_screen.dart';
 import 'scan_history_screen.dart';
 
@@ -73,7 +75,11 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
 
     _notesController = TextEditingController(
       text: widget.initialNotes ??
-          'Bercak baru muncul di 2 daun bagian bawah, segera pangkas dan semprot fungisida tembaga.',
+          (item != null
+              ? (item.notes.isNotEmpty
+                  ? item.notes
+                  : DiseaseCatalog.findByNameOrId(item.diseaseName).description)
+              : 'Bercak baru muncul di 2 daun bagian bawah, segera pangkas dan semprot fungisida tembaga.'),
     );
   }
 
@@ -306,8 +312,8 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
         fit: StackFit.expand,
         children: [
           // Gambar Daun Scan
-          Image.asset(
-            _imagePath,
+          StoredImage(
+            path: _imagePath,
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Image.asset(
               'assets/custom_assets/images/jamur_septoria.png',
@@ -540,19 +546,25 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
   /// Aksi Simpan Perubahan Catatan
   void _onSaveNotes() {
     final item = widget.item;
+    var updated = true;
     if (item != null) {
       try {
-        context
+        updated = context
             .read<ScanHistoryProvider>()
             .updateScanNote(item.id, _notesController.text.trim());
       } catch (_) {}
     }
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Perubahan catatan riwayat berhasil disimpan!'),
-        backgroundColor: Color(0xFF178401),
-        duration: Duration(seconds: 2),
+      SnackBar(
+        content: Text(
+          updated
+              ? 'Perubahan catatan riwayat berhasil disimpan!'
+              : 'Catatan riwayat bawaan MyTimo tidak dapat diubah',
+        ),
+        backgroundColor:
+            updated ? const Color(0xFF178401) : const Color(0xFFD97706),
+        duration: const Duration(seconds: 2),
       ),
     );
   }
@@ -618,10 +630,21 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
 
     if (confirmed == true && mounted) {
       final item = widget.item;
+      var deleted = true;
       if (item != null) {
         try {
-          context.read<ScanHistoryProvider>().deleteScan(item.id);
+          deleted = context.read<ScanHistoryProvider>().deleteScan(item.id);
         } catch (_) {}
+      }
+      if (!deleted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Riwayat bawaan MyTimo tidak dapat dihapus'),
+            backgroundColor: Color(0xFFD97706),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        return;
       }
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

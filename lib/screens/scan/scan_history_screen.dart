@@ -6,6 +6,7 @@ import '../../providers/navigation_provider.dart';
 import '../../providers/plant_provider.dart';
 import '../../providers/scan_history_provider.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
+import '../../widgets/stored_image.dart';
 import '../plant_list/plant_detail_screen.dart';
 import 'scan_history_detail_screen.dart';
 
@@ -333,7 +334,8 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     ];
   }
 
-  /// Menggabungkan item dummy awal dengan item baru dari [ScanHistoryProvider]
+  /// Mengambil daftar riwayat terpadu (data bawaan + data pribadi akun aktif).
+  /// Jika screen dirender standalone tanpa [ScanHistoryProvider], fallback ke daftar pratinjau lokal.
   List<ScanHistoryItem> _combinedItems(BuildContext context) {
     ScanHistoryProvider? historyProvider;
     try {
@@ -342,12 +344,8 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
 
     if (historyProvider == null) return _allItems;
 
-    final deleted = historyProvider.deletedIds;
     final updatedNotes = historyProvider.updatedNotes;
-    final combined = <ScanHistoryItem>[
-      ...historyProvider.addedItems,
-      ..._allItems.where((item) => !deleted.contains(item.id)),
-    ];
+    final combined = List<ScanHistoryItem>.from(historyProvider.items);
     if (updatedNotes.isEmpty) return combined;
 
     return combined.map((item) {
@@ -356,14 +354,25 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     }).toList();
   }
 
-  /// Menghitung list data yang telah difilter
-  List<ScanHistoryItem> _getFilteredItems(List<ScanHistoryItem> source) {
+  /// Menghitung list data yang telah difilter.
+  /// Jika [applyCategory] bernilai `false`, filter kategori dilewati agar jumlah tiap chip akurat.
+  List<ScanHistoryItem> _getFilteredItems(
+    List<ScanHistoryItem> source, {
+    bool applyCategory = true,
+  }) {
     final query = _searchController.text.trim().toLowerCase();
+    final now = DateTime.now();
 
     return source.where((item) {
       // 1. Filter Kategori Tab / Chip
-      if (_selectedCategory != 'Semua') {
-        if (!item.diseaseName.toLowerCase().contains(_selectedCategory.toLowerCase())) {
+      if (applyCategory && _selectedCategory != 'Semua') {
+        final target = _selectedCategory.toLowerCase();
+        final disease = item.diseaseName.toLowerCase();
+        if (target == 'daun sehat') {
+          if (!disease.contains('sehat') && disease != 'healthy') {
+            return false;
+          }
+        } else if (!disease.contains(target)) {
           return false;
         }
       }
@@ -376,10 +385,16 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
       }
 
       // 3. Filter Waktu / Periode Dropdown
-      if (_selectedPeriodFilter == 'Bulan Ini') {
-        // Anggap data terkini adalah Oktober 2026
-        if (item.date.month != 10 && _selectedStatusFilter != 'Semua Status' && query.isNotEmpty) {
-          // Ketika user aktif mencari dengan filter periode
+      if (_selectedPeriodFilter == '7 Hari Terakhir') {
+        final cutoff = now.subtract(const Duration(days: 7));
+        if (item.date.isBefore(cutoff)) {
+          return false;
+        }
+      } else if (_selectedPeriodFilter == 'Bulan Lalu') {
+        final prevMonth = now.month == 1 ? 12 : now.month - 1;
+        final prevYear = now.month == 1 ? now.year - 1 : now.year;
+        if (item.date.year != prevYear || item.date.month != prevMonth) {
+          return false;
         }
       }
 
@@ -415,6 +430,10 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     final topInset = mediaQuery.padding.top;
 
     final allCombined = _combinedItems(context);
+    final categoryBaseList = _getFilteredItems(
+      allCombined,
+      applyCategory: false,
+    );
     final filteredList = _getFilteredItems(allCombined);
     final isSearchActive = _searchController.text.trim().isNotEmpty;
     final isResultEmpty = filteredList.isEmpty;
@@ -433,7 +452,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
               padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 14),
               child: isSearchActive && isResultEmpty
                   ? _buildEmptyStateView()
-                  : _buildNormalResultView(filteredList),
+                  : _buildNormalResultView(filteredList, categoryBaseList),
             ),
           ),
         ],
@@ -626,38 +645,94 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
   }
 
   /// Tampilan 1: Mode Normal / Hasil Ditemukan
-  Widget _buildNormalResultView(List<ScanHistoryItem> items) {
+  Widget _buildNormalResultView(
+    List<ScanHistoryItem> items,
+    List<ScanHistoryItem> categoryBaseItems,
+  ) {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Horizontal Filter Chips: Semua (24), Early Blight (8), Late Blight (5), Daun Sehat (11)
-        _buildCategoryChipsRow(),
+        // Horizontal Filter Chips dengan jumlah dinamis sesuai data aktual
+        _buildCategoryChipsRow(categoryBaseItems),
         const SizedBox(height: 14),
 
-        // List Kartu Riwayat Pemindaian
-        ListView.separated(
-          shrinkWrap: true,
-          physics: const NeverScrollableScrollPhysics(),
-          padding: EdgeInsets.zero,
-          itemCount: items.length,
-          separatorBuilder: (_, _) => const SizedBox(height: 12),
-          itemBuilder: (ctx, index) {
-            return _buildScanHistoryCard(items[index]);
-          },
-        ),
+        // List Kartu Riwayat Pemindaian (atau keterangan jika filter kosong)
+        if (items.isEmpty)
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.all(20),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: const Center(
+              child: Text(
+                'Belum ada riwayat pemindaian pada kategori ini.',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontSize: 13,
+                  color: Color(0xFF6B7280),
+                ),
+              ),
+            ),
+          )
+        else
+          ListView.separated(
+            shrinkWrap: true,
+            physics: const NeverScrollableScrollPhysics(),
+            padding: EdgeInsets.zero,
+            itemCount: items.length,
+            separatorBuilder: (_, _) => const SizedBox(height: 12),
+            itemBuilder: (ctx, index) {
+              return _buildScanHistoryCard(items[index]);
+            },
+          ),
         const SizedBox(height: 16),
       ],
     );
   }
 
-  /// Baris Horizontal Filter Chips sesuai CSS Figma
-  Widget _buildCategoryChipsRow() {
-    final chips = [
-      {'label': 'Semua (24)', 'key': 'Semua'},
-      {'label': 'Early Blight (8)', 'key': 'Early Blight'},
-      {'label': 'Late Blight (5)', 'key': 'Late Blight'},
-      {'label': 'Daun Sehat (11)', 'key': 'Daun Sehat'},
+  /// Baris Horizontal Filter Chips dengan hitungan aktual
+  Widget _buildCategoryChipsRow(List<ScanHistoryItem> baseItems) {
+    final totalCount = baseItems.length;
+    final earlyCount = baseItems
+        .where((i) => i.diseaseName.toLowerCase().contains('early blight'))
+        .length;
+    final lateCount = baseItems
+        .where((i) => i.diseaseName.toLowerCase().contains('late blight'))
+        .length;
+    final healthyCount = baseItems.where((i) {
+      final d = i.diseaseName.toLowerCase();
+      return d.contains('sehat') || d == 'healthy';
+    }).length;
+
+    final chips = <Map<String, String>>[
+      {'label': 'Semua ($totalCount)', 'key': 'Semua'},
+      {'label': 'Early Blight ($earlyCount)', 'key': 'Early Blight'},
+      {'label': 'Late Blight ($lateCount)', 'key': 'Late Blight'},
+      {'label': 'Daun Sehat ($healthyCount)', 'key': 'Daun Sehat'},
     ];
+
+    // Sertakan kategori penyakit tambahan bila ada hasil scan selain 3 kategori utama
+    final extraCounts = <String, int>{};
+    for (final item in baseItems) {
+      final d = item.diseaseName.trim();
+      final lower = d.toLowerCase();
+      if (d.isEmpty ||
+          lower.contains('early blight') ||
+          lower.contains('late blight') ||
+          lower.contains('sehat') ||
+          lower == 'healthy') {
+        continue;
+      }
+      extraCounts[d] = (extraCounts[d] ?? 0) + 1;
+    }
+    for (final entry in extraCounts.entries) {
+      chips.add({
+        'label': '${entry.key} (${entry.value})',
+        'key': entry.key,
+      });
+    }
 
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -746,8 +821,8 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                 color: Colors.grey.shade200,
               ),
               clipBehavior: Clip.antiAlias,
-              child: Image.asset(
-                item.imageAsset,
+              child: StoredImage(
+                path: item.imageAsset,
                 fit: BoxFit.cover,
                 errorBuilder: (_, _, _) => Container(
                   color: const Color(0xFF2E7D32),
@@ -1561,7 +1636,18 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                   borderRadius: BorderRadius.circular(20),
                 ),
                 clipBehavior: Clip.antiAlias,
-                child: Image.asset(item.imageAsset, fit: BoxFit.cover),
+                child: StoredImage(
+                  path: item.imageAsset,
+                  fit: BoxFit.cover,
+                  errorBuilder: (_, _, _) => Container(
+                    color: const Color(0xFF2E7D32),
+                    child: const Icon(
+                      Icons.image_outlined,
+                      color: Colors.white70,
+                      size: 32,
+                    ),
+                  ),
+                ),
               ),
               const SizedBox(height: 14),
               Text(

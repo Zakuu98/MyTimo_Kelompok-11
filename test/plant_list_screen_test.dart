@@ -73,11 +73,11 @@ void main() {
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('Cari nama tanaman atau blok…'), findsOneWidget);
 
-      // 2. Filter Chips
+      // 2. Filter Chips ('Parah' dihapus & digabung ke 'Perlu Rawat')
       expect(find.text('Semua (4)'), findsOneWidget);
       expect(find.text('Sehat'), findsAtLeastNWidgets(1));
-      expect(find.text('Perlu Rawat'), findsOneWidget);
-      expect(find.text('Parah'), findsOneWidget);
+      expect(find.text('Perlu Rawat'), findsAtLeastNWidgets(1));
+      expect(find.text('Parah'), findsNothing);
 
       // 3. Plant Cards (Dummy Data)
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
@@ -133,21 +133,13 @@ void main() {
       expect(find.text('Tomat Cherry Blok A'), findsNothing);
       expect(find.text('Tomat Mawar Bedeng 4'), findsNothing);
 
-      // Tap 'Perlu Rawat'
-      await tester.tap(find.text('Perlu Rawat'));
+      // Tap 'Perlu Rawat' (mencakup Perlu Rawat + Parah, total 2 tanaman)
+      await tester.tap(find.text('Perlu Rawat').first);
       await tester.pumpAndSettle();
 
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
-      expect(find.text('Tomat Servo Bedeng 1'), findsNothing);
-
-      // Tap 'Parah'
-      await tester.ensureVisible(find.text('Parah'));
-      await tester.pumpAndSettle();
-      await tester.tap(find.text('Parah'));
-      await tester.pumpAndSettle();
-
       expect(find.text('Tomat Mawar Bedeng 4'), findsOneWidget);
-      expect(find.text('Tomat Cherry Blok A'), findsNothing);
+      expect(find.text('Tomat Servo Bedeng 1'), findsNothing);
 
       // Tap 'Semua (4)' to reset
       await tester.ensureVisible(find.text('Semua (4)'));

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
+import '../../../services/scan_access_helper.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
-import '../../scan/camera_scan_screen.dart';
 
 /// Banner ajakan scan daun tomat sesuai Desain Figma Frame: home (Banner Scan)
 class ScanBannerCard extends StatelessWidget {
@@ -141,7 +141,9 @@ class ScanBannerCard extends StatelessWidget {
     );
   }
 
-  void _showScanPrompt(BuildContext context) {
+  Future<void> _showScanPrompt(BuildContext context) async {
+    if (!await ScanAccessHelper.ensurePlantRegistered(context)) return;
+    if (!context.mounted) return;
     showModalBottomSheet(
       context: context,
       backgroundColor: AppColors.surface,
@@ -189,13 +191,9 @@ class ScanBannerCard extends StatelessWidget {
                   title: const Text('Ambil Foto dari Kamera', style: AppTextStyles.bodyMedium),
                   subtitle: const Text('Gunakan framing guide untuk fokus akurat', style: TextStyle(fontSize: 12)),
                   onTap: () {
+                    final navContext = context;
                     Navigator.pop(context);
-                    Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => const CameraScanScreen(),
-                      ),
-                    );
+                    ScanAccessHelper.launchCameraScan(navContext);
                   },
                 ),
                 const Divider(),
@@ -211,10 +209,9 @@ class ScanBannerCard extends StatelessWidget {
                   title: const Text('Unggah dari Galeri', style: AppTextStyles.bodyMedium),
                   subtitle: const Text('Pilih foto daun yang sudah tersimpan', style: TextStyle(fontSize: 12)),
                   onTap: () {
+                    final navContext = context;
                     Navigator.pop(context);
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      const SnackBar(content: Text('Membuka galeri perangkat...')),
-                    );
+                    ScanAccessHelper.launchGalleryScan(navContext);
                   },
                 ),
               ],
