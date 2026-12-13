@@ -81,7 +81,17 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   Widget build(BuildContext context) {
     final topInset = MediaQuery.of(context).padding.top;
 
-    return Scaffold(
+    final canExitDirectly =
+        !_isProcessing && (widget.imagePath == null || _persistedResult != null);
+
+    return PopScope(
+      canPop: canExitDirectly,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isProcessing) {
+          _handleExitAttempt();
+        }
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF3F5F0),
       body: Stack(
         children: [
@@ -175,6 +185,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         ],
       ),
       bottomNavigationBar: const MyTimoBottomNav(activeIndex: 2),
+      ),
     );
   }
 
@@ -1335,56 +1346,67 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     final userId = _resolveActiveUserId();
     bool showTimeChoices = false;
 
-    await showModalBottomSheet<void>(
+    await showDialog<void>(
       context: context,
-      backgroundColor: Colors.white,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (sheetCtx) {
+      barrierDismissible: true,
+      builder: (dialogCtx) {
         return StatefulBuilder(
-          builder: (ctx, setSheetState) {
-            return SafeArea(
+          builder: (ctx, setDialogState) {
+            return Dialog(
+              backgroundColor: Colors.white,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
               child: Padding(
-                padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
+                padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Center(
-                      child: Container(
-                        width: 40,
-                        height: 4,
-                        decoration: BoxDecoration(
-                          color: Colors.grey.shade300,
-                          borderRadius: BorderRadius.circular(2),
+                    Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF9E7),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.notifications_active_outlined,
+                            color: Color(0xFF178401),
+                            size: 22,
+                          ),
                         ),
-                      ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Pemindaian Belum Selesai',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF111827),
+                            ),
+                          ),
+                        ),
+                      ],
                     ),
-                    const SizedBox(height: 16),
-                    const Text(
-                      'Pemindaian Belum Selesai',
-                      style: TextStyle(
-                        fontFamily: 'Poppins',
-                        fontSize: 16,
-                        fontWeight: FontWeight.w700,
-                        color: Color(0xFF111827),
-                      ),
-                    ),
-                    const SizedBox(height: 6),
+                    const SizedBox(height: 12),
                     Text(
-                      'Foto daun untuk $_selectedPlantName belum selesai dianalisis. Ingin diingatkan nanti?',
+                      'Foto daun untuk $_selectedPlantName belum selesai dianalisis. Ingin menjadwalkan pengingat untuk melanjutkannya?',
                       style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 13,
                         color: Color(0xFF4B5563),
-                        height: 1.4,
+                        height: 1.45,
                       ),
                     ),
                     const SizedBox(height: 16),
                     if (showTimeChoices) ...[
                       const Text(
-                        'Pilih Waktu Pengingat:',
+                        'Pilih Tanggal & Waktu Pengingat:',
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontSize: 12.5,
@@ -1403,7 +1425,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                               final when = DateTime.now()
                                   .add(const Duration(minutes: 15));
                               await _schedulePendingScanReminder(
-                                sheetCtx,
+                                dialogCtx,
                                 when,
                                 plantId,
                                 userId,
@@ -1416,7 +1438,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                               final when =
                                   DateTime.now().add(const Duration(hours: 1));
                               await _schedulePendingScanReminder(
-                                sheetCtx,
+                                dialogCtx,
                                 when,
                                 plantId,
                                 userId,
@@ -1436,7 +1458,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                                 0,
                               );
                               await _schedulePendingScanReminder(
-                                sheetCtx,
+                                dialogCtx,
                                 when,
                                 plantId,
                                 userId,
@@ -1444,26 +1466,45 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                             },
                           ),
                           _buildReminderChip(
-                            label: 'Pilih Jam',
+                            label: 'Pilih Tanggal & Waktu',
                             onTap: () async {
-                              final picked = await showTimePicker(
-                                context: ctx,
-                                initialTime: TimeOfDay.now(),
-                              );
-                              if (picked == null || !sheetCtx.mounted) return;
                               final now = DateTime.now();
-                              var when = DateTime(
-                                now.year,
-                                now.month,
-                                now.day,
-                                picked.hour,
-                                picked.minute,
+                              final pickedDate = await showDatePicker(
+                                context: ctx,
+                                initialDate: now,
+                                firstDate: DateTime(now.year, now.month, now.day),
+                                lastDate: now.add(const Duration(days: 365)),
                               );
-                              if (!when.isAfter(now)) {
-                                when = when.add(const Duration(days: 1));
+                              if (pickedDate == null || !ctx.mounted) return;
+                              final pickedTime = await showTimePicker(
+                                context: ctx,
+                                initialTime: TimeOfDay.fromDateTime(
+                                  now.add(const Duration(minutes: 30)),
+                                ),
+                              );
+                              if (pickedTime == null || !dialogCtx.mounted) {
+                                return;
+                              }
+                              final when = DateTime(
+                                pickedDate.year,
+                                pickedDate.month,
+                                pickedDate.day,
+                                pickedTime.hour,
+                                pickedTime.minute,
+                              );
+                              if (!when.isAfter(DateTime.now())) {
+                                if (mounted) {
+                                  AppToast.showError(
+                                    context,
+                                    title: 'Waktu Tidak Valid',
+                                    subtitle:
+                                        'Pilih tanggal dan waktu di masa mendatang.',
+                                  );
+                                }
+                                return;
                               }
                               await _schedulePendingScanReminder(
-                                sheetCtx,
+                                dialogCtx,
                                 when,
                                 plantId,
                                 userId,
@@ -1472,71 +1513,80 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                           ),
                         ],
                       ),
-                      const SizedBox(height: 12),
+                      const SizedBox(height: 14),
                     ] else ...[
                       SizedBox(
                         width: double.infinity,
                         child: ElevatedButton.icon(
                           onPressed: () {
-                            setSheetState(() => showTimeChoices = true);
+                            setDialogState(() => showTimeChoices = true);
                           },
                           icon: const Icon(
                             Icons.notifications_active_outlined,
                             size: 18,
                           ),
-                          label: const Text('Ingatkan Saya'),
+                          label: const Text(
+                            'Ingatkan Saya',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
                           style: ElevatedButton.styleFrom(
                             backgroundColor: const Color(0xFF178401),
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 13),
                             shape: RoundedRectangleBorder(
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(16),
                             ),
                           ),
                         ),
                       ),
-                      const SizedBox(height: 8),
+                      const SizedBox(height: 10),
                     ],
-                    Row(
-                      children: [
-                        Expanded(
-                          child: OutlinedButton(
-                            onPressed: () => Navigator.pop(sheetCtx),
-                            style: OutlinedButton.styleFrom(
-                              padding: const EdgeInsets.symmetric(vertical: 12),
-                              side: const BorderSide(color: Color(0xFF178401)),
-                              shape: RoundedRectangleBorder(
-                                borderRadius: BorderRadius.circular(18),
-                              ),
-                            ),
-                            child: const Text(
-                              'Lanjutkan Scan',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontWeight: FontWeight.w700,
-                                color: Color(0xFF178401),
-                              ),
-                            ),
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(dialogCtx).pop(),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: const BorderSide(color: Color(0xFF178401)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
                           ),
                         ),
-                        const SizedBox(width: 10),
-                        Expanded(
-                          child: TextButton(
-                            onPressed: () {
-                              Navigator.pop(sheetCtx);
-                              if (mounted) Navigator.of(context).maybePop();
-                            },
-                            child: const Text(
-                              'Keluar Saja',
-                              style: TextStyle(
-                                fontFamily: 'Inter',
-                                fontWeight: FontWeight.w600,
-                                color: Color(0xFFDF4B2C),
-                              ),
-                            ),
+                        child: const Text(
+                          'Lanjutkan Pemindaian',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF178401),
                           ),
                         ),
-                      ],
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton(
+                        onPressed: () {
+                          Navigator.of(dialogCtx).pop();
+                          if (mounted && Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        child: const Text(
+                          'Keluar Tanpa Pengingat',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFDF4B2C),
+                          ),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -1575,6 +1625,11 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     String userId,
   ) async {
     final entityKey = plantId.isNotEmpty ? plantId : _selectedPlantName;
+    await NotificationService.instance.cancelForEntity(
+      module: 'modul_1',
+      entityId: entityKey,
+      userId: userId,
+    );
     await NotificationService.instance.scheduleNotification(
       userId: userId,
       module: 'modul_1',
@@ -1591,14 +1646,16 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       },
     );
     if (!sheetCtx.mounted) return;
-    Navigator.pop(sheetCtx);
+    Navigator.of(sheetCtx).pop();
     if (!mounted) return;
     AppToast.showSuccess(
       context,
       title: 'Pengingat Dijadwalkan',
       subtitle: 'Kami akan mengingatkanmu untuk melanjutkan pemindaian.',
     );
-    Navigator.of(context).maybePop();
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
 }

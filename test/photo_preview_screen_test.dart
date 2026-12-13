@@ -214,5 +214,73 @@ void main() {
 
       expect(find.text('Penyakit Terdeteksi: Early Blight'), findsNothing);
     });
+
+    testWidgets(
+        'Exit confirmation dialog on unfinished scan shows 3 actions and works properly',
+        (tester) async {
+      tester.view.physicalSize = const Size(390, 844);
+      tester.view.devicePixelRatio = 1.0;
+      addTearDown(tester.view.resetPhysicalSize);
+
+      await tester.pumpWidget(
+        MultiProvider(
+          providers: [
+            ChangeNotifierProvider(create: (_) => NavigationProvider()),
+            ChangeNotifierProvider(create: (_) => PlantProvider()),
+          ],
+          child: MaterialApp(
+            home: Builder(
+              builder: (ctx) => Scaffold(
+                body: Center(
+                  child: ElevatedButton(
+                    onPressed: () {
+                      Navigator.push(
+                        ctx,
+                        MaterialPageRoute(
+                          builder: (_) => const PhotoPreviewScreen(
+                            imagePath: 'assets/images/hero_tomatoes.webp',
+                            plantName: 'Tomat Cherry Blok A',
+                          ),
+                        ),
+                      );
+                    },
+                    child: const Text('Buka Pratinjau'),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+
+      await tester.tap(find.text('Buka Pratinjau'));
+      await tester.pumpAndSettle();
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pemindaian Belum Selesai'), findsOneWidget);
+      expect(find.text('Ingatkan Saya'), findsOneWidget);
+      expect(find.text('Lanjutkan Pemindaian'), findsOneWidget);
+      expect(find.text('Keluar Tanpa Pengingat'), findsOneWidget);
+
+      await tester.tap(find.text('Ingatkan Saya'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pilih Tanggal & Waktu Pengingat:'), findsOneWidget);
+      expect(find.text('Pilih Tanggal & Waktu'), findsOneWidget);
+
+      await tester.tap(find.text('Lanjutkan Pemindaian'));
+      await tester.pumpAndSettle();
+      expect(find.text('Pemindaian Belum Selesai'), findsNothing);
+      expect(find.text('Pratinjau Foto Daun'), findsOneWidget);
+
+      await tester.tap(find.byIcon(Icons.arrow_back_rounded));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text('Keluar Tanpa Pengingat'));
+      await tester.pumpAndSettle();
+
+      expect(find.text('Pratinjau Foto Daun'), findsNothing);
+      expect(find.text('Buka Pratinjau'), findsOneWidget);
+    });
   });
 }

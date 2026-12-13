@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -341,12 +342,27 @@ class NotificationService {
     final notes = data['notes'] as String?;
 
     if (module == 'modul_1') {
-      if (imagePath != null && imagePath.isNotEmpty) {
+      var resolvedPlantName = plantName;
+      if ((resolvedPlantName == null || resolvedPlantName.trim().isEmpty) &&
+          plantId.isNotEmpty) {
+        try {
+          final plants = ctx.read<PlantProvider>().plants;
+          final matched = plants.where((p) => p.id == plantId);
+          if (matched.isNotEmpty) {
+            resolvedPlantName = matched.first.name;
+          }
+        } catch (_) {}
+      }
+      final hasValidImage = imagePath != null &&
+          imagePath.isNotEmpty &&
+          (imagePath.startsWith('assets/') ||
+              (!kIsWeb && File(imagePath).existsSync()));
+      if (hasValidImage) {
         nav.push(
           MaterialPageRoute(
             builder: (_) => PhotoPreviewScreen(
               imagePath: imagePath,
-              plantName: plantName,
+              plantName: resolvedPlantName,
               leafConditionNotes: notes,
             ),
           ),
@@ -355,7 +371,7 @@ class NotificationService {
         nav.push(
           MaterialPageRoute(
             builder: (_) => CameraScanScreen(
-              plantName: plantName,
+              plantName: resolvedPlantName,
             ),
           ),
         );
