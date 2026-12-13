@@ -1,5 +1,7 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
+import 'photo_preview_screen.dart';
 
 /// Halaman Kamera Scan AI sesuai Desain Figma Frame: Kamera_Scan
 /// Menampilkan:
@@ -84,15 +86,29 @@ class _CameraScanScreenState extends State<CameraScanScreen>
     );
   }
 
-  void _pickFromGallery() {
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Membuka galeri foto perangkat...'),
-        duration: Duration(seconds: 2),
-        behavior: SnackBarBehavior.floating,
-      ),
-    );
+  Future<void> _pickFromGallery() => _pickImage(ImageSource.gallery);
+
+  /// Mengambil gambar (kamera/galeri) lalu membuka pratinjau + diagnosis AI.
+  Future<void> _pickImage(ImageSource source) async {
+    try {
+      final file = await ImagePicker().pickImage(
+        source: source,
+        maxWidth: 1600,
+        imageQuality: 90,
+      );
+      if (file == null || !mounted) return;
+      final saved = await Navigator.of(context).push<bool>(
+        MaterialPageRoute(
+          builder: (_) => PhotoPreviewScreen(imagePath: file.path),
+        ),
+      );
+      if (saved == true && mounted) Navigator.of(context).pop(true);
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Tidak dapat membuka gambar: $e')),
+      );
+    }
   }
 
   void _showHelpDialog() {
@@ -226,18 +242,7 @@ class _CameraScanScreenState extends State<CameraScanScreen>
 
   void _onCapture() {
     if (_isScanning) return;
-    setState(() {
-      _isScanning = true;
-    });
-
-    // Simulasi analisis AI & tampilkan hasil diagnosis
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
-      setState(() {
-        _isScanning = false;
-      });
-      _showDiagnosisResultModal();
-    });
+    _pickImage(ImageSource.camera);
   }
 
   void _showDiagnosisResultModal() {

@@ -1,3 +1,5 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/diagnosis_history_model.dart';
@@ -6,6 +8,7 @@ import '../../providers/dashboard_provider.dart';
 import '../../providers/plant_provider.dart';
 import '../../providers/scan_history_provider.dart';
 import '../../providers/treatment_provider.dart';
+import '../../services/disease_classifier.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import '../treatment/add_treatment_screen.dart';
 
@@ -38,6 +41,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   late String _selectedPlantName;
   late final TextEditingController _notesController;
   bool _isProcessing = false;
+  DiseasePrediction? _prediction;
+
+  String get _diseaseLabel => _prediction?.displayName ?? 'Early Blight';
+  double get _confidence => _prediction?.confidence ?? 94.2;
 
   @override
   void initState() {
@@ -199,7 +206,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         fit: StackFit.expand,
         children: [
           // Gambar Pratinjau Foto Daun
-          Image.asset(
+          (!imageAsset.startsWith('assets/') && File(imageAsset).existsSync()
+                  ? Image.file(File(imageAsset), fit: BoxFit.cover)
+                  : Image.asset(
             imageAsset,
             fit: BoxFit.cover,
             errorBuilder: (_, _, _) => Image.asset(
@@ -216,7 +225,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 ),
               ),
             ),
-          ),
+          )),
 
           // 4 Corner Brackets Putih (30x30, border 3.5px solid #FFFFFF)
           Positioned(
@@ -697,17 +706,38 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
 
   /// Tindakan Lanjut Diagnosis AI
   void _onLanjutDiagnosis() {
+    if (_isProcessing) return;
     setState(() {
       _isProcessing = true;
     });
+    _runClassification();
+  }
 
-    Future.delayed(const Duration(milliseconds: 600), () {
-      if (!mounted) return;
-      setState(() {
-        _isProcessing = false;
-      });
-      _showDiagnosisResultModal();
+  Future<void> _runClassification() async {
+    final path = widget.imagePath;
+    DiseasePrediction? result;
+    String? error;
+    if (path != null && !path.startsWith('assets/') && File(path).existsSync()) {
+      try {
+        result = await DiseaseClassifier.instance.classifyFile(path);
+      } catch (e) {
+        error = 'Gagal menganalisis gambar: $e';
+      }
+    } else {
+      error = 'Ambil atau pilih foto daun terlebih dahulu.';
+    }
+    if (!mounted) return;
+    setState(() {
+      _isProcessing = false;
+      _prediction = result;
     });
+    if (result == null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(error ?? 'Diagnosis gagal.')),
+      );
+      return;
+    }
+    _showDiagnosisResultModal();
   }
 
   /// Modal Hasil Diagnosis AI
@@ -754,21 +784,23 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                   color: const Color(0xFFEFDF64),
                   borderRadius: BorderRadius.circular(16),
                 ),
-                child: const Row(
+                child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    Icon(
+                    const Icon(
                       Icons.warning_amber_rounded,
                       color: Color(0xFFBA6900),
                       size: 16,
                     ),
-                    SizedBox(width: 6),
+                    const SizedBox(width: 6),
                     Flexible(
                       child: Text(
-                        'Penyakit Terdeteksi: Early Blight',
+                        _prediction?.isHealthy == true
+                            ? 'Tanaman Sehat'
+                            : 'Penyakit Terdeteksi: $_diseaseLabel',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
+                        style: const TextStyle(
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w700,
                           fontSize: 12,
@@ -793,10 +825,11 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 ),
               ),
               const SizedBox(height: 6),
-              const Text(
-                'Akurasi Model AI: 94.2% • Bercak Kering Septoria/Early Blight',
+              Text(
+                'Keyakinan Model AI: ${_confidence.toStringAsFixed(1)}% • $_diseaseLabel',
                 textAlign: TextAlign.center,
-                style: TextStyle(
+                style: const TextStyle(
+
                   fontFamily: 'Inter',
                   fontSize: 12,
                   color: Color(0xFF7E7E7E),
@@ -977,7 +1010,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         plantProvider.updatePlant(
           targetPlant.copyWith(
             status: 'Perlu Rawat',
-            badgeText: 'Early Blight',
+            badgeText: _diseaseLabel,
             imagePath: scannedImage,
           ),
         );
@@ -988,9 +1021,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       context.read<ScanHistoryProvider>().addScanResult(
             plantId: resolvedPlantId,
             plantName: _selectedPlantName,
-            diseaseName: 'Early Blight',
-            confidence: 94.2,
-            status: 'Sedang',
+            diseaseName: _diseaseLabel,
+            confidence: _confidence,
+            status: _prediction?.isHealthy == true ? 'Sehat' : 'Sedang',
             imageAsset: scannedImage,
             notes: notesText,
           );
@@ -1000,12 +1033,13 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       context.read<DashboardProvider>().addDiagnosis(
             DiagnosisHistoryModel(
               id: 'diag_${DateTime.now().millisecondsSinceEpoch}',
-              title: 'Early Blight ($_selectedPlantName)',
-              confidence: 94.2,
+              title: '$_diseaseLabel ($_selectedPlantName)',
+              confidence: _confidence,
               timeLabel: 'Baru saja',
               locationTag: _selectedPlantName,
-              isHealthy: false,
-              statusText: 'Perlu Rawat',
+              isHealthy: _prediction?.isHealthy ?? false,
+              statusText:
+                  _prediction?.isHealthy == true ? 'Sehat' : 'Perlu Rawat',
             ),
           );
     } catch (_) {}

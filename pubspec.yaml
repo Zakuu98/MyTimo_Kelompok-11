@@ -11,6 +11,8 @@ dependencies:
     sdk: flutter
   image_picker: ^1.2.4
   provider: ^6.1.2
+  tflite_flutter: ^0.11.0
+  image: ^4.2.0
 
 dev_dependencies:
   flutter_test:
@@ -25,3 +27,4 @@ flutter:
     - assets/images/3.0x/
     - assets/custom_assets/icons/
     - assets/custom_assets/images/
+    - assets/models/
