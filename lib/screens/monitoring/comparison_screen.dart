@@ -359,6 +359,9 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                 children: [
                   SingleChildScrollView(
                     controller: _scrollController,
+                    physics: _activeDropdown != _ActiveComparisonDropdown.none
+                        ? const NeverScrollableScrollPhysics()
+                        : const BouncingScrollPhysics(),
                     padding: const EdgeInsets.symmetric(
                       horizontal: AppSizes.p24,
                       vertical: AppSizes.p16,
@@ -410,6 +413,7 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                   if (_activeDropdown != _ActiveComparisonDropdown.none)
                     Positioned.fill(
                       child: GestureDetector(
+                        behavior: HitTestBehavior.opaque,
                         onTap: () => setState(
                           () => _activeDropdown = _ActiveComparisonDropdown.none,
                         ),
@@ -427,7 +431,14 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                           AppSizes.p8,
                       left: AppSizes.p24,
                       right: AppSizes.p24,
-                      child: _buildDropdownMenu(),
+                      child: Material(
+                        color: Colors.transparent,
+                        child: GestureDetector(
+                          behavior: HitTestBehavior.opaque,
+                          onTap: () {},
+                          child: _buildDropdownMenu(),
+                        ),
+                      ),
                     ),
                 ],
               ),

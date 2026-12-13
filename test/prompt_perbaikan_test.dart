@@ -154,19 +154,13 @@ void main() {
         final recordRepo = InMemoryMonitoringRecordRepository();
 
         expect(plantProvider.plants.length, equals(4));
-        expect(scanProvider.items.length, equals(8));
+        expect(scanProvider.items.length, equals(5));
         expect(treatmentProvider.plans.length, equals(4));
-        for (final p in plantProvider.plants) {
-          expect(
-            scanProvider.countForPlant(plantId: p.id, plantName: p.name),
-            greaterThanOrEqualTo(2),
-          );
-          expect(
-            treatmentProvider.getPlansForPlant(plantId: p.id, plantName: p.name),
-            isNotEmpty,
-          );
-          expect(await recordRepo.getRecords(p.id), isNotEmpty);
-        }
+        expect(scanProvider.countForPlant(plantId: 'plt_01', plantName: 'Tomat Cherry Blok A'), equals(2));
+        expect(scanProvider.countForPlant(plantId: 'plt_02', plantName: 'Tomat Servo Bedeng 1'), equals(2));
+        expect(scanProvider.countForPlant(plantId: 'plt_03', plantName: 'Tomat Mawar Bedeng 4'), equals(1));
+        expect(scanProvider.countForPlant(plantId: 'plt_04', plantName: 'Tomat Sayur Blok C'), equals(0));
+        expect(await recordRepo.getRecords('plt_04'), isEmpty);
 
         await plantProvider.syncUser('usr_tiara');
         await scanProvider.syncUser('usr_tiara');
@@ -174,7 +168,7 @@ void main() {
         recordRepo.setUserId('usr_tiara');
 
         expect(plantProvider.plants.length, equals(4));
-        expect(scanProvider.items.length, equals(8));
+        expect(scanProvider.items.length, equals(5));
         expect(treatmentProvider.plans.length, equals(4));
         expect((await recordRepo.getRecords('plt_01')).length, equals(2));
 
@@ -222,7 +216,7 @@ void main() {
         );
 
         expect(plantProvider.plants.length, equals(5));
-        expect(scanProvider.items.length, equals(9));
+        expect(scanProvider.items.length, equals(6));
         expect(treatmentProvider.plans.length, equals(5));
         expect((await recordRepo.getRecords(plantTiara.id)).length, equals(1));
 
@@ -250,7 +244,7 @@ void main() {
 
         expect(plantProvider.plants.length, equals(4));
         expect(plantProvider.plants.any((p) => p.id == plantTiara.id), isFalse);
-        expect(scanProvider.items.length, equals(8));
+        expect(scanProvider.items.length, equals(5));
         expect(scanProvider.items.any((s) => s.id == tiaraScan.id), isFalse);
         expect(treatmentProvider.plans.length, equals(4));
         expect(await recordRepo.getRecords(plantTiara.id), isEmpty);
@@ -301,10 +295,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('Semua (8)'), findsOneWidget);
-        expect(find.text('Early Blight (3)'), findsOneWidget);
+        expect(find.text('Semua (5)'), findsOneWidget);
+        expect(find.text('Early Blight (2)'), findsOneWidget);
         expect(find.text('Late Blight (1)'), findsOneWidget);
-        expect(find.text('Daun Sehat (4)'), findsOneWidget);
+        expect(find.text('Daun Sehat (2)'), findsOneWidget);
         expect(find.text('4'), findsOneWidget);
 
         plantProvider.addPlant(
@@ -330,7 +324,7 @@ void main() {
         await tester.pumpAndSettle();
 
         expect(find.text('5'), findsOneWidget);
-        expect(find.text('Semua (9)'), findsOneWidget);
+        expect(find.text('Semua (6)'), findsOneWidget);
         expect(find.text('Late Blight (2)'), findsOneWidget);
 
         await tester.enterText(find.byType(TextField), 'Tiara');

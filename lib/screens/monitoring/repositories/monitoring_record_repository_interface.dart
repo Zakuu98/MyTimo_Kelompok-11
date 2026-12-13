@@ -102,36 +102,6 @@ class InMemoryMonitoringRecordRepository
         conditionLabel: 'Late Blight',
         createdAt: DateTime(2026, 10, 1, 16, 45),
       ),
-      MonitoringRecord(
-        id: 'rec_plt03_01',
-        plantId: 'plt_03',
-        date: DateTime(2026, 9, 12, 15, 30),
-        note: 'Gejala awal bercak coklat di tepi daun bawah.',
-        status: RecordStatus.same,
-        linkedScanId: 'scan-7',
-        conditionLabel: 'Early Blight',
-        createdAt: DateTime(2026, 9, 12, 15, 30),
-      ),
-      MonitoringRecord(
-        id: 'rec_plt04_02',
-        plantId: 'plt_04',
-        date: DateTime(2026, 10, 3, 10, 30),
-        note: 'Pemulihan berhasil, seluruh daun kembali bersih dan sehat.',
-        status: RecordStatus.improved,
-        linkedScanId: 'scan-5',
-        conditionLabel: 'Daun Sehat',
-        createdAt: DateTime(2026, 10, 3, 10, 30),
-      ),
-      MonitoringRecord(
-        id: 'rec_plt04_01',
-        plantId: 'plt_04',
-        date: DateTime(2026, 9, 18, 10, 30),
-        note: 'Ditemukan bercak ringan, langsung dilakukan pemangkasan dan penyemprotan preventif.',
-        status: RecordStatus.same,
-        linkedScanId: 'scan-8',
-        conditionLabel: 'Early Blight',
-        createdAt: DateTime(2026, 9, 18, 10, 30),
-      ),
     ];
   }
 

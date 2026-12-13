@@ -191,24 +191,30 @@ class MonitoredPlantDropdownMenu extends StatelessWidget {
         constraints: const BoxConstraints(
           maxWidth: MonitoringConstants.plantCardWidth,
         ),
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(
-              color: MonitoringConstants.emptyCardBorder,
-              width: 1.0,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color.fromRGBO(0, 38, 0, 0.16),
-                offset: Offset(0, 8),
-                blurRadius: 20,
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16.0),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {},
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16.0),
+                border: Border.all(
+                  color: MonitoringConstants.emptyCardBorder,
+                  width: 1.0,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color.fromRGBO(0, 38, 0, 0.16),
+                    offset: Offset(0, 8),
+                    blurRadius: 20,
+                  ),
+                ],
               ),
-            ],
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 8.0),
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -312,6 +318,8 @@ class MonitoredPlantDropdownMenu extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+            ),
           ),
         ),
       ),

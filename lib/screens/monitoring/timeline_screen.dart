@@ -235,6 +235,9 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 Expanded(
                   child: SingleChildScrollView(
                     controller: _scrollController,
+                    physics: _isDropdownOpen
+                        ? const NeverScrollableScrollPhysics()
+                        : const BouncingScrollPhysics(),
                     padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
@@ -290,6 +293,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
             if (_isDropdownOpen)
               Positioned.fill(
                 child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () => setState(() => _isDropdownOpen = false),
                   child: Container(
                     color: Colors.black.withValues(alpha: 0.40),
@@ -299,7 +303,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
             if (_isDropdownOpen && _selectedPlant != null)
               Positioned(
-                top: MediaQuery.of(context).padding.top + 14.0 + 20.0 + 24.0 + 64.0,
+                top: MediaQuery.of(context).padding.top + 68.0 + 16.0 + 48.0 + 8.0,
                 left: 24.0,
                 right: 24.0,
                 child: MonitoredPlantDropdownMenu(
@@ -320,7 +324,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
     return Material(
       color: Colors.transparent,
       child: InkWell(
-        onTap: () => setState(() => _isDropdownOpen = !_isDropdownOpen),
+        onTap: () {
+          setState(() => _isDropdownOpen = !_isDropdownOpen);
+          if (_isDropdownOpen &&
+              _scrollController.hasClients &&
+              _scrollController.offset > 0) {
+            _scrollController.animateTo(
+              0,
+              duration: const Duration(milliseconds: 200),
+              curve: Curves.easeOut,
+            );
+          }
+        },
         borderRadius: BorderRadius.circular(24.0),
         child: Container(
           width: double.infinity,

@@ -513,7 +513,9 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
           children: [
             SingleChildScrollView(
               controller: _scrollController,
-              physics: const AlwaysScrollableScrollPhysics(),
+              physics: _isDropdownOpen
+                  ? const NeverScrollableScrollPhysics()
+                  : const AlwaysScrollableScrollPhysics(),
               child: Column(
                 children: [
                   _buildHeaderSection(),
@@ -538,6 +540,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
             if (_isDropdownOpen)
               Positioned.fill(
                 child: GestureDetector(
+                  behavior: HitTestBehavior.opaque,
                   onTap: () {
                     setState(() {
                       _isDropdownOpen = false;

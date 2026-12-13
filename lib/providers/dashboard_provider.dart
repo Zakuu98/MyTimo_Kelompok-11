@@ -228,19 +228,27 @@ class DashboardProvider extends ChangeNotifier {
       ),
       (
         id: 'diag_03',
-        scanId: 'scan-5',
-        plantId: 'plt_04',
-        disease: 'Daun Sehat',
-        confidence: 97.8,
-        at: '2026-10-03T10:15:00.000',
-      ),
-      (
-        id: 'diag_04',
         scanId: 'scan-3',
         plantId: 'plt_03',
         disease: 'Late Blight',
         confidence: 89.5,
         at: '2026-10-01T16:30:00.000',
+      ),
+      (
+        id: 'diag_04',
+        scanId: 'scan-4',
+        plantId: 'plt_01',
+        disease: 'Daun Sehat',
+        confidence: 99.1,
+        at: '2026-09-20T11:00:00.000',
+      ),
+      (
+        id: 'diag_05',
+        scanId: 'scan-6',
+        plantId: 'plt_02',
+        disease: 'Early Blight',
+        confidence: 87.5,
+        at: '2026-09-15T08:40:00.000',
       ),
     ];
 

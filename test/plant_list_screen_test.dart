@@ -124,7 +124,7 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.text('Tomat Servo Bedeng 1'), findsOneWidget);
-      expect(find.text('Tomat Sayur Blok C'), findsOneWidget);
+      expect(find.text('Tomat Sayur Blok C'), findsNothing);
       expect(find.text('Tomat Cherry Blok A'), findsNothing);
       expect(find.text('Tomat Mawar Bedeng 4'), findsNothing);
 
