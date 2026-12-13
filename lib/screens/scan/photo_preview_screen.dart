@@ -1033,8 +1033,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       }
     } catch (_) {}
 
+    String? savedScanId;
     try {
-      context.read<ScanHistoryProvider>().addScanResult(
+      final savedScan = context.read<ScanHistoryProvider>().addScanResult(
             plantId: resolvedPlantId,
             plantName: _selectedPlantName,
             diseaseName: _diseaseLabel,
@@ -1043,6 +1044,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             imageAsset: scannedImage,
             notes: notesText,
           );
+      savedScanId = savedScan.id;
     } catch (_) {}
 
     try {
@@ -1057,6 +1059,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               statusText:
                   _prediction?.isHealthy == true ? 'Sehat' : 'Perlu Rawat',
             ),
+            scanId: savedScanId,
+            plantId: resolvedPlantId,
+            diseaseName: _diseaseLabel,
           );
     } catch (_) {}
   }

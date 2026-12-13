@@ -1,4 +1,7 @@
+import 'dart:convert';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import '../database/database_helper.dart';
 import '../models/disease_model.dart';
 import '../models/diagnosis_history_model.dart';
 import '../models/weather_stat_model.dart';
@@ -99,6 +102,99 @@ class DashboardProvider extends ChangeNotifier {
 
   String _searchQuery = '';
 
+  DashboardProvider() {
+    initFromDatabase();
+  }
+
+  /// Muat data referensi penyakit (`diseases`) dan riwayat diagnosis (`diagnoses`) dari SQLite.
+  Future<void> initFromDatabase() async {
+    if (kIsWeb) return;
+    try {
+      final diseaseRows = await DatabaseHelper.instance.queryAll('diseases');
+      if (diseaseRows.isEmpty) {
+        for (final disease in _diseases) {
+          await DatabaseHelper.instance.insert('diseases', {
+            'id': disease.id,
+            'local_name': disease.localName,
+            'scientific_name': disease.scientificName,
+            'category': disease.category,
+            'description': disease.description,
+            'treatment_steps': jsonEncode(disease.treatmentSteps),
+            'prevention_steps': jsonEncode(disease.preventionSteps),
+            'image_path': disease.imagePath,
+          });
+        }
+      } else {
+        _diseases
+          ..clear()
+          ..addAll(diseaseRows.map(_diseaseFromRow));
+      }
+
+      final diagnosisRows = await DatabaseHelper.instance.queryAll(
+        'diagnoses',
+        orderBy: 'diagnosed_at DESC',
+      );
+      if (diagnosisRows.isNotEmpty) {
+        final loaded = diagnosisRows.map(_diagnosisFromRow).toList();
+        _recentDiagnoses
+          ..clear()
+          ..addAll(loaded);
+      }
+
+      notifyListeners();
+    } catch (_) {
+      // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
+    }
+  }
+
+  DiseaseModel _diseaseFromRow(Map<String, dynamic> row) {
+    List<String> decodeSteps(dynamic raw) {
+      if (raw is String && raw.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(raw);
+          if (decoded is List) {
+            return decoded.map((e) => e.toString()).toList();
+          }
+        } catch (_) {}
+      }
+      return const [];
+    }
+
+    return DiseaseModel(
+      id: row['id'] as String,
+      localName: row['local_name'] as String,
+      scientificName: row['scientific_name'] as String,
+      category: row['category'] as String,
+      description: row['description'] as String,
+      treatmentSteps: decodeSteps(row['treatment_steps']),
+      preventionSteps: decodeSteps(row['prevention_steps']),
+      imagePath: row['image_path'] as String,
+    );
+  }
+
+  DiagnosisHistoryModel _diagnosisFromRow(Map<String, dynamic> row) {
+    final diseaseName = row['disease_name'] as String;
+    final confidence = (row['confidence'] as num).toDouble();
+    final diagnosedAt =
+        DateTime.tryParse((row['diagnosed_at'] as String?) ?? '');
+    final isHealthy = diseaseName.toLowerCase().contains('sehat');
+    return DiagnosisHistoryModel(
+      id: row['id'] as String,
+      title: diseaseName,
+      confidence: confidence,
+      timeLabel: diagnosedAt != null ? _formatDiagnosisTime(diagnosedAt) : 'Baru saja',
+      locationTag: (row['plant_id'] as String?) ?? '',
+      isHealthy: isHealthy,
+      statusText: isHealthy ? 'Sehat' : 'Perlu Rawat',
+    );
+  }
+
+  static String _formatDiagnosisTime(DateTime dt) {
+    final hour = dt.hour.toString().padLeft(2, '0');
+    final min = dt.minute.toString().padLeft(2, '0');
+    return '${dt.day.toString().padLeft(2, '0')}/${dt.month.toString().padLeft(2, '0')}, $hour:$min';
+  }
+
   WeatherStatModel get weatherStat => _weatherStat;
   List<DiseaseModel> get diseases => List.unmodifiable(_diseases);
   List<DiagnosisHistoryModel> get recentDiagnoses => List.unmodifiable(_recentDiagnoses);
@@ -129,7 +225,12 @@ class DashboardProvider extends ChangeNotifier {
     notifyListeners();
   }
 
-  void addDiagnosis(DiagnosisHistoryModel diagnosis) {
+  void addDiagnosis(
+    DiagnosisHistoryModel diagnosis, {
+    String? scanId,
+    String? plantId,
+    String? diseaseName,
+  }) {
     _recentDiagnoses.insert(0, diagnosis);
     // Update stats accordingly
     final total = _weatherStat.totalDetections + 1;
@@ -145,5 +246,50 @@ class DashboardProvider extends ChangeNotifier {
     );
 
     notifyListeners();
+    _insertDiagnosisToDb(
+      diagnosis,
+      scanId: scanId,
+      plantId: plantId,
+      diseaseName: diseaseName,
+    );
+  }
+
+  Future<void> _insertDiagnosisToDb(
+    DiagnosisHistoryModel diagnosis, {
+    String? scanId,
+    String? plantId,
+    String? diseaseName,
+  }) async {
+    if (kIsWeb) return;
+    if (scanId == null || scanId.isEmpty || plantId == null || plantId.isEmpty) {
+      return;
+    }
+    try {
+      // Pastikan scan_history sudah tersimpan terlebih dahulu sebelum insert FK diagnoses
+      var scanRows = await DatabaseHelper.instance.queryWhere(
+        'scan_history',
+        where: 'id = ?',
+        whereArgs: [scanId],
+      );
+      if (scanRows.isEmpty) {
+        await Future.delayed(const Duration(milliseconds: 120));
+        scanRows = await DatabaseHelper.instance.queryWhere(
+          'scan_history',
+          where: 'id = ?',
+          whereArgs: [scanId],
+        );
+      }
+      if (scanRows.isEmpty) return;
+
+      await DatabaseHelper.instance.insert('diagnoses', {
+        'id': diagnosis.id,
+        'scan_id': scanId,
+        'plant_id': plantId,
+        'disease_name': diseaseName ?? diagnosis.title,
+        'confidence': diagnosis.confidence,
+        'validation_status': 'valid',
+        'diagnosed_at': DateTime.now().toIso8601String(),
+      });
+    } catch (_) {}
   }
 }
