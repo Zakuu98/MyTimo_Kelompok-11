@@ -11,6 +11,7 @@ import '../../providers/scan_history_provider.dart';
 import '../../providers/treatment_provider.dart';
 import '../../services/disease_classifier.dart';
 import '../../services/image_storage.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import '../../widgets/stored_image.dart';
 import '../treatment/add_treatment_screen.dart';
@@ -37,6 +38,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   bool _isProcessing = false;
   DiseasePrediction? _prediction;
   LeafValidationResult? _leafValidation;
+  ({String plantId, String? scanId})? _persistedResult;
 
   String get _diseaseLabel => _prediction?.displayName ?? 'Early Blight';
   double get _confidence => _prediction?.confidence ?? 94.2;
@@ -78,35 +80,95 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
 
     return Scaffold(
       backgroundColor: const Color(0xFFF3F5F0),
-      body: Column(
+      body: Stack(
         children: [
-          _buildHeader(topInset),
+          AbsorbPointer(
+            absorbing: _isProcessing,
+            child: Column(
+              children: [
+                _buildHeader(topInset),
 
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  _buildLeafPhotoCard(),
-                  const SizedBox(height: 12),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildLeafPhotoCard(),
+                        const SizedBox(height: 12),
 
-                  _buildImageQualityCard(),
-                  const SizedBox(height: 16),
+                        _buildImageQualityCard(),
+                        const SizedBox(height: 16),
 
-                  _buildPlantSelectorSection(),
-                  const SizedBox(height: 18),
+                        _buildPlantSelectorSection(),
+                        const SizedBox(height: 18),
 
-                  _buildLeafNotesSection(),
-                  const SizedBox(height: 24),
+                        _buildLeafNotesSection(),
+                        const SizedBox(height: 24),
 
-                  _buildActionButtons(),
-                  const SizedBox(height: 16),
-                ],
-              ),
+                        _buildActionButtons(),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
+          if (_isProcessing)
+            Positioned.fill(
+              child: AbsorbPointer(
+                absorbing: true,
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  child: Center(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 36),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 24,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x33002600),
+                            blurRadius: 20,
+                            offset: Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 42,
+                            height: 42,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3.5,
+                              color: Color(0xFF178401),
+                            ),
+                          ),
+                          SizedBox(height: 16),
+                          Text(
+                            'Sedang menganalisis tanaman...',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              color: Color(0xFF1F2937),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
       bottomNavigationBar: const MyTimoBottomNav(activeIndex: 2),
@@ -706,18 +768,34 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     if (_isProcessing) return;
     setState(() {
       _isProcessing = true;
+      _persistedResult = null;
     });
     if (widget.imagePath == null) {
-      Future.delayed(const Duration(milliseconds: 600), () {
-        if (!mounted) return;
-        setState(() {
-          _isProcessing = false;
-        });
-        _showDiagnosisResultModal();
-      });
+      _finishDemoDiagnosis();
       return;
     }
     _runClassification();
+  }
+
+  Future<void> _finishDemoDiagnosis() async {
+    try {
+      await _persistDiagnosisResult();
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+      });
+      _showDiagnosisResultModal();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+      });
+      AppToast.showError(
+        context,
+        title: 'Analisis Gagal',
+        subtitle: 'Gagal menyimpan hasil diagnosis: $e',
+      );
+    }
   }
 
   Future<void> _runClassification() async {
@@ -737,20 +815,48 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       error = 'Ambil atau pilih foto daun terlebih dahulu.';
     }
     if (!mounted) return;
-    setState(() {
-      _isProcessing = false;
-      _prediction = result;
-    });
     if (nonLeafMessage != null) {
+      setState(() {
+        _isProcessing = false;
+        _prediction = null;
+      });
       _showInvalidLeafDialog(nonLeafMessage);
       return;
     }
     if (result == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error ?? 'Diagnosis gagal.')),
+      setState(() {
+        _isProcessing = false;
+        _prediction = null;
+      });
+      AppToast.showError(
+        context,
+        title: 'Analisis Gagal',
+        subtitle: error ?? 'Diagnosis gagal. Silakan coba lagi.',
       );
       return;
     }
+
+    _prediction = result;
+    try {
+      await _persistDiagnosisResult();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+      });
+      AppToast.showError(
+        context,
+        title: 'Gagal Menyimpan Diagnosis',
+        subtitle: 'Hasil analisis gagal disimpan ke database: $e',
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isProcessing = false;
+      _prediction = result;
+    });
     _showDiagnosisResultModal();
   }
 
@@ -1093,6 +1199,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   }
 
   Future<({String plantId, String? scanId})> _persistDiagnosisResult() async {
+    if (_persistedResult != null) {
+      return _persistedResult!;
+    }
     final rawImage =
         widget.imagePath ?? 'assets/custom_assets/images/jamur_septoria.png';
     final scannedImage = await ImageStorage.persistScanImage(rawImage);
@@ -1159,7 +1268,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
           );
     } catch (_) {}
 
-    return (plantId: resolvedPlantId, scanId: savedScanId);
+    final result = (plantId: resolvedPlantId, scanId: savedScanId);
+    _persistedResult = result;
+    return result;
   }
 
 }
