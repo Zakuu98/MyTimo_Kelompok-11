@@ -19,10 +19,6 @@ import '../treatment/add_treatment_screen.dart';
 import '../treatment/treatment_progress_screen.dart';
 import 'edit_plant_screen.dart';
 
-/// Halaman Detail Tanaman sesuai Desain Figma Frame: plant_detail
-/// Menampilkan foto hero tanaman, status kesehatan, ringkasan informasi (lokasi,
-/// tanggal tanam, varietas, skor sehat), riwayat scan terakhir, tombol pindai,
-/// dan opsi hapus riwayat scan.
 class PlantDetailScreen extends StatefulWidget {
   final PlantModel plant;
 
@@ -37,7 +33,7 @@ class PlantDetailScreen extends StatefulWidget {
 
 class _PlantDetailScreenState extends State<PlantDetailScreen> {
   late PlantModel _currentPlant;
-  int _selectedTabIndex = 0; // 0: Ringkasan, 1: Riwayat, 2: Rencana, 3: Monitor
+  int _selectedTabIndex = 0;
   bool _isFavorite = false;
 
   bool get _hasScanHistory {
@@ -75,7 +71,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
 
     if (result == true && mounted) {
-      // Ambil data terbaru dari provider jika ada
       final plantProvider = Provider.of<PlantProvider>(context, listen: false);
       final updated = plantProvider.plants.firstWhere(
         (p) => p.id == _currentPlant.id,
@@ -257,27 +252,29 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             plantId: _currentPlant.id,
             plantName: _currentPlant.name,
           );
-      if (scans.isNotEmpty) {
+      if (scans.isEmpty) {
+        if (_currentPlant.imagePath.isNotEmpty) {
+          _currentPlant = _currentPlant.copyWith(imagePath: '');
+        }
+      } else {
         final latest = scans.first;
-        final needsImage = _currentPlant.imagePath.isEmpty;
         final needsStatus =
             _currentPlant.status.toLowerCase() == 'belum dipindai' ||
                 _currentPlant.badgeText.toLowerCase() == 'belum scan';
-        if (needsImage || needsStatus) {
-          _currentPlant = _currentPlant.copyWith(
-            imagePath: needsImage && latest.imageAsset.isNotEmpty
-                ? latest.imageAsset
-                : _currentPlant.imagePath,
-            status: needsStatus
-                ? (latest.status.toLowerCase() == 'sehat'
-                    ? 'Sehat'
-                    : 'Perlu Rawat')
-                : _currentPlant.status,
-            badgeText: needsStatus && latest.diseaseName.isNotEmpty
-                ? latest.diseaseName
-                : _currentPlant.badgeText,
-          );
-        }
+        final resolvedImage = latest.imageAsset.isNotEmpty
+            ? latest.imageAsset
+            : _currentPlant.imagePath;
+        _currentPlant = _currentPlant.copyWith(
+          imagePath: resolvedImage,
+          status: needsStatus
+              ? (latest.status.toLowerCase() == 'sehat'
+                  ? 'Sehat'
+                  : 'Perlu Rawat')
+              : _currentPlant.status,
+          badgeText: needsStatus && latest.diseaseName.isNotEmpty
+              ? latest.diseaseName
+              : _currentPlant.badgeText,
+        );
       }
     } catch (_) {}
 
@@ -288,7 +285,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
       backgroundColor: const Color(0xFFF3F5F0),
       body: Stack(
         children: [
-          // 1. Foto Hero Tanaman (Header)
           Positioned(
             top: 0,
             left: 0,
@@ -343,16 +339,14 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                     ),
                   ),
 
-                // Overlay gradient atas sesuai CSS Figma:
-                // linear-gradient(180deg, rgba(8, 48, 10, 0.65) 0%, rgba(8, 48, 10, 0) 100%)
                 Container(
                   decoration: const BoxDecoration(
                     gradient: LinearGradient(
                       begin: Alignment.topCenter,
                       end: Alignment.bottomCenter,
                       colors: [
-                        Color(0xA608300A), // rgba(8, 48, 10, 0.65)
-                        Color(0x0008300A), // transparent
+                        Color(0xA608300A),
+                        Color(0x0008300A),
                       ],
                     ),
                   ),
@@ -361,7 +355,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             ),
           ),
 
-          // 2. Tombol Navigasi Atas (Back, Edit, Favorit)
           Positioned(
             top: topInset + 10,
             left: 20,
@@ -369,17 +362,16 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
-                // Tombol Back (40x40 circle)
                 GestureDetector(
                   onTap: () => Navigator.of(context).pop(),
                   child: Container(
                     width: 40,
                     height: 40,
                     decoration: BoxDecoration(
-                      color: const Color(0x40FFFFFF), // rgba(255, 255, 255, 0.25)
+                      color: const Color(0x40FFFFFF),
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: const Color(0x8CFFFFFF), // rgba(255, 255, 255, 0.55)
+                        color: const Color(0x8CFFFFFF),
                         width: 1.0,
                       ),
                     ),
@@ -393,10 +385,8 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                   ),
                 ),
 
-                // Tombol Aksi Kanan: Edit Tanaman & Favorit
                 Row(
                   children: [
-                    // Tombol Edit Tanaman
                     GestureDetector(
                       onTap: _navigateToEditScreen,
                       child: Container(
@@ -421,7 +411,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                       ),
                     ),
 
-                    // Tombol Favorit (40x40 circle)
                     GestureDetector(
                       onTap: () {
                         setState(() {
@@ -470,7 +459,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             ),
           ),
 
-          // 3. Sheet Konten Detail Tanaman (Scrollable)
           Positioned.fill(
             top: 200,
             bottom: 74 + (bottomInset > 0 ? bottomInset - 8 : 0),
@@ -493,7 +481,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Judul Tanaman
                     Text(
                       _currentPlant.name,
                       style: const TextStyle(
@@ -506,7 +493,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                     ),
                     const SizedBox(height: 4),
 
-                    // Subtitle Varietas & Umur HST
                     Text(
                       '${_currentPlant.variety} • Umur ${_currentPlant.hst} HST',
                       style: const TextStyle(
@@ -518,21 +504,16 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // Status Badge (Diagnosis / Kesehatan)
                     _buildStatusBadge(),
                     const SizedBox(height: 16),
 
-                    // Tabs (Ringkasan, Riwayat, Rencana, Monitor)
                     _buildTabsSwitcher(),
                     const SizedBox(height: 16),
 
-                    // Konten Tab
                     if (_selectedTabIndex == 0) ...[
-                      // 4 Info Cards Grid (2x2)
                       _buildInfoCardsGrid(),
                       const SizedBox(height: 20),
 
-                      // Section Header: Scan Terakhir
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
@@ -569,15 +550,12 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                       ),
                       const SizedBox(height: 10),
 
-                      // Kartu Scan Terakhir
                       _buildLastScanCard(),
                       const SizedBox(height: 18),
 
-                      // CTA Button: Pindai Daun Tanaman Ini
                       _buildPrimaryScanButton(),
                       const SizedBox(height: 14),
 
-                      // Action Button: Hapus Riwayat Scan Ini
                       if (_hasScanHistory) ...[
                         _buildDeleteScanHistoryButton(),
                       ],
@@ -594,7 +572,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             ),
           ),
 
-          // 4. Bottom Navigation Bar bersama MyTimo
           Positioned(
             left: 0,
             right: 0,
@@ -609,7 +586,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  /// Badge Status Diagnosis Tanaman (misal: "Early Blight • Dalam Rawat")
   Widget _buildStatusBadge() {
     Color bgColor = const Color(0xFFEFDF64);
     Color textColor = const Color(0xFFBA6900);
@@ -665,7 +641,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  /// Tab switcher capsule sesuai CSS Figma
   Widget _buildTabsSwitcher() {
     return Container(
       width: double.infinity,
@@ -675,7 +650,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x14000000), // rgba(0, 0, 0, 0.08)
+            color: Color(0x14000000),
             blurRadius: 6,
             offset: Offset(0, 1),
           ),
@@ -730,9 +705,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  /// 4 Info Cards Grid (Lokasi, Ditanam, Varietas, Skor Sehat)
   Widget _buildInfoCardsGrid() {
-    // Format tanggal singkat jika panjang (misal: '05 Agustus 2026' -> '05 Agu 2026')
     String formattedDate = _currentPlant.plantingDate ?? '05 Agu 2026';
     if (formattedDate.contains('Agustus')) {
       formattedDate = formattedDate.replaceAll('Agustus', 'Agu');
@@ -747,7 +720,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
 
     return Column(
       children: [
-        // Baris 1: Lokasi & Ditanam
         Row(
           children: [
             Expanded(
@@ -771,7 +743,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
         ),
         const SizedBox(height: 10),
 
-        // Baris 2: Varietas & Skor Sehat
         Row(
           children: [
             Expanded(
@@ -797,7 +768,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  /// Komponen Kartu Info Tunggal (58px, shadow, circle icon gradien)
   Widget _buildInfoCard({
     required String iconAsset,
     required IconData fallbackIcon,
@@ -811,7 +781,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1A000000), // rgba(0, 0, 0, 0.1)
+            color: Color(0x1A000000),
             blurRadius: 8,
             offset: Offset(0, 2),
           ),
@@ -821,7 +791,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Lingkaran Ikon bergradien hijau
           Container(
             width: 36,
             height: 36,
@@ -849,7 +818,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
           ),
           const SizedBox(width: 8),
 
-          // Teks Label & Nilai
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
@@ -887,7 +855,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  /// Kartu Riwayat Scan Terakhir (342x64)
   Widget _buildLastScanCard() {
     if (!_hasScanHistory) {
       return Container(
@@ -946,7 +913,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x1A000000), // rgba(0, 0, 0, 0.1)
+            color: Color(0x1A000000),
             blurRadius: 8,
             offset: Offset(0, 2),
           ),
@@ -978,7 +945,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
             child: Row(
               children: [
-                // Foto Thumbnail Scan (44x44)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(12),
                   child: StoredImage(
@@ -999,7 +965,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                 ),
                 const SizedBox(width: 12),
 
-                // Info Waktu & Diagnosis
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
@@ -1033,7 +998,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                   ),
                 ),
 
-                // Icon Chevron Right
                 const Icon(
                   Icons.chevron_right_rounded,
                   color: Color(0xFF8E8E8E),
@@ -1047,7 +1011,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  /// Tombol Utama "Pindai Daun Tanaman Ini" sesuai CSS Figma
   Widget _buildPrimaryScanButton() {
     return Container(
       width: double.infinity,
@@ -1061,7 +1024,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
         borderRadius: BorderRadius.circular(23),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x4D000000), // rgba(0, 0, 0, 0.3)
+            color: Color(0x4D000000),
             blurRadius: 12,
             offset: Offset(0, 5),
           ),
@@ -1106,7 +1069,6 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
     );
   }
 
-  /// Tombol Sekunder "Hapus Riwayat Scan Ini" sesuai CSS Figma
   Widget _buildDeleteScanHistoryButton() {
     return Container(
       width: double.infinity,

@@ -10,9 +10,6 @@ import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
 import '../../../widgets/stored_image.dart';
 
-/// Bagian Pemeriksaan Terbaru sesuai Desain Figma Frame: home
-/// Menampilkan kartu hasil deteksi visual (Tomat Cherry Blok A & Tomat Servo Bedeng 1)
-/// serta mendukung navigasi detail penanganan penyakit (FR-05).
 class RecentDiagnosisSection extends StatelessWidget {
   final VoidCallback? onSeeAll;
 
@@ -104,7 +101,6 @@ class RecentDiagnosisSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Section Header
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -140,7 +136,6 @@ class RecentDiagnosisSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // Horizontal Scroll Cards (maks 4 tanaman + tombol panah ke Daftar Tanaman)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
@@ -175,7 +170,6 @@ class RecentDiagnosisSection extends StatelessWidget {
                   ),
                 ),
 
-              // Tombol Panah menuju halaman Daftar Tanaman (tanpa kotak putih)
               Material(
                 color: Colors.transparent,
                 child: InkWell(
@@ -262,7 +256,6 @@ class RecentDiagnosisSection extends StatelessWidget {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Top Image with Badge
                 SizedBox(
                   height: 92,
                   width: double.infinity,
@@ -278,7 +271,6 @@ class RecentDiagnosisSection extends StatelessWidget {
                           ),
                         ),
                       ),
-                      // Badge
                       Positioned(
                         left: 8,
                         top: 8,
@@ -303,7 +295,6 @@ class RecentDiagnosisSection extends StatelessWidget {
                   ),
                 ),
 
-                // Bottom Content
                 Padding(
                   padding: const EdgeInsets.only(left: 10, top: 8, right: 10),
                   child: Column(
@@ -395,7 +386,6 @@ class _DiseaseDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: AppSizes.p16),
 
-              // Title & Scientific Name
               Text(disease.localName, style: AppTextStyles.heading2),
               const SizedBox(height: AppSizes.p4),
               Row(
@@ -429,11 +419,9 @@ class _DiseaseDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: AppSizes.p12),
 
-              // Description
               Text(disease.description, style: AppTextStyles.body),
               const SizedBox(height: AppSizes.p20),
 
-              // Treatment Steps (FR-05)
               const Text('Langkah Penanganan (FR-05)', style: AppTextStyles.sectionTitle),
               const SizedBox(height: AppSizes.p8),
               ...disease.treatmentSteps.asMap().entries.map(
@@ -458,7 +446,6 @@ class _DiseaseDetailSheet extends StatelessWidget {
               ),
               const SizedBox(height: AppSizes.p20),
 
-              // Prevention Steps
               const Text('Langkah Pencegahan', style: AppTextStyles.sectionTitle),
               const SizedBox(height: AppSizes.p8),
               ...disease.preventionSteps.map(

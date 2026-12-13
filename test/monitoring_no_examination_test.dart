@@ -13,7 +13,6 @@ void main() {
   group('Modul 4: Halaman 27_Belum_Ada_Pemeriksaan Review & Widget Tests', () {
     testWidgets('1. Widget pertama kali dibangun tanpa LateInitializationError', (WidgetTester tester) async {
       setPhoneSurface(tester);
-      // Pump widget dan segera periksa frame pertama sebelum future selesai
       await tester.pumpWidget(
         const MaterialApp(
           home: MonitoringDashboardScreen(
@@ -23,10 +22,8 @@ void main() {
         ),
       );
 
-      // Verifikasi tidak ada exception LateInitializationError saat pertama kali di-build
       expect(tester.takeException(), isNull);
 
-      // Selesaikan async loading
       await tester.pumpAndSettle();
       expect(find.byType(MonitoredPlantCard), findsOneWidget);
     });
@@ -43,19 +40,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Header
       expect(find.byType(MonitoringHeader), findsOneWidget);
       expect(find.text('Monitoring Tanaman'), findsOneWidget);
       expect(find.byIcon(Icons.notifications_none_rounded), findsOneWidget);
 
-      // Kartu Tanaman yang Dipantau
       expect(find.byType(MonitoredPlantCard), findsOneWidget);
       expect(find.text('TANAMAN YANG DIPANTAU'), findsOneWidget);
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       expect(find.text('Aktif Pantau'), findsOneWidget);
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
 
-      // Empty State Belum Ada Pemeriksaan
       expect(find.byType(MonitoringNoExaminationState), findsOneWidget);
       expect(find.text('Belum ada pemeriksaan'), findsOneWidget);
       expect(
@@ -66,7 +60,6 @@ void main() {
       );
       expect(find.text('Pindai Tanaman'), findsOneWidget);
 
-      // Bottom Nav
       expect(find.byType(MonitoringBottomNavBar), findsOneWidget);
       expect(find.text('Monitor'), findsOneWidget);
     });
@@ -74,7 +67,6 @@ void main() {
     testWidgets('3. Dropdown terbuka di bawah kartu, meredupkan latar, dan memuat kondisi baru',
         (WidgetTester tester) async {
       setPhoneSurface(tester);
-      // Siapkan mock di mana plant_cherry_a memiliki 0 pemeriksaan dan plant_servo_b memiliki 1 pemeriksaan
       final mockRepo = const MockPlantRepository(initialCount: 2, delay: Duration.zero);
       final mockScanRepo = const MockScanCountRepository(
         defaultScanCount: 0,
@@ -96,25 +88,20 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Pastikan awal berada di Tomat Cherry Blok A (0 pemeriksaan -> Kondisi 2)
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       expect(find.text('Belum ada pemeriksaan'), findsOneWidget);
 
-      // Buka dropdown inline tepat di bawah kartu
       await tester.tap(find.text('Tomat Cherry Blok A'));
       await tester.pumpAndSettle();
 
-      // Verifikasi dropdown menu inline terbuka tepat di bawah kartu
       expect(find.byType(MonitoredPlantDropdownMenu), findsOneWidget);
       expect(find.text('PILIH TANAMAN LAIN'), findsOneWidget);
       expect(find.text('Tomat Servo Bedeng 1'), findsOneWidget);
       expect(find.text('1 pemeriksaan tersimpan'), findsOneWidget);
 
-      // Pilih tanaman kedua: Tomat Servo Bedeng 1
       await tester.tap(find.text('Tomat Servo Bedeng 1'));
       await tester.pumpAndSettle();
 
-      // Verifikasi dropdown tertutup dan kondisi dashboard berpindah ke Kondisi 3 (Baru 1 Pemeriksaan)
       expect(find.byType(MonitoredPlantDropdownMenu), findsNothing);
       expect(find.text('Baru 1 pemeriksaan'), findsOneWidget);
       expect(find.text('RINGKASAN PERKEMBANGAN'), findsOneWidget);
@@ -139,19 +126,17 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap tombol Pindai Tanaman
       await scrollAndTap(tester, find.text('Pindai Tanaman'));
 
-      // Verifikasi callback eksternal terpanggil dengan plantId yang benar
       expect(scannedPlantId, equals('plant_cherry_a'));
     });
 
     testWidgets('5. Bebas error overflow pada layar kecil (320x568), Figma (390x844), dan besar (412x915)',
         (WidgetTester tester) async {
       final screenSizes = [
-        const Size(320, 568), // iPhone SE / HP entry level
-        const Size(390, 844), // Canvas Figma
-        const Size(412, 915), // Layar modern Android
+        const Size(320, 568),
+        const Size(390, 844),
+        const Size(412, 915),
       ];
 
       for (final size in screenSizes) {

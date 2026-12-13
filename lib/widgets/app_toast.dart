@@ -3,7 +3,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 
-/// Helper untuk menampilkan Pop-up Toast MyTimo di tengah layar
 class AppToast {
   AppToast._();
 
@@ -14,7 +13,6 @@ class AppToast {
     _activeEntry = null;
   }
 
-  /// A. SUCCESS POP-UP (CENTERED, HIJAU MYTIMO)
   static void showSuccess(
     BuildContext context, {
     required String title,
@@ -34,7 +32,6 @@ class AppToast {
     );
   }
 
-  /// B. ERROR / FAIL POP-UP (CENTERED, MERAH MYTIMO)
   static void showError(
     BuildContext context, {
     String? message,
@@ -296,7 +293,6 @@ class _CenteredMyTimoPopupState extends State<_CenteredMyTimoPopup>
   }
 }
 
-/// B. INLINE ERROR / FORM VALIDATION BANNER
 class FormValidationBanner extends StatelessWidget {
   final String title;
   final String message;

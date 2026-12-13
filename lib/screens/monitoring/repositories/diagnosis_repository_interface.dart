@@ -1,35 +1,18 @@
 import '../models/diagnosis_summary.dart';
 import '../models/statistics_models.dart';
 
-/// Kontrak abstraksi (Interface) untuk membaca hasil diagnosis tanaman.
-///
-/// Modul 4 (Monitoring) hanya membaca (Read-Only) data diagnosis dan pemindaian
-/// yang dicatat oleh Anggota 1 dan Anggota 2:
-/// - TODO (Anggota 2 - Hasil Diagnosis): Hubungkan ke tabel lokal `diagnoses` untuk mengambil nama penyakit & confidence.
-/// - TODO (Anggota 1 - Riwayat Pemindaian): Hubungkan ke tabel lokal `scans` untuk mengambil foto pemeriksaan dan tanggal.
 abstract class DiagnosisRepositoryInterface {
-  /// Mengambil data diagnosis valid terakhir untuk [plantId] tertentu.
-  /// Mengembalikan `null` jika tanaman belum pernah diperiksa/divalidasi.
   Future<DiagnosisSummary?> getLatestDiagnosis(String plantId);
 
-  /// Mengambil daftar riwayat diagnosis valid untuk [plantId], terurut dari terbaru ke terlama.
-  /// [limit] menentukan jumlah maksimal riwayat yang diambil (default = 2).
   Future<List<DiagnosisSummary>> getRecentDiagnoses(String plantId, {int limit = 2});
 
-  /// Mengambil seluruh daftar riwayat diagnosis valid untuk [plantId], terurut dari terbaru ke terlama.
   Future<List<DiagnosisSummary>> getDiagnosisHistory(String plantId);
 
-  /// Mengambil seluruh riwayat diagnosis valid dari SEMUA tanaman milik pengguna,
-  /// terurut dari yang terbaru ke terlama untuk Halaman 30_Statistik_Diagnosis.
   Future<List<PlantDiagnosisEntry>> getAllDiagnoses();
 
-  /// Mengambil diagnosis valid berdasarkan [scanId], atau `null` bila tidak ditemukan.
-  /// TODO (Anggota 2 - Hasil Diagnosis & Anggota 1 - Riwayat Pemindaian): hubungkan ke tabel lokal.
   Future<DiagnosisSummary?> getDiagnosisByScanId(String scanId);
 }
 
-/// Implementasi sementara (Mock/Stub) untuk Modul 4.
-/// Seluruh data di sini berlabel CONTOH/SAMPLE dan berjalan 100% offline.
 class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
   final Map<String, List<DiagnosisSummary>> sampleHistories;
   final Map<String, String> plantNames;
@@ -42,7 +25,6 @@ class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
     'plant_roma_b': 'Tomat Roma Bedeng 2',
   };
 
-  /// Alias kompatibilitas agar tidak terhitung ganda pada [getAllDiagnoses].
   static const Set<String> _compatibilityAliasIds = {
     'plant_beef_b',
     'plant_roma_c',
@@ -55,14 +37,10 @@ class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
   })  : sampleHistories = sampleHistories ?? _buildDefaultSampleHistories(),
         plantNames = plantNames ?? _defaultPlantNames;
 
-  /// Membangun data contoh di dalam kelas dengan tanggal relatif terhadap [DateTime.now]
-  /// agar filter periode (7 Hari, 30 Hari, 90 Hari, Semua) & default 30 hari Statistik
-  /// memuat >= 4 pemeriksaan dari >= 2 tanaman tersebar di sedikitnya 3 minggu terakhir.
   static Map<String, List<DiagnosisSummary>> _buildDefaultSampleHistories() {
     final now = DateTime.now();
 
     final cherryAHistories = [
-      // Pemeriksaan terbaru: 2 hari yang lalu (minggu ke-4)
       DiagnosisSummary(
         scanId: 'scan_003',
         diseaseName: 'Sehat',
@@ -71,7 +49,6 @@ class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
         photoPath: null,
         note: 'Fase pemulihan normal tanpa gejala bercak baru.',
       ),
-      // Pemeriksaan sebelumnya: 19 hari yang lalu (minggu ke-2 dalam rentang 30 hari)
       DiagnosisSummary(
         scanId: 'scan_001',
         diseaseName: 'Early Blight',
@@ -83,7 +60,6 @@ class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
     ];
 
     final servoBHistories = [
-      // 1 pemeriksaan: 5 hari yang lalu (masuk filter 7, 30, 90, Semua)
       DiagnosisSummary(
         scanId: 'scan_004',
         diseaseName: 'Bacterial Spot',
@@ -94,9 +70,7 @@ class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
       ),
     ];
 
-    // DATA CONTOH/SAMPLE: Roma Bedeng 2 = 3 pemeriksaan (Pemeriksaan pertama, Memburuk, Tetap)
     final romaHistories = [
-      // Pemeriksaan 3 (terbaru): 2 hari lalu – Late Blight (Tetap vs sebelumnya)
       DiagnosisSummary(
         scanId: 'scan_roma_003',
         diseaseName: 'Late Blight',
@@ -105,7 +79,6 @@ class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
         photoPath: null,
         note: 'Bercak minyak meluas ke daun tengah.',
       ),
-      // Pemeriksaan 2: 10 hari lalu – Late Blight (Memburuk vs sehat sebelumnya)
       DiagnosisSummary(
         scanId: 'scan_roma_002',
         diseaseName: 'Late Blight',
@@ -114,7 +87,6 @@ class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
         photoPath: null,
         note: 'Lesi pertama terdeteksi di daun bawah.',
       ),
-      // Pemeriksaan 1 (tertua): 40 hari lalu – Sehat (Pemeriksaan pertama)
       DiagnosisSummary(
         scanId: 'scan_roma_001',
         diseaseName: 'Sehat',
@@ -126,18 +98,14 @@ class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
     ];
 
     return {
-      // DATA CONTOH/SAMPLE: Cherry A = 2 pemeriksaan (Skenario Membaik: Early Blight -> Sehat)
       'plant_cherry_a': cherryAHistories,
 
-      // DATA CONTOH/SAMPLE: Servo B = 1 pemeriksaan
       'plant_servo_b': servoBHistories,
-      'plant_beef_b': servoBHistories, // Alias kompatibilitas
+      'plant_beef_b': servoBHistories,
 
-      // DATA CONTOH/SAMPLE: Mawar C = 0 pemeriksaan (Kondisi belum ada pemeriksaan)
       'plant_mawar_c': const [],
-      'plant_roma_c': const [], // Alias kompatibilitas
+      'plant_roma_c': const [],
 
-      // DATA CONTOH/SAMPLE: Roma Bedeng 2 = 3 pemeriksaan (Pemeriksaan pertama, Memburuk, Tetap)
       'plant_roma_b': romaHistories,
     };
   }
@@ -159,7 +127,6 @@ class MockDiagnosisRepository implements DiagnosisRepositoryInterface {
 
   @override
   Future<List<DiagnosisSummary>> getDiagnosisHistory(String plantId) async {
-    // Simulasi pembacaan database SQLite/Isar lokal secara asynchronous
     if (delay > Duration.zero) await Future.delayed(delay);
 
     if (sampleHistories.containsKey(plantId)) {

@@ -15,15 +15,6 @@ import '../../widgets/mytimo_bottom_nav.dart';
 import '../../widgets/stored_image.dart';
 import '../treatment/add_treatment_screen.dart';
 
-/// Halaman Pratinjau Foto Daun sesuai Desain Figma Frame: Pratinjau_Foto
-/// Menampilkan:
-/// - Header gradient hijau dengan tombol back & judul "Pratinjau Foto Daun"
-/// - Box pratinjau foto daun dengan 4 corner bracket putih
-/// - Card validasi "Kualitas Citra Memenuhi Syarat" (resolusi, format, fokus)
-/// - Input pilihan tanaman "Hubungkan ke Tanaman *" dengan border oranye/merah
-/// - Input catatan "Catatan Kondisi Daun" multiline dengan border oranye/merah
-/// - Tombol "Foto Ulang" & "Lanjut Diagnosis AI"
-/// - Custom BottomNavBar dengan elevated center scan FAB
 class PhotoPreviewScreen extends StatefulWidget {
   final String? imagePath;
   final String? plantName;
@@ -89,10 +80,8 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       backgroundColor: const Color(0xFFF3F5F0),
       body: Column(
         children: [
-          // Header Gradient Hijau
           _buildHeader(topInset),
 
-          // Konten Utama Scrollable (mencegah overflow di layar kecil)
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -100,23 +89,18 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Box Foto Daun dengan 4 Corner Bracket
                   _buildLeafPhotoCard(),
                   const SizedBox(height: 12),
 
-                  // 2. Banner Validasi Kualitas Citra
                   _buildImageQualityCard(),
                   const SizedBox(height: 16),
 
-                  // 3. Form Input: Hubungkan ke Tanaman *
                   _buildPlantSelectorSection(),
                   const SizedBox(height: 18),
 
-                  // 4. Form Input: Catatan Kondisi Daun
                   _buildLeafNotesSection(),
                   const SizedBox(height: 24),
 
-                  // 5. Tombol Aksi: Foto Ulang & Lanjut Diagnosis AI
                   _buildActionButtons(),
                   const SizedBox(height: 16),
                 ],
@@ -129,8 +113,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Header Gradient hijau sesuai CSS Figma Frame: Pratinjau_Foto
-  /// linear-gradient(180deg, #599151 0%, #2C961B 55%, #6FBD5F 100%)
   Widget _buildHeader(double topInset) {
     return Container(
       width: double.infinity,
@@ -151,7 +133,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x24002600), // rgba(0, 38, 0, 0.14)
+            color: Color(0x24002600),
             blurRadius: 10,
             offset: Offset(0, 4),
           ),
@@ -163,7 +145,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
           padding: const EdgeInsets.only(left: 20, right: 24, top: 12, bottom: 20),
           child: Row(
             children: [
-              // Tombol Kembali
               GestureDetector(
                 onTap: () => Navigator.of(context).maybePop(),
                 child: Container(
@@ -180,7 +161,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(width: 8),
 
-              // Judul Halaman
               const Expanded(
                 child: Text(
                   'Pratinjau Foto Daun',
@@ -201,8 +181,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 1. Card Foto Daun dengan 4 Corner Brackets
-  /// Ukuran 342x190, borderRadius 26px, 4 pojokan border 3.5px putih
   Widget _buildLeafPhotoCard() {
     final imageAsset = widget.imagePath ?? 'assets/images/hero_tomatoes.webp';
 
@@ -224,7 +202,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Gambar Pratinjau Foto Daun
           StoredImage(
             path: imageAsset,
             fit: BoxFit.cover,
@@ -244,7 +221,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             ),
           ),
 
-          // 4 Corner Brackets Putih (30x30, border 3.5px solid #FFFFFF)
           Positioned(
             top: 20,
             left: 20,
@@ -270,7 +246,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Corner Bracket 30x30 dengan border 3.5px
   Widget _buildCornerBracket({required bool isTop, required bool isLeft}) {
     const double size = 30.0;
     const double borderWidth = 3.5;
@@ -307,7 +282,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 2. Card Validasi "Kualitas Citra Memenuhi Syarat"
   Widget _buildImageQualityCard() {
     final validation = _leafValidation;
     final isInvalidLeaf = validation != null && !validation.isValid;
@@ -398,7 +372,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 3. Form Input: Hubungkan ke Tanaman *
   Widget _buildPlantSelectorSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,7 +387,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         ),
         const SizedBox(height: 8),
 
-        // Dropdown Selector Container
         GestureDetector(
           onTap: _showPlantPickerModal,
           child: Container(
@@ -427,7 +399,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               borderRadius: BorderRadius.circular(18),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+                  color: Color(0x0D002600),
                   blurRadius: 6,
                   offset: Offset(0, 2),
                 ),
@@ -435,7 +407,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             ),
             child: Row(
               children: [
-                // Icon Sprout
                 Image.asset(
                   'assets/custom_assets/icons/ic_sprout.png',
                   width: 18,
@@ -449,7 +420,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 ),
                 const SizedBox(width: 10),
 
-                // Nama Tanaman
                 Expanded(
                   child: Text(
                     _selectedPlantName,
@@ -464,7 +434,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                   ),
                 ),
 
-                // Chevron Down Icon
                 const SizedBox(width: 8),
                 const Icon(
                   Icons.keyboard_arrow_down_rounded,
@@ -479,7 +448,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Modal Pemilihan Tanaman
   void _showPlantPickerModal() {
     final plantProvider = Provider.of<PlantProvider>(context, listen: false);
     final List<PlantModel> plants = plantProvider.plants;
@@ -520,7 +488,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (plants.isEmpty) ...[
-                  // Opsi Default Fallback jika list kosong
                   _buildPlantOptionItem('Tomat Cherry Blok A', ctx),
                   _buildPlantOptionItem('Tomat Beef Blok B', ctx),
                   _buildPlantOptionItem('Tomat Roma Blok D', ctx),
@@ -579,7 +546,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 4. Form Input: Catatan Kondisi Daun
   Widget _buildLeafNotesSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -595,7 +561,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         ),
         const SizedBox(height: 8),
 
-        // Text Field Multiline Container (Height: 89)
         Container(
           width: double.infinity,
           height: 89,
@@ -606,7 +571,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             borderRadius: BorderRadius.circular(18),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+                color: Color(0x0D002600),
                 blurRadius: 6,
                 offset: Offset(0, 2),
               ),
@@ -639,11 +604,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 5. Tombol Aksi: "Foto Ulang" & "Lanjut Diagnosis AI"
   Widget _buildActionButtons() {
     return Row(
       children: [
-        // Tombol Foto Ulang (Width: 130, Height: 52)
         SizedBox(
           width: 130,
           height: 52,
@@ -656,7 +619,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 borderRadius: BorderRadius.circular(20),
               ),
               elevation: 1,
-              shadowColor: const Color(0x0F002600), // rgba(0, 38, 0, 0.06)
+              shadowColor: const Color(0x0F002600),
               padding: EdgeInsets.zero,
             ),
             child: const Text(
@@ -672,7 +635,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         ),
         const SizedBox(width: 12),
 
-        // Tombol Lanjut Diagnosis AI (Fills remainder ~200px, Height: 52)
         Expanded(
           child: Container(
             height: 52,
@@ -685,7 +647,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               borderRadius: BorderRadius.circular(20),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x38002600), // rgba(0, 38, 0, 0.22)
+                  color: Color(0x38002600),
                   blurRadius: 14,
                   offset: Offset(0, 6),
                 ),
@@ -740,7 +702,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Tindakan Lanjut Diagnosis AI
   void _onLanjutDiagnosis() {
     if (_isProcessing) return;
     setState(() {
@@ -842,7 +803,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Modal Hasil Diagnosis AI
   void _showDiagnosisResultModal() {
     showModalBottomSheet(
       context: context,
@@ -866,7 +826,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Handle Bar
               Center(
                 child: Container(
                   width: 44,
@@ -879,7 +838,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Status Badge
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
@@ -915,7 +873,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Title Diagnosis
               Text(
                 'Hasil Diagnosis $_selectedPlantName',
                 textAlign: TextAlign.center,
@@ -939,7 +896,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Rekomendasi Solusi
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -997,7 +953,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Tombol Tindakan Selesai / Simpan
               Row(
                 children: [
                   Expanded(

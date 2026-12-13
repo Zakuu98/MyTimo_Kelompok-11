@@ -110,7 +110,6 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Req 2: langsung ke Monitoring Tanaman dengan 4 kartu analisis & Scan Terakhir
         expect(find.byType(MonitoringDashboardScreen), findsOneWidget);
         expect(find.text('Monitoring Tanaman'), findsOneWidget);
         expect(find.text('Timeline'), findsOneWidget);
@@ -119,7 +118,6 @@ void main() {
         expect(find.text('Rekap Laporan'), findsOneWidget);
         expect(find.text('Scan Terakhir'), findsOneWidget);
 
-        // Req 6: tidak ada foto berukuran besar (height 160)
         final bigPhotoFinder = find.byWidgetPredicate(
           (w) =>
               w is Container &&
@@ -128,7 +126,6 @@ void main() {
         );
         expect(bigPhotoFinder, findsNothing);
 
-        // Req 3: buka dropdown tanaman dan pilih Tomat Mawar Bedeng 4
         await tester.tap(find.text('TANAMAN YANG DIPANTAU'));
         await tester.pumpAndSettle();
 
@@ -138,10 +135,8 @@ void main() {
         await tester.tap(find.text('Tomat Mawar Bedeng 4').last);
         await tester.pumpAndSettle();
 
-        // Scan Terakhir harus mengikuti tanaman terpilih (Late Blight)
         expect(find.textContaining('Late Blight'), findsWidgets);
 
-        // Tap Scan Terakhir card -> membuka halaman detail pemeriksaan
         await tester.tap(find.byIcon(Icons.chevron_right_rounded).last);
         await tester.pumpAndSettle();
 
@@ -158,7 +153,6 @@ void main() {
         final treatmentProvider = TreatmentProvider();
         final recordRepo = InMemoryMonitoringRecordRepository();
 
-        // Data bawaan lengkap untuk 4 tanaman: masing-masing memiliki scan, treatment, & monitoring
         expect(plantProvider.plants.length, equals(4));
         expect(scanProvider.items.length, equals(8));
         expect(treatmentProvider.plans.length, equals(4));
@@ -174,7 +168,6 @@ void main() {
           expect(await recordRepo.getRecords(p.id), isNotEmpty);
         }
 
-        // Login Akun Tiara: data bawaan tetap tersedia + data pribadi masih kosong
         await plantProvider.syncUser('usr_tiara');
         await scanProvider.syncUser('usr_tiara');
         await treatmentProvider.syncUser('usr_tiara');
@@ -185,7 +178,6 @@ void main() {
         expect(treatmentProvider.plans.length, equals(4));
         expect((await recordRepo.getRecords('plt_01')).length, equals(2));
 
-        // Tiara menambahkan data pribadinya sendiri
         const plantTiara = PlantModel(
           id: 'plt_tiara_1',
           name: 'Tomat Kebun Tiara',
@@ -234,7 +226,6 @@ void main() {
         expect(treatmentProvider.plans.length, equals(5));
         expect((await recordRepo.getRecords(plantTiara.id)).length, equals(1));
 
-        // Data bawaan juga diizinkan untuk diubah/dihapus untuk pengujian
         expect(
           plantProvider.updatePlant(
             plantProvider.plants.firstWhere((p) => p.id == 'plt_01').copyWith(name: 'Tomat Cherry Uji'),
@@ -245,7 +236,6 @@ void main() {
           plantProvider.plants.any((p) => p.id == 'plt_01' && p.name == 'Tomat Cherry Uji'),
           isTrue,
         );
-        // Kembalikan nama semula agar verifikasi di bawah konsisten
         expect(
           plantProvider.updatePlant(
             plantProvider.plants.firstWhere((p) => p.id == 'plt_01').copyWith(name: 'Tomat Cherry Blok A'),
@@ -253,7 +243,6 @@ void main() {
           isTrue,
         );
 
-        // Login Akun Budi -> data pribadi Tiara tidak boleh muncul; data bawaan tetap ada
         await plantProvider.syncUser('usr_budi');
         await scanProvider.syncUser('usr_budi');
         await treatmentProvider.syncUser('usr_budi');
@@ -267,7 +256,6 @@ void main() {
         expect(await recordRepo.getRecords(plantTiara.id), isEmpty);
         expect((await recordRepo.getRecords('plt_01')).length, equals(2));
 
-        // Kembali ke Tiara -> data pribadinya masih tersimpan
         await plantProvider.syncUser('usr_tiara');
         await scanProvider.syncUser('usr_tiara');
         await treatmentProvider.syncUser('usr_tiara');
@@ -313,14 +301,12 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        // Awal (bawaan): 4 tanaman, 8 scan (3 Early Blight, 1 Late Blight, 4 Daun Sehat)
         expect(find.text('Semua (8)'), findsOneWidget);
         expect(find.text('Early Blight (3)'), findsOneWidget);
         expect(find.text('Late Blight (1)'), findsOneWidget);
         expect(find.text('Daun Sehat (4)'), findsOneWidget);
-        expect(find.text('4'), findsOneWidget); // Total Tanaman di StatsSummaryRow
+        expect(find.text('4'), findsOneWidget);
 
-        // Tambah 1 tanaman & 1 scan pribadi -> angka Beranda dan Filter Riwayat otomatis ikut berubah
         plantProvider.addPlant(
           const PlantModel(
             id: 'plt_tiara_ui',
@@ -343,11 +329,10 @@ void main() {
         );
         await tester.pumpAndSettle();
 
-        expect(find.text('5'), findsOneWidget); // Total Tanaman = 5
+        expect(find.text('5'), findsOneWidget);
         expect(find.text('Semua (9)'), findsOneWidget);
         expect(find.text('Late Blight (2)'), findsOneWidget);
 
-        // Pencarian 'Tiara' -> angka filter kategori berubah sesuai hasil filter (Semua (1), Late Blight (1))
         await tester.enterText(find.byType(TextField), 'Tiara');
         await tester.pumpAndSettle();
 
@@ -386,7 +371,6 @@ void main() {
 
         final navigator = Navigator.of(tester.element(find.byType(MainNavigationScreen)));
 
-        // 1. Beranda detail (activeIndex: 0) -> tap Beranda
         navigator.push(
           MaterialPageRoute(
             builder: (_) => const Scaffold(
@@ -402,7 +386,6 @@ void main() {
         expect(find.text('Detail Beranda'), findsNothing);
         expect(find.byType(HomeScreen), findsOneWidget);
 
-        // 2. Tanaman detail -> tap Tanaman
         navProvider.setIndex(1);
         await tester.pumpAndSettle();
         navigator.push(
@@ -415,7 +398,6 @@ void main() {
         expect(find.byType(AddPlantScreen), findsNothing);
         expect(find.byType(PlantListScreen), findsOneWidget);
 
-        // 3. Riwayat detail -> tap Riwayat
         navProvider.setIndex(3);
         await tester.pumpAndSettle();
         navigator.push(
@@ -430,7 +412,6 @@ void main() {
         expect(find.byType(ScanHistoryDetailScreen), findsNothing);
         expect(find.byType(ScanHistoryScreen), findsOneWidget);
 
-        // 4. Monitor detail -> tap Monitor
         navProvider.setIndex(4);
         await tester.pumpAndSettle();
         navigator.push(
@@ -449,7 +430,6 @@ void main() {
         expect(find.byType(TimelineScreen), findsNothing);
         expect(find.byType(MonitorScreen), findsOneWidget);
 
-        // 5. Pindai detail (activeIndex: 2) -> tap Pindai pops detail & opens scanner sheet
         navigator.push(
           MaterialPageRoute(
             builder: (_) => const Scaffold(
@@ -488,12 +468,10 @@ void main() {
         );
         expect(emailEditable.widget.focusNode.hasFocus, isTrue);
 
-        // Ketuk area kosong di bagian atas layar -> keyboard/fokus hilang
         await tester.tapAt(const Offset(200, 120));
         await tester.pump();
         expect(emailEditable.widget.focusNode.hasFocus, isFalse);
 
-        // Ketuk field kedua -> perpindahan fokus input tetap berjalan normal
         await tester.tap(find.byType(TextFormField).at(1));
         await tester.pump();
         final passwordEditable = tester.state<EditableTextState>(
@@ -627,7 +605,6 @@ void main() {
         expect(find.text('Buka PDF'), findsOneWidget);
         expect(find.text('Bagikan PDF'), findsOneWidget);
 
-        // Bersihkan file temp PDF yang terbentuk saat test non-Android
         final tempPdf = Directory.systemTemp
             .listSync()
             .whereType<File>()

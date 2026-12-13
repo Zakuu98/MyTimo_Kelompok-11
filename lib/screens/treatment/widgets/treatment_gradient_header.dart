@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/navigation_provider.dart';
 
-/// Header gradasi hijau MyTimo yang seragam untuk halaman Modul Rencana Penanganan.
 class TreatmentGradientHeader extends StatelessWidget {
   final String title;
   final List<Widget>? actions;
@@ -47,7 +48,19 @@ class TreatmentGradientHeader extends StatelessWidget {
           child: Row(
             children: [
               GestureDetector(
-                onTap: onBackPressed ?? () => Navigator.of(context).maybePop(),
+                onTap: onBackPressed ??
+                    () {
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else {
+                        try {
+                          Provider.of<NavigationProvider>(
+                            context,
+                            listen: false,
+                          ).goBackTab();
+                        } catch (_) {}
+                      }
+                    },
                 child: Container(
                   width: 36,
                   height: 36,

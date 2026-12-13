@@ -9,7 +9,6 @@ import '../../widgets/app_text_field.dart';
 import '../main_navigation_screen.dart';
 import 'login_screen.dart';
 
-/// Register Screen MyTimo sesuai Desain Figma (Frame: sign_up)
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
 
@@ -76,7 +75,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
         backgroundColor: AppColors.signUpBackground,
         body: Stack(
           children: [
-            // 1. Header Gradient & Image (Height: 330px per Figma)
             Positioned(
               top: 0,
               left: 0,
@@ -101,7 +99,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
             ),
 
-            // 2. Scrollable Content (Header items + White Panel)
             SafeArea(
               top: false,
               bottom: true,
@@ -109,7 +106,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 physics: const ClampingScrollPhysics(),
                 child: Column(
                   children: [
-                    // Header Content Area
                     SafeArea(
                       bottom: false,
                       child: Padding(
@@ -118,7 +114,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           children: [
                             const SizedBox(height: 8),
 
-                            // Back Button (40x40 circle with rgba(255, 255, 255, 0.2))
                             Row(
                               children: [
                                 Material(
@@ -130,7 +125,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       width: 40,
                                       height: 40,
                                       decoration: const BoxDecoration(
-                                        color: Color(0x33FFFFFF), // rgba(255, 255, 255, 0.2)
+                                        color: Color(0x33FFFFFF),
                                         shape: BoxShape.circle,
                                       ),
                                       child: const Icon(
@@ -146,7 +141,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             const SizedBox(height: 12),
 
-                            // Logo Squircle (68x68, radius 20, gradient #DF4B2C -> #E89746, shadow)
                             Container(
                               width: 68,
                               height: 68,
@@ -180,7 +174,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             const SizedBox(height: 14),
 
-                            // Title: Daftar Akun MyTimo (Poppins bold 24px)
                             const Text(
                               'Daftar Akun MyTimo',
                               textAlign: TextAlign.center,
@@ -195,7 +188,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             const SizedBox(height: 4),
 
-                            // Subtitle: Pantau Kesehatan Tanaman Kamu (Inter 13px)
                             Text(
                               'Pantau Kesehatan Tanaman Kamu',
                               textAlign: TextAlign.center,
@@ -213,7 +205,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       ),
                     ),
 
-                    // White Rounded Panel (Top radius 32, shadow)
                     Container(
                       width: double.infinity,
                       constraints: BoxConstraints(
@@ -236,7 +227,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // 1. Nama Input
                             AppTextField(
                               label: 'Nama',
                               hintText: 'Nama lengkap',
@@ -275,7 +265,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             const SizedBox(height: 16),
 
-                            // 2. Email Input (Validation: must use @gmail.com)
                             AppTextField(
                               label: 'Email',
                               hintText: 'nama@email.com',
@@ -323,7 +312,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             const SizedBox(height: 16),
 
-                            // 3. Kata Sandi Input (Validation: min 8 char, uppercase, lowercase, symbol + eye toggle)
                             AppTextField(
                               label: 'Kata Sandi',
                               hintText: '••••••••',
@@ -388,7 +376,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
                               },
                             ),
 
-                            // Error Message from AuthProvider
                             Consumer<AuthProvider>(
                               builder: (context, auth, _) {
                                 if (auth.errorMessage != null) {
@@ -410,7 +397,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             const SizedBox(height: 28),
 
-                            // Tombol Daftar (Gradient #389D33 -> #178401, radius 20, shadow)
                             Consumer<AuthProvider>(
                               builder: (context, auth, _) {
                                 return Container(
@@ -460,7 +446,6 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
                             const SizedBox(height: 24),
 
-                            // Footer: Sudah punya akun? Masuk
                             Center(
                               child: GestureDetector(
                                 onTap: () {
@@ -483,7 +468,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                       TextSpan(
                                         text: 'Masuk',
                                         style: const TextStyle(
-                                          color: AppColors.signUpInputBorder, // #DF4B2C
+                                          color: AppColors.signUpInputBorder,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),

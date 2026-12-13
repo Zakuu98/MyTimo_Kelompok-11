@@ -5,8 +5,6 @@ import '../../theme/app_colors.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_toast.dart';
 
-/// Halaman Edit Profil Pengguna MyTimo
-/// Mendukung perubahan foto profil (state lokal/preset), nama, email, lokasi, dan password.
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
 
@@ -207,7 +205,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       backgroundColor: AppColors.background,
       body: Column(
         children: [
-          // Header Gradient Hijau Konsisten
           Container(
             width: double.infinity,
             decoration: const BoxDecoration(
@@ -273,7 +270,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
 
-          // Form Body
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -283,7 +279,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.stretch,
                   children: [
-                    // Avatar Picker
                     Center(
                       child: GestureDetector(
                         onTap: _showAvatarPickerSheet,
@@ -348,7 +343,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     const SizedBox(height: 22),
 
-                    // Nama Lengkap *
                     _buildFieldLabel('Nama Lengkap *'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
@@ -374,7 +368,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Email *
                     _buildFieldLabel('Email *'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
@@ -406,7 +399,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Lokasi Kebun
                     _buildFieldLabel('Lokasi Kebun'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
@@ -426,7 +418,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Kata Sandi Baru (Opsional)
                     _buildFieldLabel('Kata Sandi Baru (Opsional)'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
@@ -476,7 +467,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Konfirmasi Kata Sandi Baru
                     _buildFieldLabel('Konfirmasi Kata Sandi Baru'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
@@ -518,7 +508,6 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     const SizedBox(height: 26),
 
-                    // Tombol Simpan Perubahan
                     Container(
                       height: 52,
                       decoration: BoxDecoration(

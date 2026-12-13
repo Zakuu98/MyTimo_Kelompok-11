@@ -28,32 +28,26 @@ void main() {
       await tester.pumpWidget(buildTestableCameraScanScreen());
       await tester.pump();
 
-      // 1. Top Bar Controls
       expect(find.byIcon(Icons.close_rounded), findsOneWidget);
       expect(find.byIcon(Icons.flash_off_rounded), findsOneWidget);
       expect(find.byIcon(Icons.flip_camera_ios_rounded), findsOneWidget);
 
-      // 2. Guide Chip
       expect(
         find.text('Arahkan pada 1 helai daun bergejala'),
         findsOneWidget,
       );
 
-      // 3. Scanner Reticle CustomPaint
       expect(find.byType(CustomPaint), findsWidgets);
 
-      // 4. Tips Chip
       expect(find.byIcon(Icons.lightbulb_outline_rounded), findsOneWidget);
       expect(
         find.text('Pastikan daun fokus & pencahayaan cukup'),
         findsOneWidget,
       );
 
-      // 5. Bottom Controls
       expect(find.byIcon(Icons.photo_library_outlined), findsOneWidget);
       expect(find.text('?'), findsOneWidget);
 
-      // Shutter Button exists
       expect(find.byType(GestureDetector), findsWidgets);
     });
 
@@ -85,7 +79,6 @@ void main() {
 
       expect(find.byIcon(Icons.flash_off_rounded), findsOneWidget);
 
-      // Tap Flash
       await tester.tap(find.byIcon(Icons.flash_off_rounded));
       await tester.pump();
 
@@ -117,7 +110,6 @@ void main() {
       await tester.pumpWidget(buildTestableCameraScanScreen());
       await tester.pump();
 
-      // Tap Help '?'
       await tester.tap(find.text('?'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -125,7 +117,6 @@ void main() {
       expect(find.text('Panduan Pemindaian AI'), findsOneWidget);
       expect(find.text('Mengerti'), findsOneWidget);
 
-      // Tap Mengerti
       await tester.tap(find.text('Mengerti'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
@@ -144,7 +135,6 @@ void main() {
       ));
       await tester.pump();
 
-      // Tap center shutter button (Container with gradient/white circle)
       final shutterFinder = find.byWidgetPredicate(
         (widget) =>
             widget is Container &&
@@ -159,13 +149,11 @@ void main() {
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Diagnosis Result Modal appears
       expect(find.text('Hasil Diagnosis Tomat Cherry Blok A'), findsOneWidget);
       expect(find.text('Penyakit Terdeteksi: Early Blight'), findsOneWidget);
       expect(find.text('Simpan Hasil'), findsOneWidget);
       expect(find.text('Pindai Lagi'), findsOneWidget);
 
-      // Tap Pindai Lagi dismisses modal
       await tester.tap(find.text('Pindai Lagi'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

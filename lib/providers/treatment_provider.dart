@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import '../models/treatment_model.dart';
 
-/// Provider untuk modul Treatment & Prevention Management
-/// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class TreatmentProvider extends ChangeNotifier {
   static final Set<String> builtInPlanIds =
       TreatmentDummyData.samplePlans.map((p) => p.id).toSet();
@@ -25,7 +23,6 @@ class TreatmentProvider extends ChangeNotifier {
 
   bool isBuiltInPlan(String id) => builtInPlanIds.contains(id);
 
-  /// Menentukan status rencana penanganan secara otomatis berdasarkan progres aktual & tanggal.
   static TreatmentStatus computeAutoStatus(TreatmentPlan plan) {
     if (plan.totalSteps > 0 && plan.completedSteps == plan.totalSteps) {
       return TreatmentStatus.selesai;
@@ -44,7 +41,6 @@ class TreatmentProvider extends ChangeNotifier {
     return <TreatmentPlan>[...personal, ..._builtInPlansState];
   }
 
-  /// Mengganti akun aktif: mempertahankan rencana bawaan + memuat rencana pribadi akun tersebut.
   Future<void> syncUser(String userId) async {
     if (_userId == userId) return;
     _userId = userId;
@@ -53,7 +49,6 @@ class TreatmentProvider extends ChangeNotifier {
     await initFromDatabase();
   }
 
-  /// Muat rencana penanganan bawaan & pribadi dari SQLite tanpa menghapus data bawaan yang sudah tersimpan.
   Future<void> initFromDatabase() async {
     if (kIsWeb) return;
     try {
@@ -99,7 +94,6 @@ class TreatmentProvider extends ChangeNotifier {
       ];
       notifyListeners();
     } catch (_) {
-      // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
     }
   }
 
@@ -182,10 +176,6 @@ class TreatmentProvider extends ChangeNotifier {
     );
   }
 
-  // =========================================================================
-  // Getters
-  // =========================================================================
-
   List<TreatmentPlan> get plans => List.unmodifiable(_plans);
 
   List<TreatmentPlan> get activePlans => _plans
@@ -200,7 +190,6 @@ class TreatmentProvider extends ChangeNotifier {
   List<TreatmentPlan> get overduePlans =>
       _plans.where((p) => p.isOverdue).toList();
 
-  /// Mengambil rencana perawatan yang terhubung ke tanaman tertentu berdasarkan ID atau nama.
   List<TreatmentPlan> getPlansForPlant({
     String? plantId,
     required String plantName,
@@ -215,10 +204,6 @@ class TreatmentProvider extends ChangeNotifier {
       return p.plantName.toLowerCase() == plantName.toLowerCase();
     }).toList();
   }
-
-  // =========================================================================
-  // CRUD Operations
-  // =========================================================================
 
   void createPlan(TreatmentPlan plan) {
     _plans.insert(0, plan);
@@ -364,10 +349,6 @@ class TreatmentProvider extends ChangeNotifier {
     }
   }
 
-  // =========================================================================
-  // Step Operations
-  // =========================================================================
-
   bool updateStepStatus(String planId, String stepId, bool isCompleted) {
     final planIndex = _plans.indexWhere((p) => p.id == planId);
     if (planIndex == -1) return false;
@@ -444,10 +425,6 @@ class TreatmentProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  // =========================================================================
-  // Progress
-  // =========================================================================
-
   TreatmentProgress getProgressForPlan(String planId) {
     final plan = getPlanById(planId);
     if (plan == null) {
@@ -474,10 +451,6 @@ class TreatmentProvider extends ChangeNotifier {
       lastUpdated: lastUpdated,
     );
   }
-
-  // =========================================================================
-  // Utility
-  // =========================================================================
 
   String generateId() => 'tp-${DateTime.now().millisecondsSinceEpoch}';
 

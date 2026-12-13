@@ -1,8 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-/// Mengatur ukuran layar test agar menyerupai ponsel (390x844 @ 1.0x)
-/// dan mengembalikannya ke ukuran semula saat test selesai.
 void setPhoneSurface(WidgetTester tester) {
   tester.view.physicalSize = const Size(390, 844);
   tester.view.devicePixelRatio = 1.0;
@@ -12,8 +10,6 @@ void setPhoneSurface(WidgetTester tester) {
   });
 }
 
-/// Memastikan widget target [finder] terlihat di layar sebelum mengetuknya,
-/// lalu menstabilkan animasi dengan batas waktu [settleTimeout].
 Future<void> scrollAndTap(
   WidgetTester tester,
   Finder finder, {

@@ -45,7 +45,6 @@ void main() {
         await tester.pumpWidget(buildTestableApp(authProvider: authProvider));
         await tester.pumpAndSettle();
 
-        // Tap avatar icon on Home header
         await tester.tap(find.byKey(const Key('home_avatar_button')));
         await tester.pumpAndSettle();
 
@@ -54,7 +53,6 @@ void main() {
         expect(find.text('Pak Joko Santoso'), findsWidgets);
         expect(find.text('Edit Profil'), findsOneWidget);
 
-        // Navigate to EditProfileScreen
         await tester.tap(find.text('Edit Profil'));
         await tester.pumpAndSettle();
 
@@ -85,7 +83,6 @@ void main() {
         await tester.tap(find.text('Edit Profil'));
         await tester.pumpAndSettle();
 
-        // 1. Test invalid empty name & invalid email
         final nameField = find.byType(TextFormField).at(0);
         final emailField = find.byType(TextFormField).at(1);
         final locationField = find.byType(TextFormField).at(2);
@@ -104,14 +101,12 @@ void main() {
           findsOneWidget,
         );
 
-        // 2. Test valid update including password & avatar
         await tester.enterText(nameField, 'Mutiara Petani');
         await tester.enterText(emailField, 'mutiara@gmail.com');
         await tester.enterText(locationField, 'Greenhouse Blok B');
         await tester.enterText(passwordField, 'Rahasia@123');
         await tester.enterText(confirmPasswordField, 'Rahasia@123');
 
-        // Open avatar picker and select a preset
         await tester.ensureVisible(find.text('Ubah Foto Profil'));
         await tester.tap(find.text('Ubah Foto Profil'));
         await tester.pumpAndSettle();
@@ -125,7 +120,6 @@ void main() {
         await tester.pump(const Duration(milliseconds: 500));
         await tester.pumpAndSettle();
 
-        // Back on ProfileScreen with updated details
         expect(find.byType(ProfileScreen), findsOneWidget);
         expect(authProvider.activeProfile.name, 'Mutiara Petani');
         expect(authProvider.activeProfile.email, 'mutiara@gmail.com');

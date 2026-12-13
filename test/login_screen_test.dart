@@ -43,7 +43,6 @@ void main() {
       await tester.pumpWidget(buildTestableApp(screenSize: const Size(390, 844)));
       await tester.pumpAndSettle();
 
-      // Titles & Labels
       expect(find.text('Masuk Akun'), findsOneWidget);
       expect(find.text('MyTimo'), findsOneWidget);
       expect(find.text('Email'), findsOneWidget);
@@ -86,13 +85,11 @@ void main() {
 
       await tester.enterText(find.byType(TextFormField).at(0), 'budi.santoso@gmail.com');
 
-      // Less than 8 chars
       await tester.enterText(find.byType(TextFormField).at(1), 'Ab1!');
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
       expect(find.text('Kata sandi minimal 8 karakter'), findsOneWidget);
 
-      // No uppercase
       await tester.enterText(find.byType(TextFormField).at(1), 'password123!');
       await tester.tap(find.text('Masuk'));
       await tester.pumpAndSettle();
@@ -103,7 +100,6 @@ void main() {
       await tester.pumpWidget(buildTestableApp());
       await tester.pumpAndSettle();
 
-      // Enter unregistered email
       await tester.enterText(find.byType(TextFormField).at(0), 'unknown.petani@gmail.com');
       await tester.enterText(find.byType(TextFormField).at(1), 'Password123!');
       await tester.tap(find.text('Masuk'));
@@ -117,7 +113,6 @@ void main() {
       await tester.pumpWidget(buildTestableApp());
       await tester.pumpAndSettle();
 
-      // Pre-seeded registered account: budi.santoso@gmail.com
       await tester.enterText(find.byType(TextFormField).at(0), 'budi.santoso@gmail.com');
       await tester.enterText(find.byType(TextFormField).at(1), 'WrongPassword123!');
       await tester.tap(find.text('Masuk'));
@@ -137,7 +132,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
-      // Expect popup dialog
       expect(find.text('Login Berhasil!'), findsOneWidget);
       await tester.pumpAndSettle();
 
@@ -152,7 +146,6 @@ void main() {
       EditableText editableWidget = tester.widget<EditableText>(editableFinder);
       expect(editableWidget.obscureText, isTrue);
 
-      // Tap eye icon to show password
       final eyeIconFinder = find.byIcon(Icons.visibility_off_outlined);
       expect(eyeIconFinder, findsOneWidget);
       await tester.tap(eyeIconFinder);
@@ -162,7 +155,6 @@ void main() {
       expect(editableWidget.obscureText, isFalse);
       expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
 
-      // Tap again to hide
       await tester.tap(find.byIcon(Icons.visibility_outlined));
       await tester.pumpAndSettle();
 

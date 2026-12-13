@@ -5,16 +5,9 @@ import '../models/monitoring_record_models.dart';
 import '../monitoring_constants.dart';
 import 'monitoring_date_helper.dart';
 
-/// Dialog konfirmasi penghapusan catatan Monitoring Record (Halaman 31).
-///
-/// Menampilkan lingkaran ikon tempat sampah menonjol bergradien merah-oranye,
-/// tanggal lengkap [MonitoringDateHelper.formatLongDate], pencegahan ketuk ganda
-/// saat menghapus, indikator loading singkat, dan pesan error apabila gagal.
 class DeleteRecordDialog extends StatefulWidget {
   final MonitoringRecord record;
 
-  /// Callback asinkron yang menjalankan penghapusan pada repository.
-  /// Apabila melempar error, dialog tetap terbuka dan menampilkan pesan gagal.
   final Future<void> Function() onConfirmDelete;
 
   const DeleteRecordDialog({
@@ -72,7 +65,6 @@ class _DeleteRecordDialogState extends State<DeleteRecordDialog> {
           clipBehavior: Clip.none,
           alignment: Alignment.topCenter,
           children: [
-            // Kontainer utama dialog
             Padding(
               padding: const EdgeInsets.only(top: outerSize / 2),
               child: Container(
@@ -121,7 +113,6 @@ class _DeleteRecordDialogState extends State<DeleteRecordDialog> {
 
                       const SizedBox(height: AppSizes.p12),
 
-                      // Pil putih tanggal lengkap
                       Center(
                         child: Container(
                           padding: const EdgeInsets.symmetric(
@@ -205,7 +196,6 @@ class _DeleteRecordDialogState extends State<DeleteRecordDialog> {
 
                       const SizedBox(height: AppSizes.p20),
 
-                      // Tombol "Batal" dan "Hapus"
                       Row(
                         children: [
                           Expanded(
@@ -252,7 +242,6 @@ class _DeleteRecordDialogState extends State<DeleteRecordDialog> {
               ),
             ),
 
-            // Lingkaran ikon tempat sampah merah-oranye di tengah atas
             Positioned(
               top: 0,
               child: Container(

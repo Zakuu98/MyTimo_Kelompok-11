@@ -114,22 +114,18 @@ void main() {
     });
 
     test('6. isHealthy helper: Uji case-insensitivity, whitespace, dan daftar sinonim sehat', () {
-      // Lowercase & Uppercase
       expect(isHealthy('sehat'), isTrue);
       expect(isHealthy('SEHAT'), isTrue);
       expect(isHealthy('healthy'), isTrue);
       expect(isHealthy('HEALTHY'), isTrue);
 
-      // Whitespace handling
       expect(isHealthy('  Sehat  '), isTrue);
       expect(isHealthy('  healthy  '), isTrue);
 
-      // Variasi label sinonim
       expect(isHealthy('Tanaman Sehat'), isTrue);
       expect(isHealthy('healthy plant'), isTrue);
       expect(isHealthy('Daun Sehat'), isTrue);
 
-      // Bukan sehat (Terinfeksi)
       expect(isHealthy('Early Blight'), isFalse);
       expect(isHealthy('Late Blight'), isFalse);
       expect(isHealthy('Bacterial Spot'), isFalse);
@@ -163,26 +159,22 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // 1. Verifikasi Status Perkembangan (ProgressSummaryCard)
       expect(find.byType(ProgressSummaryCard), findsOneWidget);
       expect(find.text('STATUS PERKEMBANGAN'), findsOneWidget);
       expect(find.text('Masa Pemulihan (Kondisi Membaik)'), findsOneWidget);
       expect(find.text('2 pemeriksaan • Terakhir: Sehat, sebelumnya: Early Blight'), findsOneWidget);
 
-      // 2. Verifikasi 4 FeatureCard dan status aktifnya
       expect(find.byType(FeatureCard), findsNWidgets(4));
       expect(find.text('Timeline'), findsOneWidget);
       expect(find.text('Perbandingan'), findsOneWidget);
-      expect(find.text('Bandingkan'), findsOneWidget); // Card Perbandingan aktif!
+      expect(find.text('Bandingkan'), findsOneWidget);
       expect(find.text('Statistik'), findsOneWidget);
       expect(find.text('Lihat Grafik'), findsOneWidget);
       expect(find.text('Rekap Laporan'), findsOneWidget);
       expect(find.text('Buka Rekap'), findsOneWidget);
 
-      // Pastikan gembok tidak muncul pada kartu Perbandingan di Kondisi 4
       expect(find.byIcon(Icons.lock_rounded), findsNothing);
 
-      // 3. Verifikasi Kartu Pemeriksaan Terbaru dengan badge status
       expect(find.byType(LatestExaminationCard), findsOneWidget);
       expect(find.text('(Membaik)'), findsOneWidget);
     });
@@ -212,7 +204,6 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Tap kartu Perbandingan
       await scrollAndTap(tester, find.text('Perbandingan'));
 
       expect(comparedPlantId, equals('plant_cherry_a'));

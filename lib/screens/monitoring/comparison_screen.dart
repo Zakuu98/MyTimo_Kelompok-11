@@ -24,12 +24,6 @@ import 'widgets/monitoring_sub_header.dart';
 
 enum _ActiveComparisonDropdown { none, pointA, pointB }
 
-/// Halaman 29_Perbandingan: Perbandingan dua pemeriksaan tanaman (Titik A dan Titik B).
-///
-/// Dapat dibuka dari:
-/// a) Kartu "Perbandingan" di Dashboard Kondisi 4 (tanpa scanId awal -> 2 terbaru)
-/// b) Bar "Bandingkan 2 Pemeriksaan" di mode pilih Timeline (dengan scanId lama & baru)
-/// c) Tombol "Bandingkan dengan Sebelumnya" di dialog Detail Pemeriksaan (28a)
 class ComparisonScreen extends StatefulWidget {
   final String plantId;
   final String? initialOlderScanId;
@@ -40,16 +34,12 @@ class ComparisonScreen extends StatefulWidget {
   final MonitoringRecordRepositoryInterface? recordRepository;
   final bool showDebugControls;
 
-  /// Parameter opsional untuk pengujian/skenario pemeriksaan yang sudah dipindai
-  /// tetapi belum memiliki hasil diagnosis valid.
   final Set<String> pendingDiagnosisScanIds;
   final DateTime? missingDiagnosisDate;
 
   final void Function(String plantId)? onNavigateToScan;
   final void Function(String scanId)? onOpenExamination;
 
-  /// Callback ketika tombol "Simpan ke Rekap Perkembangan" ditekan.
-  /// Parameter: `(plantId, olderScanId, newerScanId, trend)`.
   final void Function(
     String plantId,
     String olderScanId,
@@ -189,8 +179,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
 
   void _setDefaultTwoLatest() {
     if (_entries.length >= 2) {
-      // _entries terurut dari terbaru (0) ke terlama (N-1)
-      // Default: Titik A = kedua terbaru, Titik B = terbaru
       _selectedOlderScanId = _entries[1].diagnosis.scanId;
       _selectedNewerScanId = _entries[0].diagnosis.scanId;
     } else if (_entries.length == 1) {
@@ -210,7 +198,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
       pendingDiagnosisScanIds: widget.pendingDiagnosisScanIds,
     );
 
-    // Apabila terjadi sameExam sedangkan tersedia >= 2 pemeriksaan, ganti otomatis salah satu.
     if (status == ComparisonStatus.sameExam && _entries.length >= 2) {
       final currentId = _selectedOlderScanId;
       final alternative = _entries.firstWhere(
@@ -237,7 +224,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
       );
       _comparisonResult = result;
       if (result != null) {
-        // Pastikan state dropdown mengikuti urutan kronologis (A selalu lebih lama)
         _selectedOlderScanId = result.older.diagnosis.scanId;
         _selectedNewerScanId = result.newer.diagnosis.scanId;
       }
@@ -363,13 +349,11 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
         top: false,
         child: Column(
           children: [
-            // 1. Header Sub-Halaman
             MonitoringSubHeader(
               title: 'Perbandingan Pemeriksaan',
               onBackTap: () => Navigator.pop(context),
             ),
 
-            // 2. Area Konten Utama + Floating Save Button + Popup Dropdown
             Expanded(
               child: Stack(
                 children: [
@@ -392,13 +376,11 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                             ),
                           )
                         else ...[
-                          // Kartu Pemilih Titik A & Titik B (tampil bila ada riwayat)
                           if (showPickerCard) ...[
                             _buildSelectorCard(),
                             const SizedBox(height: AppSizes.p16),
                           ],
 
-                          // Konten Utama: Siap Banding vs Tampilan Validasi
                           if (_status == ComparisonStatus.ready &&
                               _comparisonResult != null) ...[
                             _buildPhotoComparisonRow(_comparisonResult!),
@@ -408,7 +390,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                             _buildValidationSection(),
                         ],
 
-                        // Padding bawah agar konten terakhir tidak tertutup tombol Simpan / bottom nav
                         SizedBox(
                           height: showSaveButton
                               ? MonitoringConstants.selectionBarHeight
@@ -418,7 +399,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                     ),
                   ),
 
-                  // Tombol Bawah "Simpan ke Rekap Perkembangan" tepat di atas BottomNavBar
                   if (showSaveButton)
                     Positioned(
                       left: 0.0,
@@ -427,7 +407,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                       child: _buildSaveBottomBar(),
                     ),
 
-                  // Backdrop Redup saat Dropdown Titik A / Titik B Terbuka
                   if (_activeDropdown != _ActiveComparisonDropdown.none)
                     Positioned.fill(
                       child: GestureDetector(
@@ -440,7 +419,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                       ),
                     ),
 
-                  // Menu Popup Pilihan Pemeriksaan di Bawah Kartu Pemilih
                   if (_activeDropdown != _ActiveComparisonDropdown.none &&
                       _entries.isNotEmpty)
                     Positioned(
@@ -458,12 +436,10 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
         ),
       ),
 
-      // Bottom Navigation Bar dengan Tab Monitor Aktif
       bottomNavigationBar: const MonitoringBottomNavBar(activeIndex: 4),
     );
   }
 
-  /// Kartu pemilih dua pemeriksaan berdampingan: "TITIK A (SEBELUM)" & "TITIK B (SESUDAH)".
   Widget _buildSelectorCard() {
     final entryA = _findEntry(_selectedOlderScanId);
     final entryB = _findEntry(_selectedNewerScanId);
@@ -480,7 +456,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
       ),
       child: Row(
         children: [
-          // Kolom Kiri: TITIK A (SEBELUM)
           Expanded(
             child: _buildSelectorSlot(
               label: 'TITIK A (SEBELUM)',
@@ -498,14 +473,12 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
             ),
           ),
 
-          // Divider Vertikal Pemisah
           Container(
             width: 1.0,
             height: MonitoringConstants.comparisonSelectorDividerHeight,
             color: MonitoringConstants.emptyCardBorder,
           ),
 
-          // Kolom Kanan: TITIK B (SESUDAH)
           Expanded(
             child: _buildSelectorSlot(
               label: 'TITIK B (SESUDAH)',
@@ -599,7 +572,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
     );
   }
 
-  /// Menu dropdown popup dengan gaya yang konsisten dengan MonitoredPlantDropdownMenu.
   Widget _buildDropdownMenu() {
     final isPointA = _activeDropdown == _ActiveComparisonDropdown.pointA;
     final currentSlotScanId =
@@ -719,7 +691,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
     );
   }
 
-  /// Dua kartu foto pemeriksaan berdampingan (Titik A di kiri, Titik B di kanan).
   Widget _buildPhotoComparisonRow(ComparisonResult result) {
     final trendBadge = _trendChipColors(result.trend);
     final olderDayMonth = MonitoringDateHelper.formatDayMonth(result.older.diagnosis.date);
@@ -727,7 +698,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
 
     return Row(
       children: [
-        // Foto Titik A (Sebelum) - Chip tanggal netral
         Expanded(
           child: _buildPhotoCard(
             diagnosis: result.older.diagnosis,
@@ -738,7 +708,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
           ),
         ),
         const SizedBox(width: AppSizes.p12),
-        // Foto Titik B (Sesudah) - Chip tanggal + tren (Membaik/Memburuk/Tetap)
         Expanded(
           child: _buildPhotoCard(
             diagnosis: result.newer.diagnosis,
@@ -772,10 +741,8 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
         child: Stack(
           fit: StackFit.expand,
           children: [
-            // Foto atau Placeholder
             _buildPhotoImage(diagnosis.photoPath),
 
-            // Overlay tipis gelap di bawah agar pil caption kontras
             Positioned.fill(
               child: DecoratedBox(
                 decoration: BoxDecoration(
@@ -792,7 +759,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
               ),
             ),
 
-            // Chip Pojok Kiri Atas (Tanggal / Tanggal + Tren)
             Positioned(
               left: 10.0,
               top: 10.0,
@@ -822,7 +788,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
               ),
             ),
 
-            // Pil Bawah: "{nama penyakit} {confidence}%" (merah terinfeksi, hijau sehat)
             Positioned(
               left: 10.0,
               right: 10.0,
@@ -900,7 +865,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
     );
   }
 
-  /// Kartu "Analisis Perubahan Kondisi" (tanpa tingkat keparahan, luas infeksi, atau efektivitas).
   Widget _buildAnalysisCard(ComparisonResult result) {
     final olderDiag = result.older.diagnosis;
     final newerDiag = result.newer.diagnosis;
@@ -932,7 +896,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
 
           const SizedBox(height: AppSizes.p14),
 
-          // 1. Diagnosis: "{penyakit A} -> {penyakit B}"
           _buildArrowRow(
             label: 'Diagnosis',
             fromText: olderDiag.diseaseName,
@@ -943,7 +906,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
 
           const SizedBox(height: AppSizes.p10),
 
-          // 2. Confidence: "{a}% -> {b}%"
           _buildArrowRow(
             label: 'Confidence',
             fromText: '${olderDiag.confidencePercentage}%',
@@ -954,7 +916,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
 
           const SizedBox(height: AppSizes.p10),
 
-          // 3. Kondisi: "Terinfeksi -> Sehat" (warna mengikuti tren)
           _buildArrowRow(
             label: 'Kondisi',
             fromText: olderConditionText,
@@ -965,7 +926,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
 
           const SizedBox(height: AppSizes.p10),
 
-          // 4. Perubahan: chip tren
           Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -1001,7 +961,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
             ],
           ),
 
-          // 5. Tindakan setelah Titik A (hanya jika tidak null/kosong)
           if (result.treatmentAfterOlder != null) ...[
             const SizedBox(height: AppSizes.p10),
             Row(
@@ -1099,7 +1058,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
     );
   }
 
-  /// Tampilan Validasi untuk notEnoughData, notSamePlant, missingDiagnosis.
   Widget _buildValidationSection() {
     VoidCallback? action;
 
@@ -1152,7 +1110,6 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
     );
   }
 
-  /// Area tombol Simpan tepat di atas bottom nav tanpa menabrak tonjolan lingkaran Pindai.
   Widget _buildSaveBottomBar() {
     return Container(
       width: double.infinity,

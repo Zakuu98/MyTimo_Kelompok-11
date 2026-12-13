@@ -1,11 +1,10 @@
-/*  */import 'package:flutter/material.dart';
+import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/dashboard_provider.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
 
-/// Kartu status cuaca dan indikator kelembapan dengan peringatan dini jamur
 class WeatherInfoCard extends StatelessWidget {
   const WeatherInfoCard({super.key});
 
@@ -33,7 +32,6 @@ class WeatherInfoCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // Weather Icon Container
               Container(
                 width: 38,
                 height: 38,
@@ -49,7 +47,6 @@ class WeatherInfoCard extends StatelessWidget {
               ),
               const SizedBox(width: AppSizes.p12),
 
-              // Location & Temperature
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -73,7 +70,6 @@ class WeatherInfoCard extends StatelessWidget {
                 ),
               ),
 
-              // Alert Pill: Waspada Jamur!
               Container(
                 padding: const EdgeInsets.symmetric(
                   horizontal: AppSizes.p10,

@@ -2,7 +2,6 @@ import 'diagnosis_summary.dart';
 import 'progress_trend.dart';
 import 'timeline_models.dart';
 
-/// Entri diagnosis tergabung dengan identitas tanaman untuk statistik kebun.
 class PlantDiagnosisEntry {
   final String plantId;
   final String plantName;
@@ -27,11 +26,6 @@ class PlantDiagnosisEntry {
   int get hashCode => plantId.hashCode ^ plantName.hashCode ^ diagnosis.hashCode;
 }
 
-/// Pemetaan nama kelas penyakit ke label lokal Bahasa Indonesia untuk tampilan UI.
-///
-/// TODO (Anggota 2 - Data Penyakit: nama lokal):
-/// Hubungkan ke master/tabel referensi nama penyakit lokal milik Anggota 2 jika tersedia.
-/// Fallback ke [diseaseName] asli apabila tidak ada di peta lokal.
 String diseaseDisplayLabel(String diseaseName) {
   if (isHealthy(diseaseName)) {
     return 'Daun Sehat';
@@ -52,9 +46,6 @@ String diseaseDisplayLabel(String diseaseName) {
   return localNames[normalized] ?? diseaseName;
 }
 
-/// Rentang tanggal inklusif untuk statistik diagnosis.
-///
-/// [start] dinormalisasi ke awal hari (00:00:00) dan [end] inklusif sampai akhir hari (23:59:59.999).
 class DateRange {
   final DateTime start;
   final DateTime end;
@@ -69,7 +60,6 @@ class DateRange {
   DateTime get endOfDay =>
       DateTime(end.year, end.month, end.day, 23, 59, 59, 999);
 
-  /// Jumlah hari kalender inklusif dalam rentang ini.
   int get dayCount {
     final diff = DateTime(end.year, end.month, end.day)
         .difference(startOfDay)
@@ -89,7 +79,6 @@ class DateRange {
   int get hashCode => startOfDay.hashCode ^ endOfDay.hashCode;
 }
 
-/// Rentang default statistik diagnosis: 30 hari terakhir (inklusif) sampai hari ini ([now]).
 DateRange defaultStatisticsRange(DateTime now) {
   final todayStart = DateTime(now.year, now.month, now.day);
   final start = DateTime(todayStart.year, todayStart.month, todayStart.day - 29);
@@ -97,7 +86,6 @@ DateRange defaultStatisticsRange(DateTime now) {
   return DateRange(start: start, end: end);
 }
 
-/// Pilihan cepat rentang waktu pada bottom sheet pemilih tanggal.
 enum RangePreset {
   week,
   month,
@@ -121,8 +109,6 @@ enum RangePreset {
   }
 }
 
-/// Menentukan batas tanggal awal minimum yang dapat dipilih di kalender:
-/// tanggal diagnosis paling awal atau 1 tahun lalu, mana yang lebih baru.
 DateTime resolveStatisticsFirstDate(
   DateTime now,
   DateTime? earliestDiagnosisDate,
@@ -143,8 +129,6 @@ DateTime resolveStatisticsFirstDate(
   return resolved.isAfter(today) ? today : resolved;
 }
 
-/// Menghitung [DateRange] untuk [preset] terhadap waktu referensi [now]
-/// dan [earliestDiagnosisDate].
 DateRange rangeForPreset(
   RangePreset preset,
   DateTime now,
@@ -191,7 +175,6 @@ DateRange rangeForPreset(
   }
 }
 
-/// Mendeteksi [RangePreset] yang cocok persis dengan [range], atau `null` bila custom.
 RangePreset? detectPreset(
   DateRange range,
   DateTime now,
@@ -205,13 +188,9 @@ RangePreset? detectPreset(
   return null;
 }
 
-/// Membangun daftar sel kalender satu bulan ([year], [month]) dimulai dari SENIN (Sen-Min).
-///
-/// Sel kosong di awal/akhir grid direpresentasikan sebagai `null` sehingga panjang daftar
-/// selalu merupakan kelipatan 7. Menghitung jumlah hari tiap bulan termasuk tahun kabisat.
 List<DateTime?> buildMonthGrid(int year, int month) {
   final firstDay = DateTime(year, month, 1);
-  final leadingEmpty = firstDay.weekday - DateTime.monday; // Senin=1 -> 0, Minggu=7 -> 6
+  final leadingEmpty = firstDay.weekday - DateTime.monday;
   final daysInMonth = DateTime(year, month + 1, 0).day;
 
   final cells = <DateTime?>[
@@ -230,7 +209,6 @@ List<DateTime?> buildMonthGrid(int year, int month) {
   return List.unmodifiable(cells);
 }
 
-/// State pemilihan dua titik tanggal ([start] dan [end]) di kalender.
 class RangeSelection {
   final DateTime? start;
   final DateTime? end;
@@ -252,10 +230,6 @@ class RangeSelection {
   int get hashCode => start.hashCode ^ end.hashCode;
 }
 
-/// Fungsi murni transisi state ketika pengguna mengetuk suatu hari [day] di kalender:
-/// - Belum ada `start`, atau sudah ada `start` dan `end` -> `start = day`, `end = null`.
-/// - Ada `start` tanpa `end`: jika `day` sebelum `start` -> `start = day` (`end = null`);
-///   jika tidak -> `end = day` (hari sama dengan `start` menghasilkan rentang 1 hari).
 RangeSelection applyDayTap(RangeSelection selection, DateTime day) {
   final normalizedDay = DateTime(day.year, day.month, day.day);
 
@@ -276,7 +250,6 @@ RangeSelection applyDayTap(RangeSelection selection, DateTime day) {
   return RangeSelection(start: currentStart, end: normalizedDay);
 }
 
-/// Mengembalikan himpunan tanggal (tanpa jam) dari seluruh riwayat diagnosis yang memiliki data.
 Set<DateTime> daysWithData(List<PlantDiagnosisEntry> entries) {
   return {
     for (final entry in entries)
@@ -288,8 +261,6 @@ Set<DateTime> daysWithData(List<PlantDiagnosisEntry> entries) {
   };
 }
 
-/// Menyaring [entries] sehingga hanya entri pada `[range.start .. range.end]`
-/// (inklusif awal hari [range.start] sampai akhir hari [range.end]) yang dikembalikan.
 List<PlantDiagnosisEntry> filterEntriesByRange(
   List<PlantDiagnosisEntry> entries,
   DateRange range,
@@ -303,7 +274,6 @@ List<PlantDiagnosisEntry> filterEntriesByRange(
   }).toList();
 }
 
-/// Proporsi satu kategori diagnosis/penyakit dalam rentang waktu terpilih.
 class DiseaseShare {
   final String label;
   final int count;
@@ -320,7 +290,6 @@ class DiseaseShare {
   });
 }
 
-/// Bucket agregasi tren pemeriksaan per minggu (atau per hari bila rentang <= 14 hari).
 class TrendBucket {
   final DateTime start;
   final DateTime end;
@@ -344,18 +313,12 @@ class TrendBucket {
     required this.entries,
   });
 
-  /// Rasio pemeriksaan sehat terhadap total pemeriksaan (0.0..1.0),
-  /// atau `null` bila [total] == 0.
   double? get healthyRatio => total == 0 ? null : healthy / total;
 
-  /// Persentase pemeriksaan sehat dibulatkan ke bilangan bulat,
-  /// atau `null` bila [total] == 0.
   int? get healthyPercent =>
       total == 0 ? null : ((healthy * 100) / total).round();
 }
 
-/// Mengembalikan [TrendBucket] terakhir yang memiliki data (`total > 0`),
-/// atau `null` jika semua bucket kosong.
 TrendBucket? lastDataBucket(List<TrendBucket> buckets) {
   for (int i = buckets.length - 1; i >= 0; i--) {
     if (buckets[i].total > 0) {
@@ -365,8 +328,6 @@ TrendBucket? lastDataBucket(List<TrendBucket> buckets) {
   return null;
 }
 
-/// Menghitung selisih persentase pemeriksaan sehat antara dua bucket berdata terakhir,
-/// atau `null` bila terdapat kurang dari 2 bucket yang memiliki data (`total > 0`).
 int? healthyPercentChange(List<TrendBucket> buckets) {
   final dataBuckets = buckets.where((b) => b.total > 0).toList();
   if (dataBuckets.length < 2) return null;
@@ -376,10 +337,6 @@ int? healthyPercentChange(List<TrendBucket> buckets) {
   return lastPercent - prevPercent;
 }
 
-/// Mengelompokkan indeks bucket berdata (`total > 0`) yang berurutan menjadi segmen garis.
-///
-/// Bucket dengan `total == 0` memutus garis sehingga terbentuk segmen terpisah,
-/// sedangkan titik yang berdiri sendiri menghasilkan segmen berpanjang 1.
 List<List<int>> buildLineSegments(List<TrendBucket> buckets) {
   final segments = <List<int>>[];
   var current = <int>[];
@@ -400,8 +357,6 @@ List<List<int>> buildLineSegments(List<TrendBucket> buckets) {
   return segments;
 }
 
-/// Menyusun teks keterangan informatif di bawah grafik tren pemeriksaan sehat
-/// murni dari data historis [buckets].
 String trendCaption(List<TrendBucket> buckets) {
   final last = lastDataBucket(buckets);
   if (last == null) {
@@ -427,7 +382,6 @@ String trendCaption(List<TrendBucket> buckets) {
   return '$summary$changeSentence Dihitung dari diagnosis yang tersimpan.';
 }
 
-/// Hasil agregasi statistik diagnosis seluruh kebun untuk rentang tanggal tertentu.
 class DiagnosisStatistics {
   final int total;
   final int healthyCount;
@@ -448,19 +402,10 @@ class DiagnosisStatistics {
   });
 }
 
-/// Fungsi murni utama untuk menghitung [DiagnosisStatistics] dari seluruh riwayat [allEntries]
-/// dalam rentang waktu [range].
-///
-/// Aturan penting:
-/// - `improved`, `worsened`, dan `same` di tiap [TrendBucket] dihitung dari tren tiap pemeriksaan
-///   terhadap pemeriksaan SEBELUMNYA pada tanaman yang sama menggunakan [buildTimelineEntries]
-///   dari SELURUH riwayat sebelum difilter rentang (pemeriksaan pertama tanaman tidak dihitung).
-/// - Bila [total] == 0, mengembalikan angka 0 tanpa pembagian dengan nol dan bucket waktu tetap lengkap.
 DiagnosisStatistics buildDiagnosisStatistics(
   List<PlantDiagnosisEntry> allEntries,
   DateRange range,
 ) {
-  // 1. Hitung tren per pemeriksaan dari SELURUH riwayat per tanaman sebelum difilter rentang.
   final Map<String, List<PlantDiagnosisEntry>> byPlant = {};
   for (final entry in allEntries) {
     byPlant.putIfAbsent(entry.plantId, () => []).add(entry);
@@ -482,7 +427,6 @@ DiagnosisStatistics buildDiagnosisStatistics(
     }
   }
 
-  // 2. Filter entri sesuai rentang tanggal inklusif, terurut terbaru di atas.
   final filtered = filterEntriesByRange(allEntries, range)
     ..sort((a, b) => b.diagnosis.date.compareTo(a.diagnosis.date));
 
@@ -499,7 +443,6 @@ DiagnosisStatistics buildDiagnosisStatistics(
       total == 0 ? 0 : ((healthyCount * 100) / total).round();
   final int infectedPercent = total == 0 ? 0 : (100 - healthyPercent);
 
-  // 3. Hitung distribusi penyakit (jumlah count seluruh DiseaseShare == total).
   final List<DiseaseShare> distribution = [];
   if (total > 0) {
     final Map<String, _DiseaseAccumulator> grouped = {};
@@ -534,7 +477,6 @@ DiagnosisStatistics buildDiagnosisStatistics(
     });
   }
 
-  // 4. Bangun bucket sumbu waktu: 7 hari per bucket (atau 1 hari bila rentang <= 14 hari).
   final List<TrendBucket> buckets = [];
   final rangeStart = range.startOfDay;
   final rangeEndDay = DateTime(range.end.year, range.end.month, range.end.day);
@@ -585,7 +527,6 @@ DiagnosisStatistics buildDiagnosisStatistics(
             bSame++;
             break;
           case null:
-            // Pemeriksaan pertama tanaman tidak dihitung pada ketiganya
             break;
         }
       }

@@ -43,14 +43,11 @@ void main() {
       await tester.pumpWidget(buildTestablePhotoPreviewScreen());
       await tester.pump();
 
-      // 1. Header Gradient & Title
       expect(find.text('Pratinjau Foto Daun'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
-      // 2. Leaf Photo Card Image
       expect(find.byType(Image), findsWidgets);
 
-      // 3. Status Banner: Kualitas Citra Memenuhi Syarat
       expect(find.text('Kualitas Citra Memenuhi Syarat'), findsOneWidget);
       expect(
         find.text('Resolusi 1080×1080 • Format JPEG • Fokus Daun Baik'),
@@ -58,24 +55,20 @@ void main() {
       );
       expect(find.byIcon(Icons.check_rounded), findsOneWidget);
 
-      // 4. Form Input: Hubungkan ke Tanaman *
       expect(find.text('Hubungkan ke Tanaman *'), findsOneWidget);
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       expect(find.byIcon(Icons.keyboard_arrow_down_rounded), findsOneWidget);
 
-      // 5. Form Input: Catatan Kondisi Daun
       expect(find.text('Catatan Kondisi Daun'), findsOneWidget);
       expect(
         find.text('Bercak cincin kecokelatan di daun bawah ke-3'),
         findsOneWidget,
       );
 
-      // 6. Action Buttons
       expect(find.text('Foto Ulang'), findsOneWidget);
       expect(find.text('Lanjut Diagnosis AI'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_forward_rounded), findsOneWidget);
 
-      // 7. BottomNavBar Tabs
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Tanaman'), findsOneWidget);
       expect(find.text('Pindai'), findsOneWidget);
@@ -134,13 +127,11 @@ void main() {
       );
       await tester.pump();
 
-      // Tap Open Preview
       await tester.tap(find.text('Open Preview'));
       await tester.pumpAndSettle();
 
       expect(find.text('Pratinjau Foto Daun'), findsOneWidget);
 
-      // Tap Foto Ulang
       await tester.tap(find.text('Foto Ulang'));
       await tester.pumpAndSettle();
 
@@ -160,18 +151,15 @@ void main() {
 
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
 
-      // Tap plant selector
       await tester.tap(find.text('Tomat Cherry Blok A'));
       await tester.pumpAndSettle();
 
       expect(find.text('Pilih Tanaman Terhubung'), findsOneWidget);
 
-      // Select another plant: 'Tomat Servo Bedeng 1'
       expect(find.text('Tomat Servo Bedeng 1'), findsOneWidget);
       await tester.tap(find.text('Tomat Servo Bedeng 1'));
       await tester.pumpAndSettle();
 
-      // Modal closed, value updated
       expect(find.text('Pilih Tanaman Terhubung'), findsNothing);
       expect(find.text('Tomat Servo Bedeng 1'), findsOneWidget);
     });
@@ -210,19 +198,16 @@ void main() {
       ));
       await tester.pump();
 
-      // Tap Lanjut Diagnosis AI
       await tester.tap(find.text('Lanjut Diagnosis AI'));
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));
 
-      // Diagnosis Result Modal appears
       expect(find.text('Hasil Diagnosis Tomat Cherry Blok A'), findsOneWidget);
       expect(find.text('Penyakit Terdeteksi: Early Blight'), findsOneWidget);
       expect(find.text('Simpan Hasil'), findsOneWidget);
       expect(find.text('Tutup'), findsOneWidget);
 
-      // Tap Tutup
       await tester.tap(find.text('Tutup'));
       await tester.pump();
       await tester.pump(const Duration(milliseconds: 300));

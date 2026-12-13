@@ -2,38 +2,20 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../database/database_helper.dart';
 import '../models/monitoring_record_models.dart';
 
-/// Kontrak abstraksi CRUD lokal untuk catatan [MonitoringRecord] milik Modul 4 (Anggota 4).
-///
-/// TODO (Anggota 4 - Persistensi Lokal):
-/// Ganti implementasi sementara [InMemoryMonitoringRecordRepository] dengan repository
-/// database lokal (mis. SQLite/Isar) setelah skema tabel `monitoring_records` dan pilihan
-/// database lokal disepakati seluruh tim.
 abstract class MonitoringRecordRepositoryInterface {
-  /// Mengambil daftar record monitoring untuk [plantId], terurut terbaru di atas.
   Future<List<MonitoringRecord>> getRecords(String plantId);
 
-  /// Mengambil satu record berdasarkan [id], atau `null` bila tidak ditemukan.
   Future<MonitoringRecord?> getRecord(String id);
 
-  /// Menyimpan record monitoring baru dan mengembalikannya.
   Future<MonitoringRecord> createRecord(MonitoringRecord record);
 
-  /// Memperbarui record monitoring yang sudah ada dan mengembalikannya.
   Future<MonitoringRecord> updateRecord(MonitoringRecord record);
 
-  /// Menghapus record monitoring berdasarkan [id]. Tidak melempar error bila [id] tidak ditemukan.
   Future<void> deleteRecord(String id);
 }
 
-/// Implementasi SEMENTARA di memori untuk Modul 4 (DATA CONTOH/SAMPLE).
-///
-/// Catatan penting:
-/// - Data hanya hidup di memori dan akan hilang saat aplikasi ditutup.
-/// - Satu instance bersama ([InMemoryMonitoringRecordRepository.shared]) dipakai di seluruh
-///   modul agar halaman Rekap, Form Tambah/Edit, dan Detail membaca sumber data yang sama.
 class InMemoryMonitoringRecordRepository
     implements MonitoringRecordRepositoryInterface {
-  /// Instance bersama seluruh modul agar perubahan CRUD langsung tersinkronisasi antar layar.
   static final InMemoryMonitoringRecordRepository shared =
       InMemoryMonitoringRecordRepository();
 
@@ -60,7 +42,6 @@ class InMemoryMonitoringRecordRepository
   bool isBuiltInRecord(String id) =>
       _userId != DatabaseHelper.demoUserId && _builtInAppIds.contains(id);
 
-  /// Mengganti akun aktif sambil mempertahankan data bawaan terpisah dari data pribadi per user.
   void setUserId(String userId) {
     if (_userId == userId) return;
     _userId = userId;
@@ -190,7 +171,6 @@ class InMemoryMonitoringRecordRepository
         createdAt: now.subtract(const Duration(days: 18)),
       ),
 
-      // DATA CONTOH/SAMPLE: Roma Bedeng 2 -> 2 record
       MonitoringRecord(
         id: 'rec_roma_002',
         plantId: 'plant_roma_b',
@@ -211,7 +191,6 @@ class InMemoryMonitoringRecordRepository
         conditionLabel: 'Late Blight',
         createdAt: now.subtract(const Duration(days: 9)),
       ),
-      // Servo Bedeng 1 (plant_servo_b) & Mawar Bedeng 4 (plant_mawar_c): 0 record untuk uji state kosong
     ];
   }
 

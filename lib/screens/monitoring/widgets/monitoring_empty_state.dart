@@ -4,12 +4,6 @@ import '../../../theme/app_sizes.dart';
 import '../monitoring_constants.dart';
 import 'plant_pot_empty_illustration.dart';
 
-/// Komponen Konten Tengah untuk kondisi "27_Belum_Ada_Tanaman"
-///
-/// Karakteristik Layout & Tipografi:
-/// - Lebar maksimal: 324px (rata tengah)
-/// - Menggunakan teks deskripsi dengan auto-wrap (tanpa \n manual)
-/// - Tombol "+ Tambah Tanaman Baru" berbentuk pil (StadiumBorder)
 class MonitoringEmptyState extends StatelessWidget {
   final VoidCallback onAddPlant;
 
@@ -31,7 +25,6 @@ class MonitoringEmptyState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 1. Ilustrasi Pot Tanaman
               const PlantPotEmptyIllustration(
                 width: 90.0,
                 height: 90.0,
@@ -39,7 +32,6 @@ class MonitoringEmptyState extends StatelessWidget {
 
               const SizedBox(height: AppSizes.p20),
 
-              // 2. Judul Empty State
               const Text(
                 'Belum Ada Data Tanaman',
                 textAlign: TextAlign.center,
@@ -54,7 +46,6 @@ class MonitoringEmptyState extends StatelessWidget {
 
               const SizedBox(height: AppSizes.p8),
 
-              // 3. Deskripsi Pendukung (Auto-wrap tanpa '\n' manual)
               const Text(
                 'Tambahkan tanaman tomat pertama Anda untuk memulai pemantauan kesehatan dan riwayat pemindaian.',
                 textAlign: TextAlign.center,
@@ -69,7 +60,6 @@ class MonitoringEmptyState extends StatelessWidget {
 
               const SizedBox(height: AppSizes.p24),
 
-              // 4. Tombol Utama "+ Tambah Tanaman Baru"
               SizedBox(
                 width: MonitoringConstants.addPlantButtonWidth,
                 height: MonitoringConstants.addPlantButtonHeight,

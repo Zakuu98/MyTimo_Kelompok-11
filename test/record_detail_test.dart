@@ -14,9 +14,6 @@ import 'package:mytimo/screens/monitoring/widgets/monitoring_sub_header.dart';
 import 'helpers/phone_surface.dart';
 
 void main() {
-  // ---------------------------------------------------------------------------
-  // 1. Unit Test – Logika Murni Detail Record (record_detail_models.dart & repo)
-  // ---------------------------------------------------------------------------
   group('1. Unit Test Logika Murni Detail Record', () {
     final fixedDate = DateTime(2026, 10, 6);
     const plant = PlantSummary(id: 'p1', name: 'Tomat Cherry Blok A', isActive: true);
@@ -98,9 +95,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 2. Widget Test – RecordDetailScreen (Halaman 31e_Detail_Record)
-  // ---------------------------------------------------------------------------
   group('2. Widget Test RecordDetailScreen (Halaman 31e_Detail_Record)', () {
     final dateLinked = DateTime(2026, 10, 6);
     final dateUnlinked = DateTime(2026, 10, 3);
@@ -163,15 +157,12 @@ void main() {
       expect(find.byType(MonitoringSubHeader), findsOneWidget);
       expect(find.text('Detail Record'), findsOneWidget);
 
-      // Kartu tanaman
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       expect(find.textContaining('HST'), findsOneWidget);
       expect(find.text('Aktif Pantau'), findsOneWidget);
 
-      // Foto tampil (placeholder karena photoPath null)
       expect(find.byKey(const Key('record_detail_photo')), findsOneWidget);
 
-      // Baris detail
       expect(find.text('Tanggal pemeriksaan'), findsOneWidget);
       expect(find.text('06 Oktober 2026'), findsOneWidget);
       expect(find.text('Penyakit'), findsOneWidget);
@@ -183,7 +174,6 @@ void main() {
       expect(find.text('Status perkembangan'), findsOneWidget);
       expect(find.text('Membaik'), findsOneWidget);
 
-      // Catatan & tanpa teks keparahan
       expect(find.text('Daun baru muncul segar setelah pemangkasan.'), findsOneWidget);
       expect(find.text('Parah'), findsNothing);
       expect(find.text('Sedang'), findsNothing);
@@ -269,7 +259,6 @@ void main() {
       await tester.tap(find.text('Buka Detail'));
       await tester.pumpAndSettle();
 
-      // Uji Batal terlebih dahulu
       await scrollAndTap(tester, find.text('Hapus'));
       expect(find.byType(DeleteRecordDialog), findsOneWidget);
 
@@ -278,7 +267,6 @@ void main() {
       expect(find.byType(RecordDetailScreen), findsOneWidget);
       expect(await repo.getRecord('rec_linked'), isNotNull);
 
-      // Uji Konfirmasi Hapus
       await scrollAndTap(tester, find.text('Hapus'));
       await scrollAndTap(
         tester,
@@ -340,9 +328,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 3. Integrasi RekapScreen -> RecordDetailScreen (Tap Baris & Menu Lihat Detail)
-  // ---------------------------------------------------------------------------
   group('3. Integrasi Navigasi dari RecapScreen ke RecordDetailScreen', () {
     testWidgets(
         'Mengetuk baris dan "Lihat Detail" membuka RecordDetailScreen, serta hapus menampilkan SnackBar & menghapus baris',
@@ -385,7 +370,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 1. Tap baris record kedua ("Pantauan awal") -> buka Detail Record -> lalu kembali
       await scrollAndTap(tester, find.text('Pantauan awal'));
       expect(find.byType(RecordDetailScreen), findsOneWidget);
       expect(find.text('03 Oktober 2026'), findsOneWidget);
@@ -399,7 +383,6 @@ void main() {
       await tester.pumpAndSettle();
       expect(find.byType(RecapScreen), findsOneWidget);
 
-      // 2. Buka via menu titik tiga -> "Lihat Detail" -> Hapus dari Detail
       await tester.tap(find.byIcon(Icons.more_vert_rounded).first);
       await tester.pumpAndSettle();
       await tester.tap(find.text('Lihat Detail'));
@@ -419,7 +402,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Kembali ke Rekap, tampil SnackBar & baris 06 Okt 2026 hilang
       expect(find.byType(RecapScreen), findsOneWidget);
       expect(find.text('Record monitoring dihapus'), findsOneWidget);
       expect(find.text('06 Okt 2026'), findsNothing);

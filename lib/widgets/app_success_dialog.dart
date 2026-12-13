@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
 
-/// Pop up dialog konfirmasi sukses login dan pendaftaran sesuai panduan UI MyTimo
 class AppSuccessDialog {
   AppSuccessDialog._();
 
@@ -58,7 +57,6 @@ class AppSuccessDialog {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  // Icon Check Circle
                   Container(
                     width: 64,
                     height: 64,
@@ -87,7 +85,6 @@ class AppSuccessDialog {
                   ),
                   const SizedBox(height: 18),
 
-                  // Title
                   Text(
                     title,
                     textAlign: TextAlign.center,
@@ -100,7 +97,6 @@ class AppSuccessDialog {
                   ),
                   const SizedBox(height: 8),
 
-                  // Message
                   Text(
                     message,
                     textAlign: TextAlign.center,
@@ -114,7 +110,6 @@ class AppSuccessDialog {
                   ),
                   const SizedBox(height: 22),
 
-                  // Button "Lanjut ke Beranda"
                   SizedBox(
                     width: double.infinity,
                     height: 46,

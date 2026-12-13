@@ -1,4 +1,3 @@
-/// Model data Petani / Pengguna MyTimo
 class UserModel {
   final String id;
   final String name;

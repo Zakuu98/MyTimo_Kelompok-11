@@ -5,10 +5,6 @@ import '../models/comparison_models.dart';
 import '../monitoring_constants.dart';
 import 'monitoring_date_helper.dart';
 
-/// Kartu tampilan validasi/status non-ready pada Halaman 29_Perbandingan.
-///
-/// Menggantikan kartu foto, kartu analisis perubahan kondisi, dan tombol simpan
-/// saat [ComparisonStatus] bernilai `notEnoughData`, `notSamePlant`, atau `missingDiagnosis`.
 class ComparisonValidationView extends StatelessWidget {
   final ComparisonStatus status;
   final String plantName;
@@ -44,7 +40,6 @@ class ComparisonValidationView extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          // Ikon info hijau
           Container(
             width: 56.0,
             height: 56.0,
@@ -61,7 +56,6 @@ class ComparisonValidationView extends StatelessWidget {
 
           const SizedBox(height: AppSizes.p16),
 
-          // Judul Validasi
           Text(
             config.title,
             textAlign: TextAlign.center,
@@ -75,7 +69,6 @@ class ComparisonValidationView extends StatelessWidget {
 
           const SizedBox(height: AppSizes.p8),
 
-          // Penjelasan Validasi
           Text(
             config.message,
             textAlign: TextAlign.center,
@@ -89,7 +82,6 @@ class ComparisonValidationView extends StatelessWidget {
 
           const SizedBox(height: AppSizes.p20),
 
-          // Tombol Aksi
           SizedBox(
             width: double.infinity,
             child: ElevatedButton(

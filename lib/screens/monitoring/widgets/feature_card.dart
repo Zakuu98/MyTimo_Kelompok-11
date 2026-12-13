@@ -1,14 +1,6 @@
 import 'package:flutter/material.dart';
 import '../monitoring_constants.dart';
 
-/// Widget reusable kartu fitur pada bagian "Fitur Analisis & Pemantauan".
-///
-/// Mendukung 2 varian:
-/// 1. Varian Aktif ([isLocked] = false): Tampilan putih bersih, ikon hijau cerah,
-///    teks aksi dan panah kanan. Menjalankan [onTap].
-/// 2. Varian Terkunci ([isLocked] = true): Tampilan putih transparan (opacity 0.7),
-///    ikon gembok kecil di badge/subtitle, tanpa panah, dan menjalankan [onLockedTap]
-///    untuk memunculkan dialog edukasi pengguna.
 class FeatureCard extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -31,7 +23,6 @@ class FeatureCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    // Opacity dan warna berbeda saat varian terkunci
     final cardBgColor = isLocked
         ? const Color.fromRGBO(255, 255, 255, 0.70)
         : Colors.white;
@@ -69,7 +60,6 @@ class FeatureCard extends StatelessWidget {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              // 1. Ikon Fitur (Kotak gradient 40x40 dengan border putih)
               Container(
                 width: 40.0,
                 height: 40.0,
@@ -89,7 +79,6 @@ class FeatureCard extends StatelessWidget {
 
               const SizedBox(height: 8.0),
 
-              // 2. Judul dan Subjudul Fitur
               Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
@@ -107,7 +96,6 @@ class FeatureCard extends StatelessWidget {
                   ),
                   const SizedBox(height: 2.0),
                   if (isLocked)
-                    // Varian Terkunci: Ikon gembok kecil tepat di samping teks "Butuh 2 pemeriksaan"
                     Row(
                       mainAxisSize: MainAxisSize.min,
                       children: [
@@ -149,7 +137,6 @@ class FeatureCard extends StatelessWidget {
 
               const SizedBox(height: 4.0),
 
-              // 3. Baris Aksi Bawah (Hanya untuk Varian Aktif, Varian Terkunci tidak ada baris "Terkunci")
               if (!isLocked)
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -175,7 +162,6 @@ class FeatureCard extends StatelessWidget {
                   ],
                 )
               else
-                // Penjaga keselarasan tinggi vertikal dengan kartu aktif di sebelahnya
                 const SizedBox(height: 14.0),
             ],
           ),

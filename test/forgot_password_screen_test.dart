@@ -41,8 +41,7 @@ void main() {
       await tester.pumpWidget(buildTestableApp(screenSize: const Size(390, 844)));
       await tester.pumpAndSettle();
 
-      // Titles & Labels
-      expect(find.text('Lupa Kata Sandi'), findsNWidgets(2)); // Header bar title & Body title
+      expect(find.text('Lupa Kata Sandi'), findsNWidgets(2));
       expect(find.textContaining('Buat kata sandi baru untuk akun MyTimo kamu'), findsOneWidget);
       expect(find.text('Kata Sandi Baru'), findsOneWidget);
       expect(find.text('Konfirmasi Kata Sandi Baru'), findsOneWidget);
@@ -67,7 +66,6 @@ void main() {
       await tester.pumpWidget(buildTestableApp());
       await tester.pumpAndSettle();
 
-      // 1. Weak password (less than 8 chars)
       await tester.enterText(find.byType(TextFormField).at(0), 'Ab1!');
       await tester.enterText(find.byType(TextFormField).at(1), 'Ab1!');
       await tester.tap(find.text('Atur Kata Sandi'));
@@ -75,7 +73,6 @@ void main() {
 
       expect(find.text('Kata sandi minimal 8 karakter'), findsOneWidget);
 
-      // 2. No uppercase
       await tester.enterText(find.byType(TextFormField).at(0), 'kebun123!');
       await tester.enterText(find.byType(TextFormField).at(1), 'kebun123!');
       await tester.tap(find.text('Atur Kata Sandi'));
@@ -83,7 +80,6 @@ void main() {
 
       expect(find.text('Harus mengandung minimal 1 huruf besar (A-Z)'), findsOneWidget);
 
-      // 3. No symbol
       await tester.enterText(find.byType(TextFormField).at(0), 'KebunTomat123');
       await tester.enterText(find.byType(TextFormField).at(1), 'KebunTomat123');
       await tester.tap(find.text('Atur Kata Sandi'));
@@ -115,7 +111,6 @@ void main() {
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pump();
 
-      // Check success snackbar
       expect(find.text('Kata sandi berhasil diperbarui! Silakan masuk kembali.'), findsOneWidget);
     });
 
@@ -129,7 +124,6 @@ void main() {
       expect(tester.widget<EditableText>(firstEditable).obscureText, isTrue);
       expect(tester.widget<EditableText>(secondEditable).obscureText, isTrue);
 
-      // Tap first eye icon
       await tester.tap(find.byIcon(Icons.visibility_off_outlined).first);
       await tester.pumpAndSettle();
 

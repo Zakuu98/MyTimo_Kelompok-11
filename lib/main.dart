@@ -41,7 +41,6 @@ void main() {
   runApp(const MyApp());
 }
 
-/// Root widget aplikasi MyTimo
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -51,7 +50,6 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Aplikasi utama MyTimo
 class MyTimoApp extends StatelessWidget {
   const MyTimoApp({super.key});
 

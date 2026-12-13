@@ -22,8 +22,6 @@ class RecapPdfSaveResult {
   });
 }
 
-/// Service pembangkit dan penyimpan Laporan Rekap Perkembangan Tanaman (PDF)
-/// menggunakan data SQLite/repository milik tanaman yang sedang dipilih.
 class RecapPdfService {
   RecapPdfService._();
 

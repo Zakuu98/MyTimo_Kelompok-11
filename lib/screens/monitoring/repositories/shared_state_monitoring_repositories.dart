@@ -11,7 +11,6 @@ import 'plant_repository_interface.dart';
 import 'scan_count_repository_interface.dart';
 import 'treatment_repository_interface.dart';
 
-/// Implementasi Read-Only [PlantRepositoryInterface] yang membaca langsung dari [PlantProvider] & [ScanHistoryProvider].
 class SharedPlantRepository implements PlantRepositoryInterface {
   final PlantProvider plantProvider;
   final ScanHistoryProvider scanHistoryProvider;
@@ -33,14 +32,17 @@ class SharedPlantRepository implements PlantRepositoryInterface {
       );
       final sortedScans = List<ScanHistoryItem>.from(scans)
         ..sort((a, b) => b.date.compareTo(a.date));
-      final latestPhoto = sortedScans.isNotEmpty &&
-              sortedScans.first.imageAsset.isNotEmpty
-          ? sortedScans.first.imageAsset
-          : (plant.imagePath.isNotEmpty ? plant.imagePath : null);
+      final hasScan = sortedScans.isNotEmpty &&
+          plant.status.toLowerCase() != 'belum dipindai';
+      final latestPhoto = hasScan
+          ? (sortedScans.first.imageAsset.isNotEmpty
+              ? sortedScans.first.imageAsset
+              : (plant.imagePath.isNotEmpty ? plant.imagePath : null))
+          : null;
       return PlantSummary(
         id: plant.id,
         name: plant.name,
-        imagePath: plant.imagePath.isNotEmpty ? plant.imagePath : latestPhoto,
+        imagePath: latestPhoto,
         photoPath: latestPhoto,
         isActive: true,
         scanCount: scans.length,
@@ -50,7 +52,6 @@ class SharedPlantRepository implements PlantRepositoryInterface {
   }
 }
 
-/// Implementasi Read-Only [ScanCountRepositoryInterface] yang membaca dari [ScanHistoryProvider].
 class SharedScanCountRepository implements ScanCountRepositoryInterface {
   final PlantProvider plantProvider;
   final ScanHistoryProvider scanHistoryProvider;
@@ -78,7 +79,6 @@ class SharedScanCountRepository implements ScanCountRepositoryInterface {
   }
 }
 
-/// Implementasi Read-Only [DiagnosisRepositoryInterface] yang membaca dari [ScanHistoryProvider].
 class SharedDiagnosisRepository implements DiagnosisRepositoryInterface {
   final PlantProvider plantProvider;
   final ScanHistoryProvider scanHistoryProvider;
@@ -177,7 +177,6 @@ class SharedDiagnosisRepository implements DiagnosisRepositoryInterface {
   }
 }
 
-/// Implementasi Read-Only [TreatmentRepositoryInterface] yang membaca dari [TreatmentProvider] & [PlantProvider].
 class SharedTreatmentRepository implements TreatmentRepositoryInterface {
   final PlantProvider plantProvider;
   final TreatmentProvider treatmentProvider;

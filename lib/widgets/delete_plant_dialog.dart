@@ -1,8 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// Modal dialog konfirmasi hapus data tanaman sesuai Desain Figma Frame: plant_detail_Hapus
-/// Menampilkan backdrop gelap, kartu sheet bulat dengan badge ikon tempat sampah mengambang,
-/// nama tanaman, serta tombol Batal dan Hapus (gradien merah-oranye).
 class DeletePlantDialog extends StatelessWidget {
   final String plantName;
   final String title;
@@ -21,7 +18,6 @@ class DeletePlantDialog extends StatelessWidget {
     this.onConfirm,
   });
 
-  /// Static helper untuk menampilkan dialog konfirmasi hapus
   static Future<bool?> show({
     required BuildContext context,
     required String plantName,
@@ -59,7 +55,6 @@ class DeletePlantDialog extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.topCenter,
             children: [
-              // 1. Kartu Dialog (Sheet)
               Container(
                 margin: const EdgeInsets.only(top: 30),
                 width: double.infinity,
@@ -78,7 +73,6 @@ class DeletePlantDialog extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Judul: "Hapus Data Tanaman?"
                     Text(
                       title,
                       textAlign: TextAlign.center,
@@ -92,7 +86,6 @@ class DeletePlantDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 8),
 
-                    // Deskripsi: "Apakah anda yakin ingin menghapus..."
                     Text(
                       message,
                       textAlign: TextAlign.center,
@@ -106,7 +99,6 @@ class DeletePlantDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 16),
 
-                    // Kartu Pill Nama Tanaman (e.g. "Tomat Cherry Blok A")
                     Container(
                       padding: const EdgeInsets.symmetric(
                         horizontal: 18,
@@ -117,7 +109,7 @@ class DeletePlantDialog extends StatelessWidget {
                         borderRadius: BorderRadius.circular(20),
                         boxShadow: const [
                           BoxShadow(
-                            color: Color(0x1A000000), // rgba(0,0,0,0.1)
+                            color: Color(0x1A000000),
                             blurRadius: 10,
                             offset: Offset(0, 2),
                           ),
@@ -138,10 +130,8 @@ class DeletePlantDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 22),
 
-                    // Baris Tombol Aksi (Batal & Hapus)
                     Row(
                       children: [
-                        // Tombol Batal
                         Expanded(
                           child: Container(
                             height: 42,
@@ -150,7 +140,7 @@ class DeletePlantDialog extends StatelessWidget {
                               borderRadius: BorderRadius.circular(21),
                               boxShadow: const [
                                 BoxShadow(
-                                  color: Color(0x1F000000), // rgba(0,0,0,0.12)
+                                  color: Color(0x1F000000),
                                   blurRadius: 8,
                                   offset: Offset(0, 2),
                                 ),
@@ -179,7 +169,6 @@ class DeletePlantDialog extends StatelessWidget {
                         ),
                         const SizedBox(width: 14),
 
-                        // Tombol Hapus (Gradien Merah-Oranye)
                         Expanded(
                           child: Container(
                             height: 42,
@@ -231,7 +220,6 @@ class DeletePlantDialog extends StatelessWidget {
                 ),
               ),
 
-              // 2. FAB Ring & FAB Floating Badge (Ikon Tempat Sampah)
               Positioned(
                 top: 0,
                 child: Container(
@@ -242,7 +230,7 @@ class DeletePlantDialog extends StatelessWidget {
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Color(0x2E000000), // rgba(0,0,0,0.18)
+                        color: Color(0x2E000000),
                         blurRadius: 8,
                         offset: Offset(0, 4),
                       ),

@@ -4,7 +4,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
 
-/// Banner ajakan scan daun tomat sesuai Desain Figma Frame: home (Banner Scan)
 class ScanBannerCard extends StatelessWidget {
   final VoidCallback? onScanPressed;
 
@@ -33,7 +32,6 @@ class ScanBannerCard extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         child: Stack(
           children: [
-            // Background Image
             Positioned.fill(
               child: Image.asset(
                 'assets/images/hero_tomatoes.webp',
@@ -44,7 +42,6 @@ class ScanBannerCard extends StatelessWidget {
               ),
             ),
 
-            // Gradient Overlay
             Positioned.fill(
               child: Container(
                 decoration: const BoxDecoration(
@@ -53,7 +50,6 @@ class ScanBannerCard extends StatelessWidget {
               ),
             ),
 
-            // Content Left Column
             Positioned(
               left: 18,
               top: 14,
@@ -86,14 +82,13 @@ class ScanBannerCard extends StatelessWidget {
                           fontFamily: 'Inter',
                           fontSize: 11.5,
                           fontWeight: FontWeight.w400,
-                          color: Color(0xE6FFFFFF), // rgba(255, 255, 255, 0.90)
+                          color: Color(0xE6FFFFFF),
                           height: 1.3,
                         ),
                       ),
                     ],
                   ),
 
-                  // Pill Button "Buka Kamera"
                   Material(
                     color: Colors.transparent,
                     child: InkWell(

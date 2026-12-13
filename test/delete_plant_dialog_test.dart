@@ -38,24 +38,19 @@ void main() {
       await tester.pumpWidget(buildTestableDeleteDialog());
       await tester.pumpAndSettle();
 
-      // Open dialog
       await tester.tap(find.text('Show Dialog'));
       await tester.pumpAndSettle();
 
-      // 1. Floating Trash Icon
       expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
 
-      // 2. Title & Message
       expect(find.text('Hapus Data Tanaman?'), findsOneWidget);
       expect(
         find.text('Apakah anda yakin ingin menghapus\ndata tanaman ini'),
         findsOneWidget,
       );
 
-      // 3. Plant Name Pill
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
 
-      // 4. Action Buttons
       expect(find.text('Batal'), findsOneWidget);
       expect(find.text('Hapus'), findsOneWidget);
     });

@@ -2,16 +2,6 @@ import 'package:flutter/material.dart';
 import '../screens/scan/scan_history_screen.dart';
 import 'stored_image.dart';
 
-/// Modal dialog konfirmasi hapus riwayat pemindaian sesuai Desain Figma Frame: Hapus_Riwayat
-/// Menampilkan:
-/// - Backdrop gelap #0F172A opacity 0.55
-/// - Kartu sheet bulat #F3EDED (borderRadius 30px)
-/// - Badge mengambang ikon tempat sampah gradien merah-oranye
-/// - Judul: "Hapus Riwayat Scan?"
-/// - Deskripsi: "Apakah anda yakin ingin menghapus data riwayat pemindaian ini"
-/// - Kartu pratinjau data scan (foto daun, nama penyakit & akurasi, nama tanaman, tanggal, status badge)
-/// - Kotak/baris peringatan merah: "Peringatan! Foto daun, hasil AI, dan catatan tidak dapat dipulihkan."
-/// - Tombol Batal (#FFFFFF) dan Tombol Hapus (gradien merah-oranye #D91C1C -> #E89746)
 class DeleteScanHistoryDialog extends StatelessWidget {
   final ScanHistoryItem? item;
   final String diseaseName;
@@ -34,7 +24,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
     this.onConfirm,
   });
 
-  /// Static helper untuk menampilkan dialog konfirmasi hapus riwayat scan
   static Future<bool?> show({
     required BuildContext context,
     ScanHistoryItem? item,
@@ -100,7 +89,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.topCenter,
             children: [
-              // 1. Kartu Sheet Utama #F3EDED (borderRadius 30px)
               Container(
                 margin: const EdgeInsets.only(top: 30),
                 width: double.infinity,
@@ -119,7 +107,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
                 child: Column(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    // Judul: "Hapus Riwayat Scan?"
                     const Text(
                       'Hapus Riwayat Scan?',
                       textAlign: TextAlign.center,
@@ -133,7 +120,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 6),
 
-                    // Deskripsi: "Apakah anda yakin ingin menghapus data riwayat pemindaian ini"
                     const Text(
                       'Apakah anda yakin ingin menghapus data riwayat pemindaian ini',
                       textAlign: TextAlign.center,
@@ -147,21 +133,17 @@ class DeleteScanHistoryDialog extends StatelessWidget {
                     ),
                     const SizedBox(height: 14),
 
-                    // Kartu Pratinjau Item Riwayat (289x78px, borderRadius 22px)
                     _buildScanPreviewCard(),
                     const SizedBox(height: 12),
 
-                    // Kotak / Section Peringatan Merah
                     _buildWarningSection(),
                     const SizedBox(height: 18),
 
-                    // Baris Tombol Aksi (Batal & Hapus)
                     _buildActionButtons(context),
                   ],
                 ),
               ),
 
-              // 2. FAB Mengambang Tempat Sampah (Lingkaran Putih + Gradien Merah-Oranye)
               Positioned(
                 top: 0,
                 child: Container(
@@ -172,7 +154,7 @@ class DeleteScanHistoryDialog extends StatelessWidget {
                     shape: BoxShape.circle,
                     boxShadow: [
                       BoxShadow(
-                        color: Color(0x2E000000), // rgba(0, 0, 0, 0.18)
+                        color: Color(0x2E000000),
                         blurRadius: 8,
                         offset: Offset(0, 4),
                       ),
@@ -213,7 +195,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
     );
   }
 
-  /// Kartu Pratinjau Item Riwayat (289x78px)
   Widget _buildScanPreviewCard() {
     return Container(
       width: double.infinity,
@@ -223,7 +204,7 @@ class DeleteScanHistoryDialog extends StatelessWidget {
         borderRadius: BorderRadius.circular(22),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x17002600), // rgba(0, 38, 0, 0.09)
+            color: Color(0x17002600),
             blurRadius: 14,
             offset: Offset(0, 4),
           ),
@@ -231,7 +212,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
       ),
       child: Row(
         children: [
-          // Foto Thumbnail Daun (64x60px, borderRadius 16px)
           Container(
             width: 64,
             height: 60,
@@ -254,13 +234,11 @@ class DeleteScanHistoryDialog extends StatelessWidget {
           ),
           const SizedBox(width: 10),
 
-          // Info Penyakit, Tanaman, dan Waktu
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Judul Penyakit & Persentase Akurasi
                 Text(
                   '$diseaseName (${confidence.toStringAsFixed(1)}%)',
                   maxLines: 1,
@@ -274,7 +252,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 2),
 
-                // Nama Tanaman
                 Text(
                   plantName,
                   maxLines: 1,
@@ -288,7 +265,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
                 ),
                 const SizedBox(height: 3),
 
-                // Waktu Scan dengan Ikon Jam
                 Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
@@ -324,7 +300,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
           ),
           const SizedBox(width: 6),
 
-          // Status Badge (e.g. Sedang #EFDF64, text #BA6900)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
             decoration: BoxDecoration(
@@ -346,7 +321,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
     );
   }
 
-  /// Kotak Peringatan: "Peringatan! Foto daun, hasil AI, dan catatan tidak dapat dipulihkan."
   Widget _buildWarningSection() {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -387,11 +361,9 @@ class DeleteScanHistoryDialog extends StatelessWidget {
     );
   }
 
-  /// Tombol Batal & Hapus
   Widget _buildActionButtons(BuildContext context) {
     return Row(
       children: [
-        // Tombol Batal
         Expanded(
           child: Container(
             height: 42,
@@ -400,7 +372,7 @@ class DeleteScanHistoryDialog extends StatelessWidget {
               borderRadius: BorderRadius.circular(21),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x1F000000), // rgba(0, 0, 0, 0.12)
+                  color: Color(0x1F000000),
                   blurRadius: 8,
                   offset: Offset(0, 2),
                 ),
@@ -429,7 +401,6 @@ class DeleteScanHistoryDialog extends StatelessWidget {
         ),
         const SizedBox(width: 14),
 
-        // Tombol Hapus (Gradien Merah-Oranye #D91C1C -> #E89746)
         Expanded(
           child: Container(
             height: 42,

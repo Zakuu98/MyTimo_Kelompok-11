@@ -1,7 +1,5 @@
 import '../models/disease_model.dart';
 
-/// Katalog lengkap 10 kelas daun tomat (sesuai label model TFLite) untuk
-/// referensi deskripsi, langkah penanganan, dan pencegahan.
 class DiseaseCatalog {
   DiseaseCatalog._();
 
@@ -198,7 +196,6 @@ class DiseaseCatalog {
     ),
   ];
 
-  /// Mencari [DiseaseModel] berdasarkan id, nama lokal, atau label mentah model.
   static DiseaseModel findByNameOrId(
     String query, {
     List<DiseaseModel>? extraSources,
@@ -215,7 +212,6 @@ class DiseaseCatalog {
       }
     }
 
-    // Alias pencocokan nama kelas / variasi penamaan
     const aliasMap = {
       'septoria': 'dis_02',
       'bercak septoria': 'dis_02',

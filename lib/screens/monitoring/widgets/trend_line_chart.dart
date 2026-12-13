@@ -4,16 +4,6 @@ import '../models/statistics_models.dart';
 import '../monitoring_constants.dart';
 import 'monitoring_date_helper.dart';
 
-/// Grafik garis berarea tanpa package eksternal untuk menampilkan
-/// persentase pemeriksaan sehat per bucket waktu (0% sampai 100%) menggunakan [CustomPainter].
-///
-/// Aturan visual & interaksi:
-/// - Bucket dengan `total == 0` tidak digambar titik dan memutus garis.
-/// - Titik berdiri sendiri tetap digambar sebagai titik.
-/// - Titik paling kanan yang berdata diisi hijau penuh; titik lainnya putih berbingkai hijau;
-///   titik terpilih diperbesar.
-/// - Mengetuk area grafik memilih bucket terdekat berdasarkan posisi x
-///   (lebar kolom ketuk >= 40 px) termasuk bucket kosong.
 class TrendLineChart extends StatelessWidget {
   final List<TrendBucket> buckets;
   final int? selectedBucketIndex;
@@ -53,12 +43,10 @@ class TrendLineChart extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Sumbu Y (100%, 50%, 0%) di kiri
           _buildYAxisLabels(plotHeight),
 
           const SizedBox(width: 6.0),
 
-          // Area Plot + Sumbu X
           Expanded(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -78,7 +66,6 @@ class TrendLineChart extends StatelessWidget {
                   height: totalChartHeight,
                   child: Stack(
                     children: [
-                      // 1. Canvas Garis + Area + Label Sumbu X
                       Column(
                         children: [
                           CustomPaint(
@@ -109,7 +96,6 @@ class TrendLineChart extends StatelessWidget {
                         ],
                       ),
 
-                      // 2. Kolom ketuk responsif (masing-masing >= 40 px lebar, mencakup bucket kosong)
                       Row(
                         children: [
                           for (int i = 0; i < buckets.length; i++)
@@ -245,7 +231,6 @@ class _TrendLinePainter extends CustomPainter {
     final drawableHeight = size.height - topPadding - bottomPadding;
     if (drawableHeight <= 0 || buckets.isEmpty) return;
 
-    // 1. Garis bantu tipis horizontal di 100%, 50%, 0%
     final gridPaint = Paint()
       ..color = MonitoringConstants.trendGridLineColor
       ..strokeWidth = MonitoringConstants.trendGridStrokeWidth
@@ -258,7 +243,6 @@ class _TrendLinePainter extends CustomPainter {
 
     final yZero = _yForRatio(0.0, drawableHeight);
 
-    // 2. Bangun segmen garis terputus apabila ada bucket kosong (total == 0)
     final segments = buildLineSegments(buckets);
     final linePaint = Paint()
       ..color = MonitoringConstants.trendLineColor
@@ -299,7 +283,6 @@ class _TrendLinePainter extends CustomPainter {
           _yForRatio(buckets[currIdx].healthyRatio!, drawableHeight),
         );
 
-        // Tangens horizontal agar kurva halus & tidak melewati batas 0%..100%
         final midX = (prevPt.dx + currPt.dx) / 2.0;
         linePath.cubicTo(midX, prevPt.dy, midX, currPt.dy, currPt.dx, currPt.dy);
         areaPath.cubicTo(midX, prevPt.dy, midX, currPt.dy, currPt.dx, currPt.dy);
@@ -317,7 +300,6 @@ class _TrendLinePainter extends CustomPainter {
       canvas.drawPath(linePath, linePaint);
     }
 
-    // 3. Gambar titik data pada setiap bucket dengan total > 0 (termasuk titik berdiri sendiri)
     final rightmostDataIndex = buckets.lastIndexWhere((b) => b.total > 0);
     final whiteFillPaint = Paint()
       ..color = AppColors.surface
@@ -348,11 +330,9 @@ class _TrendLinePainter extends CustomPainter {
             : MonitoringConstants.trendDotRadius;
 
         if (isRightmost) {
-          // Titik paling kanan yang berdata: hijau penuh dengan halo putih tipis
           canvas.drawCircle(center, radius, greenFillPaint);
           canvas.drawCircle(center, radius, whiteBorderPaint);
         } else {
-          // Titik lain: lingkaran putih berbingkai hijau
           canvas.drawCircle(center, radius, whiteFillPaint);
           canvas.drawCircle(center, radius, greenBorderPaint);
         }

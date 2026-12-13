@@ -38,19 +38,15 @@ void main() {
       await tester.pumpWidget(buildTestableDetailScreen());
       await tester.pump();
 
-      // 1. Header Gradient & Title
       expect(find.text('Detail Riwayat Pemindaian'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
-      // 2. Scan Photo Box & Corner Brackets
       expect(find.byType(Image), findsWidgets);
 
-      // 3. Plant, Time & Diagnosis Card
       expect(find.text('Tanaman & Waktu'), findsOneWidget);
       expect(find.text('Tomat Cherry Blok A • 06 Okt 2026, 14:20'), findsOneWidget);
       expect(find.text('Diagnosis: Early Blight (94.2% Akurat)'), findsOneWidget);
 
-      // 4. Catatan Riwayat Section
       expect(find.text('Catatan Riwayat'), findsOneWidget);
       expect(
         find.text(
@@ -59,12 +55,10 @@ void main() {
         findsOneWidget,
       );
 
-      // 5. Action Buttons & Header Trash Icon
       expect(find.text('Simpan Perubahan Catatan'), findsOneWidget);
       expect(find.text('Hapus Riwayat Scan Ini'), findsOneWidget);
       expect(find.byIcon(Icons.delete_outline_rounded), findsNWidgets(2));
 
-      // 6. BottomNavigationBar Tabs
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Tanaman'), findsOneWidget);
       expect(find.text('Pindai'), findsOneWidget);
@@ -109,7 +103,6 @@ void main() {
       await tester.enterText(notesField, 'Catatan baru telah diperbarui');
       await tester.pump();
 
-      // Tap Simpan
       await tester.tap(find.text('Simpan Perubahan Catatan'));
       await tester.pump();
 
@@ -129,7 +122,6 @@ void main() {
       await tester.pumpWidget(buildTestableDetailScreen());
       await tester.pump();
 
-      // Tap Hapus button
       await tester.tap(find.text('Hapus Riwayat Scan Ini'));
       await tester.pumpAndSettle();
 
@@ -146,7 +138,6 @@ void main() {
       expect(find.text('Batal'), findsOneWidget);
       expect(find.text('Hapus'), findsOneWidget);
 
-      // Tap Batal closes dialog
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
 

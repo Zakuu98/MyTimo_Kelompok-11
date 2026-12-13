@@ -3,11 +3,9 @@ import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import '../models/user_model.dart';
 
-/// State management untuk autentikasi dan sesi pengguna MyTimo
 class AuthProvider extends ChangeNotifier {
   UserModel? _currentUser;
 
-  // Akun terdaftar di sistem lokal (dengan pre-seeded akun default Pak Budi)
   final Map<String, ({String name, String password})> _registeredAccounts = {
     'budi.santoso@gmail.com': (name: 'Pak Budi Santoso', password: 'KebunTomat123!'),
     'budi.petani@gmail.com': (name: 'Pak Budi', password: 'KebunTomat123!'),
@@ -31,8 +29,6 @@ class AuthProvider extends ChangeNotifier {
     loadUsersFromDb();
   }
 
-  /// Sinkronisasi akun pengguna dari tabel SQLite `users`.
-  /// Aman di-skip di Web atau unit/widget test tanpa sqflite plugin.
   Future<void> loadUsersFromDb() async {
     if (kIsWeb) return;
     try {
@@ -73,7 +69,6 @@ class AuthProvider extends ChangeNotifier {
       }
       notifyListeners();
     } catch (_) {
-      // Fallback ke state in-memory saat berjalan di lingkungan test tanpa sqflite
     }
   }
 
@@ -83,11 +78,9 @@ class AuthProvider extends ChangeNotifier {
 
   UserModel? get currentUser => _currentUser;
 
-  /// ID akun yang digunakan untuk isolasi data SQLite (dummy terpisah dari akun pribadi).
   String get activeStorageUserId =>
       _currentUser?.id ?? DatabaseHelper.demoUserId;
 
-  /// Profil aktif yang selalu tersedia di UI (fallback ke dummy jika belum login)
   UserModel get activeProfile =>
       _currentUser ??
       const UserModel(
@@ -121,7 +114,6 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    // Simulasi delay proses autentikasi lokal
     await Future.delayed(const Duration(milliseconds: 600));
 
     final normalizedEmail = email.trim().toLowerCase();
@@ -157,7 +149,6 @@ class AuthProvider extends ChangeNotifier {
       } catch (_) {}
     }
 
-    // Aturan: Harus sudah daftar baru bisa login
     if (!_registeredAccounts.containsKey(normalizedEmail)) {
       _errorMessage = 'Akun belum terdaftar, silakan daftar terlebih dahulu';
       _isLoading = false;
@@ -206,7 +197,6 @@ class AuthProvider extends ChangeNotifier {
     final newUserId = DateTime.now().millisecondsSinceEpoch.toString();
     final trimmedName = name.trim();
 
-    // Simpan akun baru ke database lokal terdaftar
     _registeredAccounts[normalizedEmail] = (
       name: trimmedName,
       password: password,
@@ -311,7 +301,6 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
-  /// Memperbarui data profil pengguna (state lokal; siap disambungkan ke SQLite/API)
   Future<bool> updateProfile({
     required String name,
     required String email,
@@ -323,7 +312,6 @@ class AuthProvider extends ChangeNotifier {
     _errorMessage = null;
     notifyListeners();
 
-    // TODO: Ganti simulasi delay dengan query UPDATE ke DatabaseHelper / API backend
     await Future.delayed(const Duration(milliseconds: 300));
 
     final trimmedName = name.trim();

@@ -1,4 +1,3 @@
-/// Model entitas Riwayat Diagnosa sesuai PRD Bab 2.5 & Desain Figma
 class DiagnosisHistoryModel {
   final String id;
   final String title;

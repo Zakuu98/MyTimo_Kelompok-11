@@ -16,14 +16,6 @@ import 'widgets/monitoring_sub_header.dart';
 
 enum _ActiveFormDropdown { none, linkedScan, status }
 
-/// Halaman Form Tambah dan Edit Monitoring Record (Halaman 31a & 31b).
-///
-/// - Mode Tambah: `recordId == null` -> judul "Tambah Record Monitoring", tombol "Simpan Record".
-/// - Mode Edit: `recordId != null` -> judul "Edit Record Monitoring", tombol "Simpan Perubahan".
-///
-/// Hasil `Navigator.pop`:
-/// - `true` jika record berhasil disimpan/diperbarui.
-/// - `null` jika dibatalkan atau record tidak ditemukan.
 class MonitoringRecordFormScreen extends StatefulWidget {
   final String plantId;
   final String? recordId;
@@ -219,8 +211,6 @@ class _MonitoringRecordFormScreenState
       _selectedScanId = entry?.diagnosis.scanId;
       _activeDropdown = _ActiveFormDropdown.none;
 
-      // Mode tambah: isi status otomatis dari tren hanya bila status masih kosong
-      // dan pengguna belum mengubah status secara manual.
       if (entry != null &&
           !widget.isEditMode &&
           !_hasUserEditedStatus &&
@@ -400,13 +390,11 @@ class _MonitoringRecordFormScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Tanaman (terkunci)
           _buildLabel('Tanaman'),
           const SizedBox(height: AppSizes.p6),
           _buildLockedPlantField(),
           const SizedBox(height: AppSizes.p16),
 
-          // 2. Tanggal Pemeriksaan *
           _buildLabel('Tanggal Pemeriksaan', required: true),
           const SizedBox(height: AppSizes.p6),
           _buildDateField(),
@@ -424,7 +412,6 @@ class _MonitoringRecordFormScreenState
           ],
           const SizedBox(height: AppSizes.p16),
 
-          // 3. Pemeriksaan terkait (opsional)
           _buildLabel('Pemeriksaan terkait (opsional)'),
           const SizedBox(height: AppSizes.p6),
           _buildLinkedScanSelector(selectedEntry),
@@ -434,7 +421,6 @@ class _MonitoringRecordFormScreenState
           ],
           const SizedBox(height: AppSizes.p16),
 
-          // 4. Status perkembangan *
           _buildLabel('Status perkembangan', required: true),
           const SizedBox(height: AppSizes.p6),
           _buildStatusSelector(),
@@ -456,7 +442,6 @@ class _MonitoringRecordFormScreenState
           ],
           const SizedBox(height: AppSizes.p16),
 
-          // 5. Catatan evaluasi
           _buildLabel('Catatan evaluasi'),
           const SizedBox(height: AppSizes.p6),
           _buildNoteField(),

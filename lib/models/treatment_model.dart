@@ -1,9 +1,4 @@
-// Model untuk modul Treatment & Prevention Management
-// Anggota 3: Athaya Nasywa Mahira - 2411523028
 
-// ===========================================================================
-// Enums
-// ===========================================================================
 
 enum TreatmentStatus {
   belumDimulai,
@@ -44,10 +39,6 @@ extension TreatmentPriorityExt on TreatmentPriority {
   }
 }
 
-// ===========================================================================
-// TreatmentStep
-// ===========================================================================
-
 class TreatmentStep {
   final String id;
   final String description;
@@ -75,10 +66,6 @@ class TreatmentStep {
     );
   }
 }
-
-// ===========================================================================
-// TreatmentPlan
-// ===========================================================================
 
 class TreatmentPlan {
   final String id;
@@ -146,10 +133,6 @@ class TreatmentPlan {
       status != TreatmentStatus.dibatalkan;
 }
 
-// ===========================================================================
-// TreatmentProgress
-// ===========================================================================
-
 class TreatmentProgress {
   final String planId;
   final int completedSteps;
@@ -169,16 +152,10 @@ class TreatmentProgress {
   }
 }
 
-// ===========================================================================
-// ===========================================================================
-// Data Bawaan MyTimo — Rencana Penanganan Terhubung ke Setiap Tanaman
-// ===========================================================================
-
 class TreatmentDummyData {
   TreatmentDummyData._();
 
   static List<TreatmentPlan> get samplePlans => [
-        // Plan 1 — Tomat Cherry Blok A (Early Blight)
         TreatmentPlan(
           id: 'tp-001',
           plantId: 'plt_01',
@@ -210,7 +187,6 @@ class TreatmentDummyData {
             ),
           ],
         ),
-        // Plan 2 — Tomat Mawar Bedeng 4 (Late Blight)
         TreatmentPlan(
           id: 'tp-002',
           plantId: 'plt_03',
@@ -248,7 +224,6 @@ class TreatmentDummyData {
             ),
           ],
         ),
-        // Plan 3 — Tomat Sayur Blok C (Pencegahan Pasca Early Blight)
         TreatmentPlan(
           id: 'tp-003',
           plantId: 'plt_04',
@@ -281,7 +256,6 @@ class TreatmentDummyData {
             ),
           ],
         ),
-        // Plan 4 — Tomat Servo Bedeng 1 (Pemeliharaan Rutin Tanaman Sehat)
         TreatmentPlan(
           id: 'tp-004',
           plantId: 'plt_02',

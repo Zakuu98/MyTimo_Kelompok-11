@@ -1,11 +1,9 @@
 import 'package:flutter/material.dart';
 import 'app_toast.dart';
 
-/// Reusable Centered Pop-up Notification helper
 class AppSnackBar {
   AppSnackBar._();
 
-  /// Tampilkan pop-up sukses di tengah layar (Hijau)
   static void showSuccess(BuildContext context, String message) {
     AppToast.showSuccess(
       context,
@@ -15,7 +13,6 @@ class AppSnackBar {
     );
   }
 
-  /// Tampilkan pop-up kesalahan di tengah layar (Merah)
   static void showError(BuildContext context, String message) {
     AppToast.showError(
       context,

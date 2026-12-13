@@ -16,10 +16,6 @@ import 'widgets/monitoring_date_helper.dart';
 import 'widgets/monitoring_gradient_button.dart';
 import 'widgets/monitoring_sub_header.dart';
 
-/// Halaman 28_Timeline_Kondisi
-///
-/// Menampilkan kronologi seluruh pemeriksaan tanaman yang terurut dari terbaru ke terlama,
-/// filter rentang waktu (7 Hari, 30 Hari, 90 Hari, Semua), serta mode "Pilih untuk Bandingkan".
 class TimelineScreen extends StatefulWidget {
   final String plantId;
   final PlantRepositoryInterface plantRepository;
@@ -96,7 +92,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
         final rawHistory =
             await widget.diagnosisRepository.getDiagnosisHistory(_selectedPlant!.id);
 
-        // Ambil data treatment untuk tiap scan
         final treatmentsMap = <String, String?>{};
         for (final diag in rawHistory) {
           final treat =
@@ -124,8 +119,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
     setState(() {
       _selectedPlant = plant;
       _isDropdownOpen = false;
-      _selectedPeriod = TimelinePeriod.month; // Reset filter ke 30 Hari
-      _isSelectionMode = false; // Reset mode pilih
+      _selectedPeriod = TimelinePeriod.month;
+      _isSelectionMode = false;
       _selectedScanIds.clear();
     });
     _loadTimelineData(targetPlantId: plant.id);
@@ -159,7 +154,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
     if (selectedList.length < 2) return;
 
-    // Urutkan berdasarkan tanggal: pemeriksaan lebih lama = Titik A, lebih baru = Titik B
     final d1 = selectedList[0].diagnosis;
     final d2 = selectedList[1].diagnosis;
     final older = d1.date.isBefore(d2.date) ? d1 : d2;
@@ -189,8 +183,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     }
   }
 
-  /// Membuka dialog detail pemeriksaan (Halaman 28a_Detail_Pemeriksaan).
-  /// Dipanggil saat pengguna mengetuk kartu timeline di luar mode pilih.
   void _openExaminationDetail(TimelineEntry entry) {
     final plantId = _selectedPlant?.id ?? widget.plantId;
     showDialog<void>(
@@ -212,8 +204,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// Menutup dialog (dipanggil dari dialog) dan memasukkan layar ke mode pilih
-  /// dengan [scanId] sudah terpilih sebagai satu entri awal.
   void _enterSelectionModeWithScan(String scanId) {
     setState(() {
       _isSelectionMode = true;
@@ -230,20 +220,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final plantDisplayName = '${_selectedPlant?.name ?? 'Tanaman'}$ageText';
 
     return Scaffold(
-      backgroundColor: MonitoringConstants.screenBackground, // #F3EDED
+      backgroundColor: MonitoringConstants.screenBackground,
       body: SafeArea(
         top: false,
         child: Stack(
           children: [
             Column(
               children: [
-                // 1. Reusable SubHeader dengan panah kembali
                 MonitoringSubHeader(
                   title: 'Timeline Kondisi Tanaman',
                   onBackTap: () => Navigator.pop(context),
                 ),
 
-                // 2. Konten Utama
                 Expanded(
                   child: SingleChildScrollView(
                     controller: _scrollController,
@@ -251,22 +239,18 @@ class _TimelineScreenState extends State<TimelineScreen> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        // Card Selektor Tanaman
                         _buildPlantSelectorCard(plantDisplayName),
 
                         const SizedBox(height: 16.0),
 
-                        // Chip Filter Periode Waktu
                         _buildPeriodFilterChips(),
 
                         const SizedBox(height: 16.0),
 
-                        // Baris Info Jumlah & Tombol Mode Pilih
                         _buildInfoAndActionRow(),
 
                         const SizedBox(height: 16.0),
 
-                        // Daftar Entri Timeline atau State Kosong
                         if (_isLoading)
                           const Padding(
                             padding: EdgeInsets.symmetric(vertical: 40.0),
@@ -283,7 +267,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
                         else
                           _buildTimelineList(),
 
-                        // Padding ekstra agar konten terakhir tidak tertutup tombol mode pilih atau bottom nav
                         SizedBox(
                           height: _isSelectionMode
                               ? MonitoringConstants.selectionBarHeight
@@ -296,7 +279,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
               ],
             ),
 
-            // Area Tombol Bawah Mode Pilih (menyatu dengan latar belakang halaman, tanpa strip putih)
             if (_isSelectionMode)
               Positioned(
                 left: 0.0,
@@ -305,7 +287,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 child: _buildSelectionBottomBar(),
               ),
 
-            // Backdrop Redup saat Dropdown Terbuka
             if (_isDropdownOpen)
               Positioned.fill(
                 child: GestureDetector(
@@ -316,7 +297,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ),
               ),
 
-            // Dropdown Menu Inline Tepat di Bawah Selektor Tanaman
             if (_isDropdownOpen && _selectedPlant != null)
               Positioned(
                 top: MediaQuery.of(context).padding.top + 14.0 + 20.0 + 24.0 + 64.0,
@@ -332,12 +312,10 @@ class _TimelineScreenState extends State<TimelineScreen> {
         ),
       ),
 
-      // Bottom Navigation Bar
       bottomNavigationBar: const MonitoringBottomNavBar(activeIndex: 4),
     );
   }
 
-  /// Kartu selektor tanaman putih (Tinggi 48px, radius 24px)
   Widget _buildPlantSelectorCard(String displayName) {
     return Material(
       color: Colors.transparent,
@@ -361,7 +339,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ),
           child: Row(
             children: [
-              // Ikon Sprout Hijau
               const Icon(
                 Icons.eco_rounded,
                 size: 20.0,
@@ -370,7 +347,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
               const SizedBox(width: 10.0),
 
-              // Nama Tanaman & Umur HST
               Expanded(
                 child: Text(
                   displayName,
@@ -385,7 +361,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ),
               ),
 
-              // Ikon Chevron Dropdown
               AnimatedRotation(
                 turns: _isDropdownOpen ? 0.5 : 0.0,
                 duration: const Duration(milliseconds: 200),
@@ -402,7 +377,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// 4 Chip Filter Periode Waktu (7 Hari, 30 Hari, 90 Hari, Semua)
   Widget _buildPeriodFilterChips() {
     return SingleChildScrollView(
       scrollDirection: Axis.horizontal,
@@ -462,7 +436,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// Baris Informasi Jumlah Pemeriksaan & Tombol "Pilih untuk Bandingkan"
   Widget _buildInfoAndActionRow() {
     final canCompare = _allEntries.length >= 2;
     final count = _filteredEntries.length;
@@ -471,7 +444,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       crossAxisAlignment: CrossAxisAlignment.center,
       children: [
-        // Label Kiri
         Expanded(
           child: Text(
             _isSelectionMode
@@ -490,7 +462,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
         const SizedBox(width: 8.0),
 
-        // Tombol Kanan: "Pilih untuk Bandingkan" atau "Batal"
         OutlinedButton(
           onPressed: !canCompare
               ? null
@@ -539,7 +510,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// Daftar Kronologi Timeline dengan SATU Garis Vertikal Utuh di Belakang Kartu
   Widget _buildTimelineList() {
     final entries = _filteredEntries;
     if (entries.isEmpty) return const SizedBox.shrink();
@@ -549,15 +519,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
     final hasTreatment =
         lastEntry.treatmentSummary != null && lastEntry.treatmentSummary!.trim().isNotEmpty;
 
-    // Menghitung offset bawah agar garis berhenti sekitar 40 px setelah titik terakhir,
-    // disesuaikan secara proporsional dengan tinggi dinamis kartu terakhir.
     double lineBottom = 12.0;
     if (hasNote) lineBottom += 18.0;
     if (hasTreatment) lineBottom += 20.0;
 
     return Stack(
       children: [
-        // 1. SATU garis vertikal utuh untuk seluruh daftar timeline di belakang semua kartu
         Positioned(
           top: _isSelectionMode ? 25.0 : 24.0,
           bottom: lineBottom,
@@ -571,7 +538,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
           ),
         ),
 
-        // 2. Daftar baris kartu dan node titik timeline di atas garis
         Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -583,14 +549,12 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// Satu baris entri timeline (Node titik di kiri menutupi garis, kartu di kanan)
   Widget _buildTimelineItem(TimelineEntry entry, {required bool isLast}) {
     final isSelected = _selectedScanIds.contains(entry.diagnosis.scanId);
 
     return Row(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // 1. Kolom Node Titik Timeline di Kiri (menutupi garis di belakangnya)
         SizedBox(
           width: 36.0,
           child: Container(
@@ -602,7 +566,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
         const SizedBox(width: 8.0),
 
-        // 2. Kartu Informasi Pemeriksaan di Kanan
         Expanded(
           child: Padding(
             padding: EdgeInsets.only(bottom: isLast ? 0.0 : 16.0),
@@ -613,7 +576,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// Node Titik Timeline (Mendukung mode normal dan mode pilih centang)
   Widget _buildTimelineNode(TimelineEntry entry, bool isSelected) {
     if (_isSelectionMode) {
       return GestureDetector(
@@ -647,21 +609,20 @@ class _TimelineScreenState extends State<TimelineScreen> {
       );
     }
 
-    // Mode Normal: Titik berwarna sesuai status tren
     Color nodeColor;
     if (entry.isFirst) {
-      nodeColor = MonitoringConstants.timelineNodeFirst; // Abu-abu
+      nodeColor = MonitoringConstants.timelineNodeFirst;
     } else {
       switch (entry.trend) {
         case ProgressTrend.improved:
-          nodeColor = MonitoringConstants.timelineNodeImproved; // Hijau
+          nodeColor = MonitoringConstants.timelineNodeImproved;
           break;
         case ProgressTrend.worsened:
-          nodeColor = MonitoringConstants.timelineNodeWorsened; // Merah
+          nodeColor = MonitoringConstants.timelineNodeWorsened;
           break;
         case ProgressTrend.same:
         case null:
-          nodeColor = MonitoringConstants.timelineNodeSame; // Abu-hijau / cokelat
+          nodeColor = MonitoringConstants.timelineNodeSame;
           break;
       }
     }
@@ -684,7 +645,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// Kartu Informasi Pemeriksaan (Putih, radius 20px, shadow)
   Widget _buildTimelineCard(TimelineEntry entry, bool isSelected) {
     final formattedDate =
         '${MonitoringDateHelper.formatDateWithTime(entry.diagnosis.date)} WIB';
@@ -697,7 +657,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
           if (_isSelectionMode) {
             _toggleSelection(entry.diagnosis.scanId);
           } else {
-            // Mengetuk kartu di luar mode pilih membuka dialog detail pemeriksaan (28a)
             _openExaminationDetail(entry);
           }
         },
@@ -723,7 +682,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Baris Atas: Tanggal Jam & Chip Tren Status
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
@@ -747,7 +705,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
 
               const SizedBox(height: 8.0),
 
-              // Judul Tebal: "Pemeriksaan ke-{n}: {penyakit} ({confidence}%)"
               Text(
                 'Pemeriksaan ke-${entry.sequenceNumber}: ${entry.diagnosis.diseaseName} (${entry.diagnosis.confidencePercentage}%)',
                 style: const TextStyle(
@@ -759,7 +716,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ),
               ),
 
-              // Catatan Tambahan (jika ada)
               if (entry.note != null && entry.note!.trim().isNotEmpty) ...[
                 const SizedBox(height: 6.0),
                 Text(
@@ -773,7 +729,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 ),
               ],
 
-              // Ringkasan Tindakan / Treatment Aktif (jika ada)
               if (entry.treatmentSummary != null && entry.treatmentSummary!.trim().isNotEmpty) ...[
                 const SizedBox(height: 8.0),
                 Text(
@@ -793,7 +748,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// Chip Status Tren: Membaik, Memburuk, Tetap, atau Pemeriksaan pertama
   Widget _buildTrendStatusBadge(TimelineEntry entry) {
     String label;
     Color bg;
@@ -842,7 +796,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// State Kosong jika Tanaman belum pernah diperiksa sama sekali (0 riwayat)
   Widget _buildPlantEmptyState() {
     final plantId = _selectedPlant?.id ?? widget.plantId;
 
@@ -900,7 +853,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// State Kosong jika Filter menghasilkan 0 entri
   Widget _buildPeriodEmptyState() {
     return Center(
       child: Padding(
@@ -941,7 +893,6 @@ class _TimelineScreenState extends State<TimelineScreen> {
     );
   }
 
-  /// Area Tombol Aksi Bawah saat Mode "Pilih untuk Bandingkan" Aktif
   Widget _buildSelectionBottomBar() {
     final count = _selectedScanIds.length;
     final isReady = count == 2;

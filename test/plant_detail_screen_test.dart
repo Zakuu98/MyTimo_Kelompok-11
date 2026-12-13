@@ -81,25 +81,20 @@ void main() {
       await tester.pumpWidget(buildTestablePlantDetailScreen());
       await tester.pumpAndSettle();
 
-      // 1. Top action icons (Back, Edit, Favorit)
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
       expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
       expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
 
-      // 2. Plant title & subtitle
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       expect(find.text('Cherry Tropis • Umur 63 HST'), findsOneWidget);
 
-      // 3. Status badge
       expect(find.text('Early Blight • Dalam Rawat'), findsOneWidget);
 
-      // 4. Tabs
       expect(find.text('Ringkasan'), findsOneWidget);
       expect(find.text('Riwayat'), findsAtLeastNWidgets(1));
       expect(find.text('Rencana'), findsOneWidget);
       expect(find.text('Monitor'), findsAtLeastNWidgets(1));
 
-      // 5. 4 Info cards
       expect(find.text('Lokasi'), findsOneWidget);
       expect(find.text('Greenhouse 1 • Rak B3'), findsOneWidget);
 
@@ -112,17 +107,14 @@ void main() {
       expect(find.text('Skor Sehat'), findsOneWidget);
       expect(find.text('88% • Membaik'), findsOneWidget);
 
-      // 6. Scan Terakhir header and card
       expect(find.text('Scan Terakhir'), findsOneWidget);
       expect(find.text('Lihat Semua'), findsOneWidget);
       expect(find.text('06 Okt 2026, 14:20'), findsOneWidget);
       expect(find.text('Early Blight • 94.2% akurat'), findsOneWidget);
 
-      // 7. Buttons
       expect(find.text('Pindai Daun Tanaman Ini'), findsOneWidget);
       expect(find.text('Hapus Riwayat Scan Ini'), findsOneWidget);
 
-      // 8. Bottom Navigation Bar
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Tanaman'), findsAtLeastNWidgets(1));
       expect(find.text('Pindai'), findsAtLeastNWidgets(1));
@@ -153,14 +145,11 @@ void main() {
       await tester.pumpWidget(buildTestablePlantDetailScreen());
       await tester.pumpAndSettle();
 
-      // Initially not favorite
       expect(find.byIcon(Icons.favorite_border_rounded), findsOneWidget);
 
-      // Tap favorite icon
       await tester.tap(find.byIcon(Icons.favorite_border_rounded));
       await tester.pumpAndSettle();
 
-      // Now favorite
       expect(find.byIcon(Icons.favorite_rounded), findsOneWidget);
       expect(find.text('Ditambahkan ke tanaman favorit'), findsOneWidget);
     });
@@ -173,13 +162,11 @@ void main() {
       await tester.pumpWidget(buildTestablePlantDetailScreen());
       await tester.pumpAndSettle();
 
-      // Tap 'Rencana'
       await tester.tap(find.text('Rencana'));
       await tester.pumpAndSettle();
 
       expect(find.text('Belum Ada Rencana Perawatan'), findsOneWidget);
 
-      // Tap 'Ringkasan' back
       await tester.tap(find.text('Ringkasan'));
       await tester.pumpAndSettle();
 
@@ -217,16 +204,13 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // Verify plant exists in provider
       expect(plantProvider.plants.any((p) => p.id == 'plt_01'), isTrue);
 
-      // Tap Hapus Riwayat Scan Ini
       await tester.ensureVisible(find.text('Hapus Riwayat Scan Ini'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hapus Riwayat Scan Ini'));
       await tester.pumpAndSettle();
 
-      // Figma DeletePlantDialog appears
       expect(find.text('Hapus Data Tanaman?'), findsOneWidget);
       expect(
         find.text('Apakah anda yakin ingin menghapus\ndata tanaman ini'),
@@ -235,11 +219,9 @@ void main() {
       expect(find.text('Batal'), findsOneWidget);
       expect(find.text('Hapus'), findsOneWidget);
 
-      // Tap Hapus
       await tester.tap(find.text('Hapus'));
       await tester.pumpAndSettle();
 
-      // Plant deleted from provider
       expect(plantProvider.plants.any((p) => p.id == 'plt_01'), isFalse);
     });
 
@@ -256,7 +238,6 @@ void main() {
       ));
       await tester.pumpAndSettle();
 
-      // Tap Hapus Riwayat Scan Ini
       await tester.ensureVisible(find.text('Hapus Riwayat Scan Ini'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Hapus Riwayat Scan Ini'));
@@ -264,11 +245,9 @@ void main() {
 
       expect(find.text('Hapus Data Tanaman?'), findsOneWidget);
 
-      // Tap Batal
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
 
-      // Dialog dismissed, plant still in provider
       expect(find.text('Hapus Data Tanaman?'), findsNothing);
       expect(plantProvider.plants.any((p) => p.id == 'plt_01'), isTrue);
     });
@@ -282,20 +261,16 @@ void main() {
       await tester.pumpWidget(buildTestablePlantListFlow());
       await tester.pumpAndSettle();
 
-      // Tap 'Tomat Cherry Blok A'
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       await tester.tap(find.text('Tomat Cherry Blok A'));
       await tester.pumpAndSettle();
 
-      // Verify on PlantDetailScreen
       expect(find.text('Cherry Tropis • Umur 63 HST'), findsOneWidget);
       expect(find.text('Pindai Daun Tanaman Ini'), findsOneWidget);
 
-      // Tap back button
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 
-      // Verify back on PlantListScreen
       expect(find.text('Daftar Tanaman'), findsOneWidget);
     });
   });

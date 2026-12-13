@@ -12,9 +12,6 @@ import 'package:mytimo/screens/monitoring/widgets/monitoring_sub_header.dart';
 import 'helpers/phone_surface.dart';
 
 void main() {
-  // ---------------------------------------------------------------------------
-  // 1. Unit Test – Logika Murni Timeline (timeline_models.dart)
-  // ---------------------------------------------------------------------------
   group('1. Unit Test Logika Murni Timeline (timeline_models.dart)', () {
     final fixedNow = DateTime(2026, 10, 20, 10, 0);
 
@@ -64,30 +61,27 @@ void main() {
 
       expect(entries.length, equals(3));
 
-      // Entri 0 (terbaru): ke-3
       final e0 = entries[0];
       expect(e0.sequenceNumber, equals(3));
-      expect(e0.trend, equals(ProgressTrend.improved)); // Early Blight -> Sehat
+      expect(e0.trend, equals(ProgressTrend.improved));
       expect(e0.isFirst, isFalse);
       expect(e0.note, equals('Daun pulih normal'));
       expect(e0.treatmentSummary, equals('NPK'));
-      expect(e0.previousDiagnosis, equals(dMiddle)); // pembanding = ke-2
+      expect(e0.previousDiagnosis, equals(dMiddle));
       expect(e0.previousSequenceNumber, equals(2));
 
-      // Entri 1 (tengah): ke-2
       final e1 = entries[1];
       expect(e1.sequenceNumber, equals(2));
-      expect(e1.trend, equals(ProgressTrend.same)); // sama-sama Early Blight
+      expect(e1.trend, equals(ProgressTrend.same));
       expect(e1.isFirst, isFalse);
-      expect(e1.previousDiagnosis, equals(dOldest)); // pembanding = ke-1
+      expect(e1.previousDiagnosis, equals(dOldest));
       expect(e1.previousSequenceNumber, equals(1));
 
-      // Entri 2 (terlama): ke-1 — PEMERIKSAAN PERTAMA
       final e2 = entries[2];
       expect(e2.sequenceNumber, equals(1));
       expect(e2.trend, isNull);
       expect(e2.isFirst, isTrue);
-      expect(e2.previousDiagnosis, isNull); // tidak ada sebelumnya
+      expect(e2.previousDiagnosis, isNull);
       expect(e2.previousSequenceNumber, isNull);
     });
 
@@ -113,15 +107,12 @@ void main() {
 
       final allEntries = buildTimelineEntries([d1, d2, d3]);
 
-      // Filter 7 Hari: hanya d1 (3 hari lalu) yang tampil
       final filter7 = filterEntriesByPeriod(allEntries, TimelinePeriod.week, now: fixedNow);
       expect(filter7.length, equals(1));
 
-      // sequenceNumber dan trend tidak berubah
       expect(filter7.first.sequenceNumber, equals(3));
       expect(filter7.first.trend, equals(ProgressTrend.improved));
 
-      // previousDiagnosis tetap menunjuk ke d2 (ke-2), meski d2 tidak masuk filter 7 hari
       expect(filter7.first.previousDiagnosis, equals(d2));
       expect(filter7.first.previousSequenceNumber, equals(2));
     });
@@ -149,25 +140,19 @@ void main() {
 
       final allEntries = buildTimelineEntries([d1, d2, d3]);
 
-      // Filter 30 Hari -> d1 & d2
       final filter30 = filterEntriesByPeriod(allEntries, TimelinePeriod.month, now: fixedNow);
       expect(filter30.length, equals(2));
       expect(filter30[0].sequenceNumber, equals(3));
       expect(filter30[1].sequenceNumber, equals(2));
 
-      // Filter 90 Hari -> semua 3
       final filter90 = filterEntriesByPeriod(allEntries, TimelinePeriod.quarter, now: fixedNow);
       expect(filter90.length, equals(3));
 
-      // Filter Semua -> semua 3
       final filterAll = filterEntriesByPeriod(allEntries, TimelinePeriod.all, now: fixedNow);
       expect(filterAll.length, equals(3));
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 2. Widget Test – TimelineScreen (Halaman 28_Timeline_Kondisi)
-  // ---------------------------------------------------------------------------
   group('2. Widget Test TimelineScreen (Halaman 28_Timeline_Kondisi)', () {
     final now = DateTime.now();
 
@@ -177,14 +162,14 @@ void main() {
           scanId: 'scan_003',
           diseaseName: 'Sehat',
           confidence: 0.98,
-          date: now.subtract(const Duration(days: 2)), // 2 hari lalu
+          date: now.subtract(const Duration(days: 2)),
           note: 'Pemulihan normal',
         ),
         DiagnosisSummary(
           scanId: 'scan_001',
           diseaseName: 'Early Blight',
           confidence: 0.94,
-          date: now.subtract(const Duration(days: 40)), // 40 hari lalu
+          date: now.subtract(const Duration(days: 40)),
           note: 'Bercak awal',
         ),
       ],
@@ -207,21 +192,17 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Verifikasi SubHeader
       expect(find.byType(MonitoringSubHeader), findsOneWidget);
       expect(find.text('Timeline Kondisi Tanaman'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
-      // Verifikasi Selektor Tanaman menampilkan umur HST
       expect(find.textContaining('Tomat Cherry Blok A (Umur'), findsOneWidget);
 
-      // Verifikasi Filter Chips (30 Hari default aktif)
       expect(find.text('7 Hari'), findsOneWidget);
       expect(find.text('30 Hari'), findsOneWidget);
       expect(find.text('90 Hari'), findsOneWidget);
       expect(find.text('Semua'), findsOneWidget);
 
-      // Pada 30 Hari, hanya ada 1 pemeriksaan (yang 2 hari lalu, yang 40 hari lalu terfilter)
       expect(find.text('1 Pemeriksaan'), findsOneWidget);
       expect(find.textContaining('Pemeriksaan ke-2: Sehat (98%)'), findsOneWidget);
       expect(find.text('Membaik'), findsOneWidget);
@@ -243,13 +224,10 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Awalnya 30 Hari: 1 Pemeriksaan
       expect(find.text('1 Pemeriksaan'), findsOneWidget);
 
-      // Tap chip 'Semua'
       await scrollAndTap(tester, find.text('Semua'));
 
-      // Sekarang tampil 2 Pemeriksaan
       expect(find.text('2 Pemeriksaan'), findsOneWidget);
       expect(find.textContaining('Pemeriksaan ke-2: Sehat (98%)'), findsOneWidget);
       expect(find.textContaining('Pemeriksaan ke-1: Early Blight (94%)'), findsOneWidget);
@@ -281,31 +259,23 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Ubah filter ke 'Semua' agar kedua pemeriksaan (scan_003 dan scan_001) muncul
       await scrollAndTap(tester, find.text('Semua'));
 
-      // Tap tombol 'Pilih untuk Bandingkan'
       await scrollAndTap(tester, find.text('Pilih untuk Bandingkan'));
 
-      // Mode pilih aktif: tombol berubah jadi 'Batal', bottom action bar muncul
       expect(find.text('Batal'), findsOneWidget);
       expect(find.text('Pilih 2 Pemeriksaan'), findsOneWidget);
 
-      // Pilih kartu pertama (scan_003)
       await scrollAndTap(tester, find.textContaining('Pemeriksaan ke-2'));
       expect(find.text('Pilih 1 Pemeriksaan Lagi'), findsOneWidget);
 
-      // Pilih kartu kedua (scan_001)
       await scrollAndTap(tester, find.textContaining('Pemeriksaan ke-1'));
 
-      // Tombol aktif: 'Bandingkan 2 Pemeriksaan'
       expect(find.text('Bandingkan 2 Pemeriksaan'), findsOneWidget);
 
-      // Eksekusi perbandingan
       await scrollAndTap(tester, find.text('Bandingkan 2 Pemeriksaan'));
 
       expect(comparedPlant, equals('plant_cherry_a'));
-      // Urutan tanggal: scan_001 (40 hari lalu / lebih lama) = Titik A, scan_003 (2 hari lalu / lebih baru) = Titik B
       expect(scanA, equals('scan_001'));
       expect(scanB, equals('scan_003'));
     });
@@ -331,11 +301,9 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Menampilkan empty state tanaman
       expect(find.text('Belum ada pemeriksaan'), findsOneWidget);
       expect(find.text('Pindai Tanaman'), findsOneWidget);
 
-      // Tap 'Pindai Tanaman' memanggil callback
       await scrollAndTap(tester, find.text('Pindai Tanaman'));
       expect(scannedPlant, equals('plant_mawar_c'));
     });
@@ -357,18 +325,13 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Ketuk kartu (ada 1 kartu tampil di filter 30 hari default: Pemeriksaan ke-2 Sehat)
       await scrollAndTap(tester, find.textContaining('Pemeriksaan ke-2: Sehat'));
 
-      // Dialog harus muncul
       expect(find.byType(ExaminationDetailDialog), findsOneWidget);
       expect(find.text('Detail Pemeriksaan ke-2'), findsOneWidget);
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 3. Widget Test – ExaminationDetailDialog (Halaman 28a_Detail_Pemeriksaan)
-  // ---------------------------------------------------------------------------
   group('3. Widget Test ExaminationDetailDialog (28a_Detail_Pemeriksaan)', () {
     final fixedNow = DateTime(2026, 10, 20, 10, 0);
 
@@ -388,7 +351,6 @@ void main() {
     );
 
     final entries = buildTimelineEntries([dNewest, dOldest]);
-    // entries[0] = ke-2 (Sehat, Membaik), entries[1] = ke-1 (Early Blight, isFirst)
 
     Widget makeDialog(TimelineEntry entry, {
       void Function(String, String, String)? onOpenComparison,
@@ -424,10 +386,8 @@ void main() {
       await tester.tap(find.text('Buka Dialog'));
       await tester.pumpAndSettle();
 
-      // Judul dan tanggal
       expect(find.text('Detail Pemeriksaan ke-2'), findsOneWidget);
 
-      // Tabel: Diagnosis, Confidence, Status validasi, Perubahan
       expect(find.text('Diagnosis'), findsOneWidget);
       expect(find.text('Sehat'), findsAtLeastNWidgets(1));
       expect(find.text('Confidence'), findsOneWidget);
@@ -437,10 +397,8 @@ void main() {
       expect(find.text('Perubahan'), findsOneWidget);
       expect(find.text('Membaik'), findsOneWidget);
 
-      // Catatan ada (note = 'Pemulihan normal')
       expect(find.textContaining('Catatan:'), findsOneWidget);
 
-      // Pembanding otomatis (ke-1 ada, karena ini bukan isFirst)
       expect(find.textContaining('Pemeriksaan ke-1'), findsAtLeastNWidgets(1));
     });
 
@@ -452,7 +410,7 @@ void main() {
       String? capturedNewer;
 
       await tester.pumpWidget(makeDialog(
-        entries[0], // ke-2 (terbaru: Sehat)
+        entries[0],
         onOpenComparison: (plantId, older, newer) {
           capturedPlant = plantId;
           capturedOlder = older;
@@ -467,11 +425,9 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(capturedPlant, equals('plant_cherry_a'));
-      // scan_001 (40 hari lalu) = lebih lama (Titik A), scan_003 (2 hari lalu) = lebih baru (Titik B)
       expect(capturedOlder, equals('scan_001'));
       expect(capturedNewer, equals('scan_003'));
 
-      // Dialog sudah ditutup
       expect(find.byType(ExaminationDetailDialog), findsNothing);
     });
 
@@ -481,23 +437,20 @@ void main() {
       bool callbackCalled = false;
 
       await tester.pumpWidget(makeDialog(
-        entries[1], // ke-1 (isFirst: true, previousDiagnosis: null)
+        entries[1],
         onOpenComparison: (_, _, _) => callbackCalled = true,
       ));
 
       await tester.tap(find.text('Buka Dialog'));
       await tester.pumpAndSettle();
 
-      // Tombol nonaktif: tap tidak memanggil callback
       await tester.tap(find.text('Bandingkan dengan Sebelumnya'));
       await tester.pumpAndSettle();
 
       expect(callbackCalled, isFalse);
 
-      // "Belum ada pemeriksaan sebelumnya"
       expect(find.text('Belum ada pemeriksaan sebelumnya'), findsOneWidget);
 
-      // "Pemeriksaan pertama" di baris Perubahan
       expect(find.text('Pemeriksaan pertama'), findsOneWidget);
     });
 
@@ -517,22 +470,19 @@ void main() {
       await tester.tap(find.text('Pilih Pembanding Lain'));
       await tester.pumpAndSettle();
 
-      // Dialog sudah tertutup
       expect(find.byType(ExaminationDetailDialog), findsNothing);
-      // Callback dipanggil dengan scanId pemeriksaan ini (ke-2: scan_003)
       expect(enteredSelectionScanId, equals('scan_003'));
     });
 
     testWidgets('5. Baris Catatan tersembunyi bila note null; baris Penanganan tersembunyi bila null',
         (WidgetTester tester) async {
       setPhoneSurface(tester);
-      // Diagnosis tanpa note dan tanpa treatment
       final dNoNote = DiagnosisSummary(
         scanId: 'scan_no_note',
         diseaseName: 'Sehat',
         confidence: 0.99,
         date: fixedNow.subtract(const Duration(days: 1)),
-        note: null, // tidak ada catatan
+        note: null,
       );
       final entryNoNote = buildTimelineEntries([dNoNote]).first;
 
@@ -540,9 +490,7 @@ void main() {
       await tester.tap(find.text('Buka Dialog'));
       await tester.pumpAndSettle();
 
-      // Tidak ada teks "Catatan:" karena note null
       expect(find.textContaining('Catatan:'), findsNothing);
-      // Tidak ada teks "Penanganan:" karena treatmentSummary null
       expect(find.textContaining('Penanganan:'), findsNothing);
     });
 
@@ -551,7 +499,6 @@ void main() {
       setPhoneSurface(tester);
       bool callbackCalled = false;
 
-      // Hanya 1 riwayat di total
       await tester.pumpWidget(makeDialog(
         entries[0],
         onEnterSelectionMode: (scanId) => callbackCalled = true,
@@ -564,7 +511,6 @@ void main() {
       await tester.tap(find.text('Pilih Pembanding Lain'));
       await tester.pumpAndSettle();
 
-      // Callback tidak dipanggil karena tombol nonaktif
       expect(callbackCalled, isFalse);
     });
 
@@ -590,9 +536,7 @@ void main() {
         date: fixedNow,
       );
 
-      // Urutan newest-first: [ke-3 Tetap, ke-2 Memburuk, ke-1 Pemeriksaan pertama]
       final threeEntries = buildTimelineEntries([dSickSame, dSick, dHealthy]);
-      // Tambah skenario Membaik: [ke-2 Membaik, ke-1 Pemeriksaan pertama]
       final improvedEntry = buildTimelineEntries([
         DiagnosisSummary(
           scanId: 'scan_h2',

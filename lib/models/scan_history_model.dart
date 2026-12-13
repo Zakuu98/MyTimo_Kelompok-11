@@ -1,15 +1,13 @@
 import 'package:flutter/material.dart';
 
-/// Model item Riwayat Pemindaian (Modul 1 & Shared State MyTimo)
-/// Terhubung dengan Data Tanaman melalui [plantId] & [plantName].
 class ScanHistoryItem {
   final String id;
   final String plantId;
   final String title;
   final String plantName;
   final String dateTimeText;
-  final String status; // 'Sedang', 'Sehat', 'Parah'
-  final String diseaseName; // 'Early Blight', 'Late Blight', 'Daun Sehat'
+  final String status;
+  final String diseaseName;
   final double confidence;
   final String imageAsset;
   final DateTime date;

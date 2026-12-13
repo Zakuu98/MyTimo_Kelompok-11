@@ -5,8 +5,6 @@ import 'prevention_screen.dart';
 import 'treatment_plan_screen.dart';
 import 'widgets/treatment_gradient_header.dart';
 
-/// Screen 21: Rekomendasi Penanganan
-/// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class TreatmentRecommendationScreen extends StatelessWidget {
   final String diseaseName;
   final double confidence;
@@ -45,10 +43,8 @@ class TreatmentRecommendationScreen extends StatelessWidget {
             child: SingleChildScrollView(
               child: Column(
                 children: [
-                  // Alert Card Merah Oranye - Penanganan Kuratif Segera
                   _buildAlertCard(),
                   const SizedBox(height: 16),
-                  // Langkah-langkah penanganan
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
@@ -58,12 +54,10 @@ class TreatmentRecommendationScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 20),
-                  // Tombol bawah
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 16),
                     child: Column(
                       children: [
-                        // Tombol Jadikan Rencana
                         SizedBox(
                           width: double.infinity,
                           child: ElevatedButton.icon(
@@ -95,7 +89,6 @@ class TreatmentRecommendationScreen extends StatelessWidget {
                           ),
                         ),
                         const SizedBox(height: 12),
-                        // Tombol lihat pencegahan
                         SizedBox(
                           width: double.infinity,
                           child: OutlinedButton.icon(

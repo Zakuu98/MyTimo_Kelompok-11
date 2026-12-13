@@ -2,7 +2,6 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 
-/// Menampilkan gambar baik dari file lokal (hasil kamera/galeri) maupun asset.
 class StoredImage extends StatelessWidget {
   final String path;
   final BoxFit fit;

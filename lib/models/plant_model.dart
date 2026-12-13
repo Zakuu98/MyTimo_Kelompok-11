@@ -1,19 +1,18 @@
 import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 
-/// Model entitas Data Tanaman tomat sesuai Desain Figma Frame: plant_list
 class PlantModel {
   final String id;
   final String name;
   final String variety;
-  final int hst; // Hari Setelah Tanam
+  final int hst;
   final String location;
-  final String status; // 'Sehat', 'Perlu Rawat', 'Parah'
-  final String badgeText; // 'Early Blight', 'Sehat', 'Late Blight', dll.
+  final String status;
+  final String badgeText;
   final String imagePath;
-  final bool isNew; // Penanda untuk data yang baru ditambahkan
-  final String? plantingDate; // Tanggal tanam
-  final String? notes; // Catatan awal
+  final bool isNew;
+  final String? plantingDate;
+  final String? notes;
 
   const PlantModel({
     required this.id,
@@ -29,7 +28,6 @@ class PlantModel {
     this.notes,
   });
 
-  /// Warna latar belakang badge diagnosis
   Color get badgeBgColor {
     switch (badgeText.toLowerCase()) {
       case 'sehat':
@@ -55,7 +53,6 @@ class PlantModel {
     }
   }
 
-  /// Warna teks badge diagnosis
   Color get badgeTextColor {
     switch (badgeText.toLowerCase()) {
       case 'sehat':

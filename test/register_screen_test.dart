@@ -39,7 +39,6 @@ void main() {
       await tester.pumpWidget(buildTestableApp(screenSize: const Size(390, 844)));
       await tester.pumpAndSettle();
 
-      // Titles & Labels
       expect(find.text('Daftar Akun MyTimo'), findsOneWidget);
       expect(find.text('Pantau Kesehatan Tanaman Kamu'), findsOneWidget);
       expect(find.text('Nama'), findsOneWidget);
@@ -68,7 +67,6 @@ void main() {
       await tester.pumpWidget(buildTestableApp());
       await tester.pumpAndSettle();
 
-      // Test non-gmail email
       await tester.enterText(find.byType(TextFormField).at(0), 'Petani Sukses');
       await tester.enterText(find.byType(TextFormField).at(1), 'petani@yahoo.com');
       await tester.enterText(find.byType(TextFormField).at(2), 'Password123!');
@@ -77,13 +75,11 @@ void main() {
 
       expect(find.text('Email harus menggunakan @gmail.com'), findsOneWidget);
 
-      // Now enter valid @gmail.com
       await tester.enterText(find.byType(TextFormField).at(1), 'petani.sukses@gmail.com');
       await tester.tap(find.text('Daftar'));
       await tester.pump(const Duration(milliseconds: 700));
       await tester.pumpAndSettle();
 
-      // Successfully registered and shows popup dialog
       expect(find.text('Pendaftaran Berhasil!'), findsOneWidget);
       await tester.pumpAndSettle();
 
@@ -97,25 +93,21 @@ void main() {
       await tester.enterText(find.byType(TextFormField).at(0), 'Petani Sukses');
       await tester.enterText(find.byType(TextFormField).at(1), 'petani@gmail.com');
 
-      // 1. Less than 8 chars
       await tester.enterText(find.byType(TextFormField).at(2), 'Ab1!');
       await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
       expect(find.text('Kata sandi minimal 8 karakter'), findsOneWidget);
 
-      // 2. No uppercase
       await tester.enterText(find.byType(TextFormField).at(2), 'password123!');
       await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
       expect(find.text('Harus mengandung minimal 1 huruf besar (A-Z)'), findsOneWidget);
 
-      // 3. No lowercase
       await tester.enterText(find.byType(TextFormField).at(2), 'PASSWORD123!');
       await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
       expect(find.text('Harus mengandung minimal 1 huruf kecil (a-z)'), findsOneWidget);
 
-      // 4. No symbol
       await tester.enterText(find.byType(TextFormField).at(2), 'Password123');
       await tester.tap(find.text('Daftar'));
       await tester.pumpAndSettle();
@@ -130,18 +122,15 @@ void main() {
       EditableText editableWidget = tester.widget<EditableText>(editableFinder);
       expect(editableWidget.obscureText, isTrue);
 
-      // Tap eye icon
       final eyeIconFinder = find.byIcon(Icons.visibility_off_outlined);
       expect(eyeIconFinder, findsOneWidget);
       await tester.tap(eyeIconFinder);
       await tester.pumpAndSettle();
 
-      // Now visible
       editableWidget = tester.widget<EditableText>(editableFinder);
       expect(editableWidget.obscureText, isFalse);
       expect(find.byIcon(Icons.visibility_outlined), findsOneWidget);
 
-      // Tap again to hide
       await tester.tap(find.byIcon(Icons.visibility_outlined));
       await tester.pumpAndSettle();
 

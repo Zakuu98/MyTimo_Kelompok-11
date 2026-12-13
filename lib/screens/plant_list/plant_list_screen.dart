@@ -9,10 +9,6 @@ import 'widgets/plant_card_item.dart';
 import 'widgets/plant_empty_state.dart';
 import 'widgets/plant_filter_modal.dart';
 
-/// Halaman Daftar Tanaman (plant_list) sesuai Desain Figma
-/// Mendukung 2 Tampilan Utama:
-/// 1. Tampilan Data Dummy (List 4 tanaman tomat dengan chip filter status & floating button)
-/// 2. Tampilan Empty State ("Belum Ada Data Tanaman" jika seluruh tanaman dihapus / user baru)
 class PlantListScreen extends StatefulWidget {
   const PlantListScreen({super.key});
 
@@ -79,13 +75,10 @@ class _PlantListScreenState extends State<PlantListScreen> {
         children: [
           Column(
             children: [
-              // 1. Header Gradient dengan Judul, Tombol Filter, dan Search Bar
               _buildHeader(topInset),
 
-              // 2. Baris Filter Chips (Semua, Sehat, Perlu Rawat, Parah)
               _buildFilterChipsRow(plantProvider),
 
-              // 3. Body: Tampilan List Tanaman atau Empty State
               Expanded(
                 child: isListEmpty
                     ? PlantEmptyState(
@@ -95,7 +88,7 @@ class _PlantListScreenState extends State<PlantListScreen> {
                         physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.only(
                           top: 8,
-                          bottom: 100, // Ruang untuk floating button & bottom bar
+                          bottom: 100,
                         ),
                         itemCount: filteredList.length,
                         separatorBuilder: (context, index) => const SizedBox(height: 12),
@@ -107,7 +100,6 @@ class _PlantListScreenState extends State<PlantListScreen> {
             ],
           ),
 
-          // 4. Floating Action Button (+) di kanan bawah (hanya muncul saat ada data)
           if (!isListEmpty)
             Positioned(
               right: 20,
@@ -119,7 +111,6 @@ class _PlantListScreenState extends State<PlantListScreen> {
     );
   }
 
-  /// Header Gradient hijau & Floating Search Bar — ukuran & letak persis dengan halaman Riwayat Pemindaian
   Widget _buildHeader(double topInset) {
     final headerContentHeight = topInset + 92;
     final totalHeaderHeight = headerContentHeight + 24;
@@ -129,7 +120,6 @@ class _PlantListScreenState extends State<PlantListScreen> {
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Background Gradient Hijau
           Positioned(
             top: 0,
             left: 0,
@@ -149,7 +139,7 @@ class _PlantListScreenState extends State<PlantListScreen> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Color(0x24002600), // rgba(0, 38, 0, 0.14)
+                    color: Color(0x24002600),
                     blurRadius: 10,
                     offset: Offset(0, 4),
                   ),
@@ -206,7 +196,6 @@ class _PlantListScreenState extends State<PlantListScreen> {
                           ),
                         ),
 
-                        // Tombol Filter (Funnel Icon)
                         GestureDetector(
                           onTap: () => PlantFilterModal.show(context),
                           child: Container(
@@ -229,7 +218,6 @@ class _PlantListScreenState extends State<PlantListScreen> {
             ),
           ),
 
-          // Search Bar Floating (posisi & ukuran sama persis dengan halaman Riwayat Pemindaian)
           Positioned(
             bottom: 0,
             left: 24,
@@ -241,7 +229,7 @@ class _PlantListScreenState extends State<PlantListScreen> {
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x1F002600), // rgba(0, 38, 0, 0.12)
+                    color: Color(0x1F002600),
                     blurRadius: 10,
                     offset: Offset(0, 3),
                   ),
@@ -304,7 +292,6 @@ class _PlantListScreenState extends State<PlantListScreen> {
     );
   }
 
-  /// Baris Horizontal Chips (Semua (X), Sehat, Perlu Rawat, Parah)
   Widget _buildFilterChipsRow(PlantProvider plantProvider) {
     return Container(
       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -317,7 +304,6 @@ class _PlantListScreenState extends State<PlantListScreen> {
             final isSelected =
                 plantProvider.selectedFilter.toLowerCase() == chipName.toLowerCase();
 
-            // Label khusus untuk chip "Semua" menyertakan total jumlah item
             String chipLabel;
             if (chipName.toLowerCase() == 'semua') {
               chipLabel = 'Semua (${plantProvider.plants.length})';
@@ -376,7 +362,6 @@ class _PlantListScreenState extends State<PlantListScreen> {
     );
   }
 
-  /// Tombol Floating Add (+) di kanan bawah
   Widget _buildFloatingAddButton() {
     return Container(
       width: 52,

@@ -7,8 +7,6 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'widgets/treatment_gradient_header.dart';
 
-/// Screen 26: Ubah Rencana Rawat
-/// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class EditTreatmentScreen extends StatefulWidget {
   final TreatmentPlan plan;
 
@@ -72,7 +70,6 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Judul Rencana
                     _buildLabel('Judul Rencana *'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
@@ -108,7 +105,6 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Target Selesai
                     _buildLabel('Target Selesai *'),
                     const SizedBox(height: 8),
                     GestureDetector(
@@ -153,7 +149,6 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Status Rencana (Otomatis oleh sistem berdasarkan progres & tanggal)
                     _buildLabel('Status Rencana (Otomatis)'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
@@ -199,7 +194,6 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Catatan Pelaksanaan
                     _buildLabel('Catatan Pelaksanaan'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
@@ -226,7 +220,6 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Tombol Perbarui (Gradien Hijau)
                     Container(
                       width: double.infinity,
                       height: 52,
@@ -290,7 +283,6 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
                     ),
                     const SizedBox(height: 12),
 
-                    // Tombol Hapus (Merah konsisten dengan Detail Riwayat)
                     Container(
                       width: double.infinity,
                       height: 50,
@@ -442,7 +434,7 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
             onPressed: () {
               final provider = context.read<TreatmentProvider>();
               final deleted = provider.deletePlan(widget.plan.id);
-              Navigator.pop(context); // dialog
+              Navigator.pop(context);
               if (!deleted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   const SnackBar(
@@ -454,8 +446,8 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
                 );
                 return;
               }
-              Navigator.pop(context); // edit screen
-              Navigator.pop(context); // progress screen
+              Navigator.pop(context);
+              Navigator.pop(context);
               ScaffoldMessenger.of(context).showSnackBar(
                 const SnackBar(
                   content: Text('Rencana berhasil dihapus'),

@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import '../models/scan_history_model.dart';
 
-/// Shared Provider untuk Riwayat Pemindaian (Modul 1 -> Riwayat -> Monitoring).
-/// Menyimpan hasil scan bawaan MyTimo + riwayat pribadi per akun (`user_id`).
 class ScanHistoryProvider extends ChangeNotifier {
   static final List<ScanHistoryItem> _builtInItems = [
     ScanHistoryItem(
@@ -143,7 +141,6 @@ class ScanHistoryProvider extends ChangeNotifier {
     return <ScanHistoryItem>[...personal, ..._builtInItemsState];
   }
 
-  /// Mengganti akun aktif: mempertahankan scan bawaan + memuat riwayat scan pribadi akun tersebut.
   Future<void> syncUser(String userId) async {
     if (_userId == userId) return;
     _userId = userId;
@@ -157,7 +154,6 @@ class ScanHistoryProvider extends ChangeNotifier {
     await initFromDatabase();
   }
 
-  /// Muat riwayat scan bawaan & pribadi dari SQLite tanpa menghapus/mereset data bawaan yang sudah tersimpan.
   Future<void> initFromDatabase() async {
     if (kIsWeb) return;
     try {
@@ -203,7 +199,6 @@ class ScanHistoryProvider extends ChangeNotifier {
         );
       notifyListeners();
     } catch (_) {
-      // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
     }
   }
 
@@ -294,7 +289,6 @@ class ScanHistoryProvider extends ChangeNotifier {
 
   int get totalCount => _items.length;
 
-  /// Menambahkan hasil pemindaian baru ke paling atas riwayat
   ScanHistoryItem addScanResult({
     required String plantId,
     required String plantName,
@@ -382,7 +376,6 @@ class ScanHistoryProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Memperbarui catatan riwayat pemindaian (termasuk data bawaan untuk kebutuhan pengujian)
   bool updateScanNote(String id, String newNote) {
     _updatedNotes[id] = newNote;
     final index = _items.indexWhere((e) => e.id == id);
@@ -423,7 +416,6 @@ class ScanHistoryProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Menghapus riwayat pemindaian (termasuk data bawaan untuk kebutuhan pengujian)
   bool deleteScan(String id) {
     final before = _items.length;
     _deletedIds.add(id);
@@ -448,7 +440,6 @@ class ScanHistoryProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Mengambil seluruh riwayat scan milik satu tanaman berdasarkan [plantId] atau [plantName]
   List<ScanHistoryItem> getScansForPlant({
     String? plantId,
     String? plantName,

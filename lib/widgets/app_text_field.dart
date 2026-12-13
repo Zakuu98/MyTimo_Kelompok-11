@@ -3,7 +3,6 @@ import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 import '../theme/app_text_styles.dart';
 
-/// Reusable input field widget styled according to Figma specifications
 class AppTextField extends StatelessWidget {
   final String label;
   final String hintText;

@@ -11,8 +11,6 @@ import '../../widgets/app_toast.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'widgets/treatment_gradient_header.dart';
 
-/// Screen 24: Buat Rencana Rawat
-/// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class AddTreatmentScreen extends StatefulWidget {
   final String? initialPlantId;
   final String? initialPlantName;
@@ -39,7 +37,7 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
 
   String _selectedPlant = '';
   DateTime _targetDate = DateTime.now().add(const Duration(days: 14));
-  final Set<int> _selectedSteps = {0, 1}; // default 2 step terpilih
+  final Set<int> _selectedSteps = {0, 1};
   bool _isSaving = false;
 
   final List<String> _availableSteps = [
@@ -150,7 +148,6 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Tanaman Terkait
                     _buildLabel('Tanaman Terkait *'),
                     const SizedBox(height: 8),
                     if (plantOptions.isEmpty)
@@ -168,7 +165,6 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                       ),
                     const SizedBox(height: 16),
 
-                    // Dasar Diagnosis (otomatis dari scan terakhir, terkunci read-only)
                     _buildLabel('Dasar Diagnosis *'),
                     const SizedBox(height: 8),
                     _buildReadOnlyField(
@@ -192,7 +188,6 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Judul Tindakan
                     _buildLabel('Judul Tindakan *'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
@@ -228,7 +223,6 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                     ),
                     const SizedBox(height: 18),
 
-                    // Pilih Langkah Tindakan
                     _buildLabel('Pilih Langkah Tindakan (* Min 1)'),
                     const SizedBox(height: 8),
                     ..._availableSteps.asMap().entries.map((e) {
@@ -316,7 +310,6 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                     }),
                     const SizedBox(height: 18),
 
-                    // Target Tanggal Selesai
                     _buildLabel('Target Tanggal Selesai *'),
                     const SizedBox(height: 8),
                     GestureDetector(
@@ -361,7 +354,6 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Tombol Simpan Gradien Hijau MyTimo
                     Container(
                       width: double.infinity,
                       height: 52,

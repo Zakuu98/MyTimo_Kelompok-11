@@ -1,12 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../../providers/navigation_provider.dart';
 import '../../../theme/app_colors.dart';
 import '../../../theme/app_sizes.dart';
 import '../monitoring_constants.dart';
 
-/// Reusable Header Widget untuk Modul 4 (Monitoring Tanaman)
-///
-/// Menggunakan kombinasi token tema global (AppColors, AppSizes) dan
-/// konstanta spesifik Figma di [MonitoringConstants].
 class MonitoringHeader extends StatelessWidget {
   final String title;
   final bool hasUnreadNotification;
@@ -36,7 +34,7 @@ class MonitoringHeader extends StatelessWidget {
         boxShadow: MonitoringConstants.headerShadow,
       ),
       padding: EdgeInsets.only(
-        top: topPadding + AppSizes.p14, // Memberikan ruang di bawah status bar sistem
+        top: topPadding + AppSizes.p14,
         bottom: AppSizes.p20,
         left: AppSizes.p20,
         right: AppSizes.p20,
@@ -45,9 +43,18 @@ class MonitoringHeader extends StatelessWidget {
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Tombol Panah Kembali (36x36 hit target)
           GestureDetector(
-            onTap: onBackTap ?? () => Navigator.of(context).maybePop(),
+            onTap: onBackTap ??
+                () {
+                  if (Navigator.of(context).canPop()) {
+                    Navigator.of(context).pop();
+                  } else {
+                    try {
+                      Provider.of<NavigationProvider>(context, listen: false)
+                          .goBackTab();
+                    } catch (_) {}
+                  }
+                },
             child: Container(
               width: 36,
               height: 36,
@@ -62,7 +69,6 @@ class MonitoringHeader extends StatelessWidget {
           ),
           const SizedBox(width: 8),
 
-          // Judul Header
           Expanded(
             child: Text(
               title,
@@ -70,7 +76,7 @@ class MonitoringHeader extends StatelessWidget {
                 fontFamily: 'Poppins',
                 fontSize: 16.0,
                 fontWeight: FontWeight.w700,
-                height: 24.0 / 16.0, // Identik line-height 24px di Figma
+                height: 24.0 / 16.0,
                 color: AppColors.textWhite,
               ),
               maxLines: 1,
@@ -78,12 +84,9 @@ class MonitoringHeader extends StatelessWidget {
             ),
           ),
 
-          // Tombol Lonceng Notifikasi (46x46 px)
           InkWell(
             onTap: onNotificationTap ??
                 () {
-                  // Fallback navigasi ke Pusat Notifikasi Global (tab Monitoring)
-                  // TODO (Tim Notifikasi / Anggota 1): Pastikan route '/notifications' terdaftar
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text(
@@ -108,14 +111,12 @@ class MonitoringHeader extends StatelessWidget {
               child: Stack(
                 alignment: Alignment.center,
                 children: [
-                  // Ikon Lonceng putih 22px
                   const Icon(
                     Icons.notifications_none_rounded,
                     size: MonitoringConstants.bellIconSize,
                     color: AppColors.textWhite,
                   ),
 
-                  // Titik Merah Indikator Notifikasi Baru (9x9 px, border putih 1.5px)
                   if (hasUnreadNotification)
                     Positioned(
                       top: 6.0,

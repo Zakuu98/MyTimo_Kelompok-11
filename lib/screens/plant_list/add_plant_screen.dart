@@ -6,9 +6,6 @@ import '../../providers/plant_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 
-/// Halaman Tambah Tanaman sesuai Desain Figma Frame: Tambah_Tanaman
-/// Menyediakan formulir input tanaman baru dengan validasi kolom bertanda bintang (*),
-/// navigasi kembali ke Daftar Tanaman, serta penanda status "NEW".
 class AddPlantScreen extends StatefulWidget {
   const AddPlantScreen({super.key});
 
@@ -92,7 +89,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     final date = _dateController.text.trim();
     final location = _locationController.text.trim();
 
-    // Validasi: Kolom bertanda bintang (*) wajib diisi
     final bool isNameEmpty = name.isEmpty;
     final bool isDateEmpty = date.isEmpty;
     final bool isLocationEmpty = location.isEmpty;
@@ -125,8 +121,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
       return;
     }
 
-    // Hitung HST (Hari Setelah Tanam)
-    int calculatedHst = 22; // default wajar
+    int calculatedHst = 22;
     if (_selectedDate != null) {
       final diff = DateTime.now().difference(_selectedDate!).inDays;
       calculatedHst = diff >= 0 ? (diff == 0 ? 1 : diff) : 22;
@@ -143,19 +138,17 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
       status: 'Belum Dipindai',
       badgeText: 'Belum Scan',
       imagePath: '',
-      isNew: true, // Menandai tanaman baru dengan label NEW di Daftar Tanaman
+      isNew: true,
       plantingDate: date,
       notes: _notesController.text.trim(),
     );
 
-    // Tambah ke posisi paling atas di PlantProvider
     Provider.of<PlantProvider>(context, listen: false).addPlant(newPlant);
     try {
       Provider.of<DashboardProvider>(context, listen: false)
           .incrementPlantCount();
     } catch (_) {}
 
-    // Kembali ke Daftar Tanaman dengan mengembalikan nilai `true`
     Navigator.of(context).pop(true);
   }
 
@@ -167,10 +160,8 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
       backgroundColor: AppColors.addPlantBackground,
       body: Column(
         children: [
-          // 1. Header Gradient sesuai CSS Figma
           _buildHeader(topInset),
 
-          // 2. Formulir Input Data Tanaman
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -180,7 +171,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Field 1: Nama Tanaman / Blok * (Wajib)
                     _buildFieldLabel('Nama Tanaman / Blok *'),
                     const SizedBox(height: 6),
                     _buildTextInputContainer(
@@ -192,7 +182,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 2: Varietas / Jenis (Opsional)
                     _buildFieldLabel('Varietas / Jenis (Opsional)'),
                     const SizedBox(height: 6),
                     _buildTextInputContainer(
@@ -204,7 +193,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 3: Tanggal Tanam * (Wajib)
                     _buildFieldLabel('Tanggal Tanam *'),
                     const SizedBox(height: 6),
                     _buildTextInputContainer(
@@ -218,7 +206,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 4: Lokasi / Keterangan * (Wajib)
                     _buildFieldLabel('Lokasi / Keterangan *'),
                     const SizedBox(height: 6),
                     _buildTextInputContainer(
@@ -231,7 +218,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 5: Catatan Awal (Opsional)
                     _buildFieldLabel('Catatan Awal'),
                     const SizedBox(height: 6),
                     _buildNotesInputContainer(
@@ -240,7 +226,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Tombol: "Btn Simpan Data Tanaman"
                     _buildSaveButton(),
                     const SizedBox(height: 24),
                   ],
@@ -254,7 +239,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     );
   }
 
-  /// Header Gradient hijau sesuai CSS Figma Frame: Tambah_Tanaman
   Widget _buildHeader(double topInset) {
     return Container(
       height: topInset + 64,
@@ -266,7 +250,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x24002600), // rgba(0, 38, 0, 0.14)
+            color: Color(0x24002600),
             blurRadius: 10,
             offset: Offset(0, 4),
           ),
@@ -281,7 +265,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Tombol Kembali (icon/back)
           GestureDetector(
             onTap: () => Navigator.of(context).pop(),
             child: Container(
@@ -298,7 +281,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
           ),
           const SizedBox(width: 8),
 
-          // Judul Layar: "Tambah Tanaman"
           const Expanded(
             child: Text(
               'Tambah Tanaman',
@@ -316,7 +298,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     );
   }
 
-  /// Label Formulir sesuai CSS Figma (Inter 700 13px #000000)
   Widget _buildFieldLabel(String label) {
     final isRequired = label.contains('*');
     return Text(
@@ -330,7 +311,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     );
   }
 
-  /// Kontainer Input Standar (Tinggi 50px, border #DF4B2C, radius 18px)
   Widget _buildTextInputContainer({
     required TextEditingController controller,
     required String hint,
@@ -351,7 +331,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+            color: Color(0x0D002600),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -360,7 +340,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         children: [
-          // Ikon pendukung input
           GestureDetector(
             onTap: onTap,
             child: Image.asset(
@@ -377,7 +356,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
           ),
           const SizedBox(width: 10),
 
-          // Text Field
           Expanded(
             child: TextFormField(
               controller: controller,
@@ -407,7 +385,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     );
   }
 
-  /// Kontainer Input Catatan Awal (Tinggi 95px, multiline)
   Widget _buildNotesInputContainer({
     required TextEditingController controller,
     required String hint,
@@ -423,7 +400,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+            color: Color(0x0D002600),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -457,7 +434,6 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     );
   }
 
-  /// Tombol "Simpan Data Tanaman" sesuai CSS Figma
   Widget _buildSaveButton() {
     return Container(
       width: double.infinity,
@@ -467,7 +443,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x38002600), // rgba(0, 38, 0, 0.22)
+            color: Color(0x38002600),
             blurRadius: 14,
             offset: Offset(0, 6),
           ),

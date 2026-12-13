@@ -5,7 +5,6 @@ import '../theme/app_text_styles.dart';
 
 enum AppButtonVariant { primary, secondary, whitePill, outlineWhite, danger, dangerOutline }
 
-/// Reusable button widget adhering to MyTimo new design guidelines
 class AppButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;

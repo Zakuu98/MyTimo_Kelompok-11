@@ -7,7 +7,6 @@ import '../models/disease_model.dart';
 import '../models/diagnosis_history_model.dart';
 import '../models/weather_stat_model.dart';
 
-/// Provider data untuk Dashboard Utama MyTimo
 class DashboardProvider extends ChangeNotifier {
   WeatherStatModel _weatherStat = const WeatherStatModel(
     location: 'Lembang',
@@ -110,7 +109,6 @@ class DashboardProvider extends ChangeNotifier {
 
   String get userId => _userId;
 
-  /// Mengganti akun aktif dan memuat ulang statistik & diagnosis bawaan + pribadi dari SQLite.
   Future<void> syncUser(String userId) async {
     if (_userId == userId) return;
     _userId = userId;
@@ -118,7 +116,6 @@ class DashboardProvider extends ChangeNotifier {
     await initFromDatabase();
   }
 
-  /// Muat data referensi penyakit (`diseases`) dan riwayat diagnosis (`diagnoses`) dari SQLite.
   Future<void> initFromDatabase() async {
     if (kIsWeb) return;
     try {
@@ -189,7 +186,6 @@ class DashboardProvider extends ChangeNotifier {
 
       notifyListeners();
     } catch (_) {
-      // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
     }
   }
 
@@ -323,7 +319,6 @@ class DashboardProvider extends ChangeNotifier {
   List<DiagnosisHistoryModel> get recentDiagnoses => List.unmodifiable(_recentDiagnoses);
   String get searchQuery => _searchQuery;
 
-  /// Mencari detail penyakit berdasarkan ID atau nama kelas hasil diagnosis.
   DiseaseModel findDisease(String query) {
     return DiseaseCatalog.findByNameOrId(query, extraSources: _diseases);
   }
@@ -360,7 +355,6 @@ class DashboardProvider extends ChangeNotifier {
     String? diseaseName,
   }) {
     _recentDiagnoses.insert(0, diagnosis);
-    // Update stats accordingly
     final total = _weatherStat.totalDetections + 1;
     final active = diagnosis.isHealthy
         ? _weatherStat.activeThreatCount
@@ -393,7 +387,6 @@ class DashboardProvider extends ChangeNotifier {
       return;
     }
     try {
-      // Pastikan scan_history sudah tersimpan terlebih dahulu sebelum insert FK diagnoses
       var scanRows = await DatabaseHelper.instance.queryWhere(
         'scan_history',
         where: 'id = ?',
@@ -423,7 +416,6 @@ class DashboardProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Update catatan tambahan pada hasil diagnosis (tanpa mengubah penyakit/confidence AI).
   bool updateDiagnosisNote(String id, String newNotes) {
     final idx = _recentDiagnoses.indexWhere((d) => d.id == id);
     if (idx == -1) return false;
@@ -445,7 +437,6 @@ class DashboardProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Hapus hasil diagnosis saja (tidak menghapus data tanaman atau riwayat scan Modul 1).
   bool deleteDiagnosis(String id) {
     final before = _recentDiagnoses.length;
     _recentDiagnoses.removeWhere((d) => d.id == id);

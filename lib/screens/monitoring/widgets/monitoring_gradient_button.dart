@@ -3,12 +3,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_sizes.dart';
 import '../monitoring_constants.dart';
 
-/// Tombol penuh lebar bergradien hijau horizontal dengan sudut membulat (20px)
-/// yang dipakai bersama pada bar mode pilih Timeline (Halaman 28)
-/// dan tombol "Simpan ke Rekap Perkembangan" (Halaman 29_Perbandingan).
-///
-/// Ketika [onPressed] bernilai `null`, tombol berubah menjadi abu-abu pekat
-/// tanpa bayangan dan tidak dapat ditekan.
 class MonitoringGradientButton extends StatelessWidget {
   final String label;
   final VoidCallback? onPressed;

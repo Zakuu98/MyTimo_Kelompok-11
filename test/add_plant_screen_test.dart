@@ -66,21 +66,17 @@ void main() {
       await tester.pumpWidget(buildTestableAddPlantScreen());
       await tester.pumpAndSettle();
 
-      // 1. Header elements
       expect(find.text('Tambah Tanaman'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
-      // 2. Field Labels
       expect(find.text('Nama Tanaman / Blok *'), findsOneWidget);
       expect(find.text('Varietas / Jenis (Opsional)'), findsOneWidget);
       expect(find.text('Tanggal Tanam *'), findsOneWidget);
       expect(find.text('Lokasi / Keterangan *'), findsOneWidget);
       expect(find.text('Catatan Awal'), findsOneWidget);
 
-      // 3. Save Button
       expect(find.text('Simpan Data Tanaman'), findsOneWidget);
 
-      // 4. Bottom Navigation Bar elements
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Tanaman'), findsOneWidget);
       expect(find.text('Pindai'), findsOneWidget);
@@ -119,19 +115,16 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Tap Simpan Data Tanaman without filling required fields
       await tester.ensureVisible(find.text('Simpan Data Tanaman'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Simpan Data Tanaman'));
       await tester.pumpAndSettle();
 
-      // Expect short error SnackBar
       expect(
         find.text('Semua kolom bertanda bintang (*) wajib diisi!'),
         findsOneWidget,
       );
 
-      // Expect no new plant was added
       expect(plantProvider.plants.length, equals(initialCount));
     });
 
@@ -145,16 +138,13 @@ void main() {
       await tester.pumpWidget(buildTestablePlantListFlow());
       await tester.pumpAndSettle();
 
-      // 1. In PlantListScreen, tap the FAB (+) to go to AddPlantScreen
       expect(find.byIcon(Icons.add_rounded), findsOneWidget);
       await tester.tap(find.byIcon(Icons.add_rounded));
       await tester.pumpAndSettle();
 
-      // Verify we are now on AddPlantScreen
       expect(find.text('Tambah Tanaman'), findsOneWidget);
       expect(find.text('Simpan Data Tanaman'), findsOneWidget);
 
-      // 2. Fill in the fields
       await tester.enterText(
         find.byType(TextFormField).at(0),
         'Tomat Sayur Blok C (Unggulan)',
@@ -176,24 +166,20 @@ void main() {
         'Bibit semai 25 hari, media tanah kompos organik.',
       );
 
-      // 3. Tap Simpan Data Tanaman
       await tester.ensureVisible(find.text('Simpan Data Tanaman'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Simpan Data Tanaman'));
       await tester.pumpAndSettle();
 
-      // 4. Verify pop-up success dialog appears
       expect(find.text('Data Tanaman Ditambahkan!'), findsOneWidget);
       expect(
         find.textContaining('Tomat Sayur Blok C (Unggulan)'),
         findsWidgets,
       );
 
-      // Dismiss popup dialog
       await tester.tap(find.text('Lihat Daftar Tanaman'));
       await tester.pumpAndSettle();
 
-      // 5. Verify back on PlantListScreen with NEW tag on the newly added plant
       expect(find.text('Daftar Tanaman'), findsOneWidget);
       expect(find.text('NEW'), findsOneWidget);
       expect(find.text('Tomat Sayur Blok C (Unggulan)'), findsOneWidget);

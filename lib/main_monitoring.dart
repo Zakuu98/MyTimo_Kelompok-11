@@ -7,12 +7,6 @@ import 'screens/monitoring/repositories/scan_count_repository_interface.dart';
 import 'screens/monitoring/repositories/treatment_repository_interface.dart';
 import 'theme/app_colors.dart';
 
-/// Entry point mandiri untuk menjalankan / preview Modul 4 (Monitoring Tanaman)
-///
-/// Cara menjalankan:
-/// flutter run -t lib/main_monitoring.dart
-///
-/// Tidak memerlukan modifikasi file main.dart bersama.
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
   SystemChrome.setSystemUIOverlayStyle(
@@ -40,10 +34,9 @@ class MonitoringPreviewApp extends StatelessWidget {
           primary: AppColors.primaryGreen,
         ),
       ),
-      // Bungkus aplikasi preview dengan lebar maksimum 390 di web/desktop agar tampil seperti HP
       builder: (context, child) {
         return ColoredBox(
-          color: const Color(0xFF1E1E1E), // Latar gelap frame browser/desktop
+          color: const Color(0xFF1E1E1E),
           child: Center(
             child: ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 390.0),
@@ -54,22 +47,16 @@ class MonitoringPreviewApp extends StatelessWidget {
           ),
         );
       },
-      // Default: Mock tanaman untuk pengujian semua kondisi dashboard
-      // - Tomat Cherry Blok A: 2 pemeriksaan -> Kondisi 4 (27_Monitoring_Tanaman, tren Membaik)
-      // - Tomat Servo Bedeng 1: 1 pemeriksaan -> Kondisi 3 (27_Baru_1_Pemeriksaan, tren Tetap)
-      // - Tomat Mawar Bedeng 4: 0 pemeriksaan -> Kondisi 2 (27_Belum_Ada_Pemeriksaan)
-      // - Tomat Roma Bedeng 2: 3 pemeriksaan -> Kondisi 4 (Timeline: Pemeriksaan pertama, Memburuk, Tetap)
       home: MonitoringDashboardScreen(
-        showDebugControls: true, // DEBUG ONLY: Mengaktifkan tombol uji coba navigasi kondisi di preview
+        showDebugControls: true,
         plantRepository: const MockPlantRepository(initialCount: 4),
         scanCountRepository: const MockScanCountRepository(
           defaultScanCount: 2,
           sampleScanCounts: {
-            'plant_cherry_a': 2, // DATA CONTOH/SAMPLE: 2 pemeriksaan (Kondisi 4 - Membaik)
-            'plant_servo_b': 1, // DATA CONTOH/SAMPLE: 1 pemeriksaan (Kondisi 3 - Tetap)
-            'plant_mawar_c': 0, // DATA CONTOH/SAMPLE: 0 pemeriksaan (Kondisi 2)
-            'plant_roma_b': 3, // DATA CONTOH/SAMPLE: 3 pemeriksaan (Kondisi 4 - Memburuk, Tetap)
-            // Alias kompatibilitas
+            'plant_cherry_a': 2,
+            'plant_servo_b': 1,
+            'plant_mawar_c': 0,
+            'plant_roma_b': 3,
             'plant_beef_b': 1,
             'plant_roma_c': 0,
           },
@@ -77,9 +64,9 @@ class MonitoringPreviewApp extends StatelessWidget {
         diagnosisRepository: MockDiagnosisRepository(),
         treatmentRepository: const MockTreatmentRepository(
           sampleTreatments: {
-            'plant_cherry_a': 'Pemupukan NPK Seimbang & Pemangkasan Daun Bawah', // DATA CONTOH/SAMPLE
-            'plant_servo_b': 'Semprot Bakterisida Tembaga Oksiklorida 2g/L (Hari ke-2)', // DATA CONTOH/SAMPLE
-            'plant_roma_b': 'Semprot Fungisida Mankozeb 2g/L setiap 7 hari', // DATA CONTOH/SAMPLE
+            'plant_cherry_a': 'Pemupukan NPK Seimbang & Pemangkasan Daun Bawah',
+            'plant_servo_b': 'Semprot Bakterisida Tembaga Oksiklorida 2g/L (Hari ke-2)',
+            'plant_roma_b': 'Semprot Fungisida Mankozeb 2g/L setiap 7 hari',
             'plant_beef_b': 'Semprot Bakterisida Tembaga Oksiklorida 2g/L (Hari ke-2)',
             'plant_mawar_c': null,
             'plant_roma_c': null,

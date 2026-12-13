@@ -3,8 +3,6 @@ import 'package:provider/provider.dart';
 import '../../../providers/navigation_provider.dart';
 import '../../../theme/app_colors.dart';
 
-/// Bagian Menu Utama 4 fitur sesuai Desain Figma Frame: home
-/// (Data Tanaman, Riwayat Scan, Rencana Rawat, Monitoring)
 class MainMenuSection extends StatelessWidget {
   const MainMenuSection({super.key});
 
@@ -13,7 +11,6 @@ class MainMenuSection extends StatelessWidget {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Title
         const Text(
           'Menu Utama',
           style: TextStyle(
@@ -25,13 +22,11 @@ class MainMenuSection extends StatelessWidget {
         ),
         const SizedBox(height: 12),
 
-        // 4 Items Row (scrollable horizontal agar tiap label tampil rapi 1 baris)
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
           child: Row(
             children: [
-              // Item 1: Data Tanaman
               _buildMenuItem(
                 context,
                 title: 'Data Tanaman',
@@ -40,13 +35,11 @@ class MainMenuSection extends StatelessWidget {
                 iconColor: AppColors.homeMenuSproutIcon,
                 fallbackIcon: Icons.eco_outlined,
                 onTap: () {
-                  // Switch to Tanaman tab
                   context.read<NavigationProvider>().setIndex(1);
                 },
               ),
               const SizedBox(width: 10),
 
-              // Item 2: Riwayat Scan
               _buildMenuItem(
                 context,
                 title: 'Riwayat Scan',
@@ -55,13 +48,11 @@ class MainMenuSection extends StatelessWidget {
                 iconColor: AppColors.homeMenuClockIcon,
                 fallbackIcon: Icons.history_rounded,
                 onTap: () {
-                  // Switch to Riwayat tab
                   context.read<NavigationProvider>().setIndex(3);
                 },
               ),
               const SizedBox(width: 10),
 
-              // Item 3: Rencana Rawat
               _buildMenuItem(
                 context,
                 title: 'Rencana Rawat',
@@ -74,7 +65,6 @@ class MainMenuSection extends StatelessWidget {
               ),
               const SizedBox(width: 10),
 
-              // Item 4: Monitoring
               _buildMenuItem(
                 context,
                 title: 'Monitoring',
@@ -83,7 +73,6 @@ class MainMenuSection extends StatelessWidget {
                 iconColor: AppColors.homeMenuActivityIcon,
                 fallbackIcon: Icons.show_chart_rounded,
                 onTap: () {
-                  // Switch to Monitor tab
                   context.read<NavigationProvider>().setIndex(4);
                 },
               ),
@@ -126,7 +115,6 @@ class MainMenuSection extends StatelessWidget {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              // Circle 44x44
               Container(
                 width: 42,
                 height: 42,
@@ -156,7 +144,6 @@ class MainMenuSection extends StatelessWidget {
               ),
               const SizedBox(height: 8),
 
-              // Title (1 baris rapi)
               FittedBox(
                 fit: BoxFit.scaleDown,
                 child: Text(

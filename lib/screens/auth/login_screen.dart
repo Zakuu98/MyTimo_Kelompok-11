@@ -10,7 +10,6 @@ import '../main_navigation_screen.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
 
-/// Login Screen MyTimo sesuai Desain Figma (Frame: login)
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -72,7 +71,6 @@ class _LoginScreenState extends State<LoginScreen> {
         backgroundColor: AppColors.signUpBackground,
         body: Stack(
           children: [
-            // 1. Header Photo & Farm Green Gradient Overlay (330px per Figma)
             Positioned(
               top: 0,
               left: 0,
@@ -97,7 +95,6 @@ class _LoginScreenState extends State<LoginScreen> {
               ),
             ),
 
-            // 2. Scrollable Content Area (Header Texts + White Sheet)
             SafeArea(
               top: false,
               bottom: true,
@@ -105,7 +102,6 @@ class _LoginScreenState extends State<LoginScreen> {
                 physics: const ClampingScrollPhysics(),
                 child: Column(
                   children: [
-                    // Header Content Area
                     SafeArea(
                       bottom: false,
                       child: Padding(
@@ -114,7 +110,6 @@ class _LoginScreenState extends State<LoginScreen> {
                           children: [
                             const SizedBox(height: 8),
 
-                            // Back Button (40x40 circle with rgba(255, 255, 255, 0.2))
                             Row(
                               children: [
                                 Material(
@@ -142,7 +137,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                             const SizedBox(height: 12),
 
-                            // Logo Squircle (68x68, radius 20, gradient #DF4B2C -> #E89746, shadow)
                             Container(
                               width: 68,
                               height: 68,
@@ -209,7 +203,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                             const SizedBox(height: 4),
 
-                            // Subtitle: Pantau Kesehatan Tanaman Kamu (Inter 13px)
                             Text(
                               'Pantau Kesehatan Tanaman Kamu',
                               textAlign: TextAlign.center,
@@ -227,7 +220,6 @@ class _LoginScreenState extends State<LoginScreen> {
                       ),
                     ),
 
-                    // White Bottom Sheet Panel (Top radius 32, shadow)
                     Container(
                       width: double.infinity,
                       constraints: BoxConstraints(
@@ -250,7 +242,6 @@ class _LoginScreenState extends State<LoginScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            // 1. Email Input
                             AppTextField(
                               label: 'Email',
                               hintText: 'nama@email.com',
@@ -271,7 +262,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 fontFamily: 'Inter',
                                 fontSize: 15,
                                 fontWeight: FontWeight.w400,
-                                color: Color(0x75000000), // rgba(0, 0, 0, 0.46)
+                                color: Color(0x75000000),
                               ),
                               validator: (val) {
                                 if (val == null || val.trim().isEmpty) {
@@ -291,7 +282,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                             const SizedBox(height: 18),
 
-                            // 2. Kata Sandi Input
                             AppTextField(
                               label: 'Kata Sandi',
                               hintText: '••••••••',
@@ -312,7 +302,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                 fontFamily: 'Inter',
                                 fontSize: 15,
                                 fontWeight: FontWeight.w400,
-                                color: Color(0x75000000), // rgba(0, 0, 0, 0.46)
+                                color: Color(0x75000000),
                               ),
                               textInputAction: TextInputAction.done,
                               suffixIcon: IconButton(
@@ -351,7 +341,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                             const SizedBox(height: 12),
 
-                            // Lupa Kata Sandi? (Right aligned text link in #178401)
                             Align(
                               alignment: Alignment.centerRight,
                               child: GestureDetector(
@@ -370,14 +359,13 @@ class _LoginScreenState extends State<LoginScreen> {
                                       fontFamily: 'Inter',
                                       fontSize: 13,
                                       fontWeight: FontWeight.w700,
-                                      color: AppColors.loginForgotPasswordGreen, // #178401
+                                      color: AppColors.loginForgotPasswordGreen,
                                     ),
                                   ),
                                 ),
                               ),
                             ),
 
-                            // Error Message from AuthProvider (e.g. Akun belum terdaftar)
                             Consumer<AuthProvider>(
                               builder: (context, auth, _) {
                                 if (auth.errorMessage != null) {
@@ -399,7 +387,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                             const SizedBox(height: 24),
 
-                            // Tombol Masuk (Gradient #389D33 -> #178401, radius 28, shadow)
                             Consumer<AuthProvider>(
                               builder: (context, auth, _) {
                                 return Container(
@@ -449,7 +436,6 @@ class _LoginScreenState extends State<LoginScreen> {
 
                             const SizedBox(height: 28),
 
-                            // Footer: Belum punya akun? Daftar
                             Center(
                               child: GestureDetector(
                                 onTap: () {
@@ -472,7 +458,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                       TextSpan(
                                         text: 'Daftar',
                                         style: const TextStyle(
-                                          color: AppColors.signUpInputBorder, // #DF4B2C
+                                          color: AppColors.signUpInputBorder,
                                           fontWeight: FontWeight.w700,
                                         ),
                                       ),

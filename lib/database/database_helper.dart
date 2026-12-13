@@ -1,8 +1,6 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-/// Pusat pengelolaan database lokal SQLite untuk seluruh modul MyTimo
-/// sesuai Data Requirements (Section 2.5) dan Notification (Section 2.9) PRD REVISI NEW.
 class DatabaseHelper {
   DatabaseHelper._internal();
 
@@ -14,7 +12,6 @@ class DatabaseHelper {
 
   Database? _database;
 
-  /// Mengambil instance database (lazy singleton).
   Future<Database> get database async {
     if (_database != null) return _database!;
     _database = await _initDatabase();
@@ -69,7 +66,6 @@ class DatabaseHelper {
   }
 
   Future<void> _onCreate(Database db, int version) async {
-    // 1. Tabel Users (Akun & Profil Pengguna)
     await db.execute('''
       CREATE TABLE users (
         id TEXT PRIMARY KEY,
@@ -83,7 +79,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 2. Tabel Plants (Modul 1: Data Tanaman - penghubung seluruh aktivitas)
     await db.execute('''
       CREATE TABLE plants (
         id TEXT PRIMARY KEY,
@@ -103,7 +98,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 3. Tabel Scan History (Modul 1: Riwayat Pemindaian & Citra Tanaman)
     await db.execute('''
       CREATE TABLE scan_history (
         id TEXT PRIMARY KEY,
@@ -123,7 +117,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 4. Tabel Diagnoses (Modul 2: Hasil Diagnosis AI On-Device)
     await db.execute('''
       CREATE TABLE diagnoses (
         id TEXT PRIMARY KEY,
@@ -140,7 +133,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 5. Tabel Diseases (Data Referensi Penyakit Tomat)
     await db.execute('''
       CREATE TABLE diseases (
         id TEXT PRIMARY KEY,
@@ -154,7 +146,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 6. Tabel Treatment Plans (Modul 3: Rencana Penanganan)
     await db.execute('''
       CREATE TABLE treatment_plans (
         id TEXT PRIMARY KEY,
@@ -172,7 +163,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 7. Tabel Treatment Steps (Modul 3: Langkah & Progres Tindakan)
     await db.execute('''
       CREATE TABLE treatment_steps (
         id TEXT PRIMARY KEY,
@@ -185,7 +175,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 8. Tabel Monitoring Records (Modul 4: Data Monitoring & Analisis)
     await db.execute('''
       CREATE TABLE monitoring_records (
         id TEXT PRIMARY KEY,
@@ -201,7 +190,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 9. Tabel Notifications (Section 2.9: Penyimpanan & Status Notifikasi Lokal)
     await db.execute('''
       CREATE TABLE notifications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -218,7 +206,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 10. Tabel Metadata Aplikasi (Flag seed satu kali agar data bawaan yang dihapus tidak dibuat ulang)
     await db.execute('''
       CREATE TABLE IF NOT EXISTS app_meta (
         key TEXT PRIMARY KEY,
@@ -246,10 +233,6 @@ class DatabaseHelper {
       conflictAlgorithm: ConflictAlgorithm.replace,
     );
   }
-
-  // ===========================================================================
-  // Helper CRUD Umum untuk Seluruh Modul
-  // ===========================================================================
 
   Future<int> insert(String table, Map<String, dynamic> data) async {
     final db = await database;

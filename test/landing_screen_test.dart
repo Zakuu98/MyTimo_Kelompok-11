@@ -39,17 +39,13 @@ void main() {
       await tester.pumpWidget(buildTestableApp(screenSize: const Size(390, 844)));
       await tester.pumpAndSettle();
 
-      // Check title
       expect(find.text('MyTimo App'), findsOneWidget);
 
-      // Check subtitle
       expect(find.text('Deteksi Penyakit Tomat Secepat Kilat\ndengan AI'), findsOneWidget);
 
-      // Check buttons
       expect(find.text('Mulai Sekarang'), findsOneWidget);
       expect(find.text('Masuk ke Akun Anda'), findsOneWidget);
 
-      // Verify no overflow errors
       expect(tester.takeException(), isNull);
     });
 
@@ -61,7 +57,6 @@ void main() {
       await tester.pumpWidget(buildTestableApp(screenSize: const Size(360, 640)));
       await tester.pumpAndSettle();
 
-      // Ensure no overflow
       expect(tester.takeException(), isNull);
       expect(find.text('MyTimo App'), findsOneWidget);
       expect(find.text('Mulai Sekarang'), findsOneWidget);

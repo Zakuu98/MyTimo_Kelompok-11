@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 
-/// Reusable card container with subtle shadow, rounded corners, and customizable padding
 class AppCard extends StatelessWidget {
   final Widget child;
   final EdgeInsetsGeometry padding;

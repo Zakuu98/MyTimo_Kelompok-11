@@ -2,44 +2,29 @@ import 'diagnosis_summary.dart';
 import 'progress_trend.dart';
 import 'timeline_models.dart';
 
-/// Status kelayakan perbandingan dua pemeriksaan pada Halaman 29_Perbandingan.
 enum ComparisonStatus {
-  /// Dua pemeriksaan valid dari tanaman yang sama dan berbeda waktu/scan.
   ready,
 
-  /// Riwayat diagnosis valid tanaman kurang dari 2 pemeriksaan (0 atau 1).
   notEnoughData,
 
-  /// Salah satu atau kedua scanId tidak ditemukan di riwayat tanaman ini
-  /// (berasal dari tanaman lain atau ID tidak dikenal).
   notSamePlant,
 
-  /// Salah satu pemeriksaan ditemukan namun belum memiliki diagnosis valid.
   missingDiagnosis,
 
-  /// Kedua pilihan menunjuk pada scanId pemeriksaan yang sama.
   sameExam,
 }
 
-/// Hasil kalkulasi perbandingan antara Titik A ([older]) dan Titik B ([newer]).
 class ComparisonResult {
-  /// Pemeriksaan yang lebih lama (selalu Titik A).
   final TimelineEntry older;
 
-  /// Pemeriksaan yang lebih baru (selalu Titik B).
   final TimelineEntry newer;
 
-  /// Tren perkembangan kondisi dari [older] ke [newer].
   final ProgressTrend trend;
 
-  /// Apakah diagnosis [older] tergolong sehat.
   final bool olderHealthy;
 
-  /// Apakah diagnosis [newer] tergolong sehat.
   final bool newerHealthy;
 
-  /// Ringkasan tindakan penanganan yang tercatat setelah Titik A ([older.treatmentSummary]).
-  /// Bernilai `null` jika tidak ada atau kosong.
   final String? treatmentAfterOlder;
 
   const ComparisonResult({
@@ -73,17 +58,10 @@ class ComparisonResult {
       treatmentAfterOlder.hashCode;
 }
 
-/// Mengecek apakah sebuah [DiagnosisSummary] memiliki data diagnosis valid.
 bool _hasValidDiagnosis(DiagnosisSummary diagnosis) {
   return diagnosis.diseaseName.trim().isNotEmpty && diagnosis.confidence > 0;
 }
 
-/// Fungsi murni untuk menentukan [ComparisonStatus] dari riwayat [history]
-/// dan pasangan ID pemeriksaan [olderId] serta [newerId].
-///
-/// Parameter opsional [pendingDiagnosisScanIds] dapat digunakan untuk menandai
-/// ID pemeriksaan milik tanaman ini yang sudah dipindai tetapi belum memiliki
-/// hasil diagnosis valid dari modul Anggota 2.
 ComparisonStatus resolveComparisonStatus(
   List<DiagnosisSummary> history,
   String? olderId,
@@ -127,14 +105,6 @@ ComparisonStatus resolveComparisonStatus(
   return ComparisonStatus.ready;
 }
 
-/// Fungsi murni untuk membangun [ComparisonResult] dari daftar [entries]
-/// (hasil [buildTimelineEntries]) dan dua ID pemeriksaan [olderId], [newerId].
-///
-/// Mengurutkan otomatis berdasarkan TANGGAL sehingga yang lebih lama selalu
-/// menjadi Titik A ([ComparisonResult.older]) dan yang lebih baru menjadi Titik B
-/// ([ComparisonResult.newer]), tidak bergantung pada urutan argumen atau klik.
-///
-/// Mengembalikan `null` jika salah satu ID tidak ditemukan atau kedua ID sama.
 ComparisonResult? buildComparison(
   List<TimelineEntry> entries,
   String olderId,
@@ -152,7 +122,6 @@ ComparisonResult? buildComparison(
 
   if (first == null || second == null) return null;
 
-  // Tentukan mana yang lebih lama berdasarkan tanggal (jika sama persis, pakai sequenceNumber).
   final bool firstIsOlder;
   if (first.diagnosis.date.isAtSameMomentAs(second.diagnosis.date)) {
     firstIsOlder = first.sequenceNumber <= second.sequenceNumber;

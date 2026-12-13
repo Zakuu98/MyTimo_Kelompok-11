@@ -1,14 +1,6 @@
 import 'package:flutter/material.dart';
 import '../monitoring_constants.dart';
 
-/// Ilustrasi Pot Tanaman dengan Tunas untuk kondisi Empty State
-/// Mengikuti spesifikasi visual dan warna Figma di [MonitoringConstants]:
-/// - Bayangan bawah: potGroundShadow
-/// - Pot terakota: potBody, potShadow, potRim, potSoil
-/// - Tunas: primaryActionGreen, sproutLightGreen
-///
-/// TODO: Dapat digantikan dengan `SvgPicture.asset('assets/images/illustration_empty_plant.svg')`
-/// jika aset SVG resmi sudah diekspor dari Figma.
 class PlantPotEmptyIllustration extends StatelessWidget {
   final double width;
   final double height;
@@ -38,7 +30,6 @@ class _PlantPotPainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // 1. Bayangan dasar lantai (soft ellipse di bawah pot)
     final shadowPaint = Paint()
       ..color = MonitoringConstants.potGroundShadow
       ..style = PaintingStyle.fill;
@@ -51,7 +42,6 @@ class _PlantPotPainter extends CustomPainter {
       shadowPaint,
     );
 
-    // 2. Badan Pot (Trapezoid: lebar atas ~0.65w, lebar bawah ~0.50w)
     final potPath = Path();
     final potTopY = h * 0.58;
     final potBottomY = h * 0.90;
@@ -71,7 +61,6 @@ class _PlantPotPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     canvas.drawPath(potPath, potPaint);
 
-    // Sisi bayangan pot (sebelah kanan lebih gelap potShadow dengan opacity)
     final potShadowPath = Path();
     potShadowPath.moveTo(w * 0.50, potTopY);
     potShadowPath.lineTo(potTopRightX, potTopY);
@@ -84,7 +73,6 @@ class _PlantPotPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     canvas.drawPath(potShadowPath, potShadowPaint);
 
-    // 3. Bibir Pot (Rim atas: rounded rectangle potRim dengan border potShadow)
     final rimRect = RRect.fromRectAndRadius(
       Rect.fromCenter(
         center: Offset(w * 0.5, potTopY),
@@ -104,7 +92,6 @@ class _PlantPotPainter extends CustomPainter {
     canvas.drawRRect(rimRect, rimPaint);
     canvas.drawRRect(rimRect, rimBorderPaint);
 
-    // 4. Tanah di dalam pot (oval gelap potSoil)
     final soilPaint = Paint()
       ..color = MonitoringConstants.potSoil
       ..style = PaintingStyle.fill;
@@ -117,7 +104,6 @@ class _PlantPotPainter extends CustomPainter {
       soilPaint,
     );
 
-    // 5. Batang Tunas Melengkung Putus-Putus (Dashed stem primaryActionGreen)
     final stemPaint = Paint()
       ..color = MonitoringConstants.primaryActionGreen
       ..style = PaintingStyle.stroke
@@ -139,7 +125,6 @@ class _PlantPotPainter extends CustomPainter {
       canvas.drawLine(p1, Offset((p1.dx + p2.dx) / 2, (p1.dy + p2.dy) / 2), stemPaint);
     }
 
-    // 6. Daun Kiri (primaryActionGreen, hijau tua)
     final leftLeafPath = Path();
     leftLeafPath.moveTo(w * 0.48, h * 0.34);
     leftLeafPath.quadraticBezierTo(w * 0.38, h * 0.30, w * 0.40, h * 0.24);
@@ -151,7 +136,6 @@ class _PlantPotPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     canvas.drawPath(leftLeafPath, leafLeftPaint);
 
-    // 7. Daun Kanan (sproutLightGreen, hijau muda)
     final rightLeafPath = Path();
     rightLeafPath.moveTo(w * 0.51, h * 0.30);
     rightLeafPath.quadraticBezierTo(w * 0.62, h * 0.26, w * 0.60, h * 0.20);
@@ -163,7 +147,6 @@ class _PlantPotPainter extends CustomPainter {
       ..style = PaintingStyle.fill;
     canvas.drawPath(rightLeafPath, leafRightPaint);
 
-    // 8. Kilau / Sparkle aksen tunas (bintang/cross kecil di atas daun)
     final sparklePaint = Paint()
       ..color = MonitoringConstants.sproutLightGreen
       ..style = PaintingStyle.stroke

@@ -1,13 +1,11 @@
-/// Model ringkas tanaman untuk kebutuhan Modul 4 (Read-Only).
-/// Menyimpan identitas tanaman milik Anggota 1 untuk ditampilkan di dashboard.
 class PlantSummary {
   final String id;
   final String name;
   final String? imagePath;
-  final String? photoPath; // Field opsional foto tanaman milik Anggota 1
+  final String? photoPath;
   final bool isActive;
-  final int scanCount; // Jumlah pemeriksaan untuk ditampilkan pada dropdown
-  final DateTime? plantedDate; // Tanggal tanam untuk menghitung umur HST milik Anggota 1
+  final int scanCount;
+  final DateTime? plantedDate;
 
   const PlantSummary({
     required this.id,
@@ -19,7 +17,6 @@ class PlantSummary {
     this.plantedDate,
   });
 
-  /// Mengambil path foto (mengutamakan photoPath, lalu imagePath)
   String? get effectivePhotoPath => photoPath ?? imagePath;
 
   PlantSummary copyWith({

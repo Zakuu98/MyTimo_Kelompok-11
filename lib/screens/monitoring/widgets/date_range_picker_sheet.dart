@@ -6,12 +6,6 @@ import '../monitoring_constants.dart';
 import 'monitoring_date_helper.dart';
 import 'monitoring_gradient_button.dart';
 
-/// Bottom sheet pemilih rentang tanggal khusus Modul 4 (pengganti `showDateRangePicker` sistem).
-///
-/// Menyediakan chip preset cepat (`7 Hari`, `30 Hari`, `90 Hari`, `Bulan Ini`, `Semua`),
-/// dua kolom indikator `"Mulai"` & `"Sampai"`, kalender satu bulan berbahasa Indonesia (Sen-Min)
-/// dengan penanda titik hijau untuk tanggal yang memiliki data diagnosis,
-/// serta tombol `"Batal"` dan `"Terapkan"`.
 class DateRangePickerSheet extends StatefulWidget {
   final DateRange initialRange;
   final DateTime now;
@@ -62,7 +56,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
       widget.earliestDiagnosisDate,
     );
 
-    // Tampilkan bulan akhir rentang awal (bulan berjalan untuk preset default)
     _displayedYear = initEnd.year;
     _displayedMonth = initEnd.month;
   }
@@ -117,7 +110,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
     setState(() {
       _activePreset = preset;
       _selection = RangeSelection(start: startDay, end: endDay);
-      // Lompat kalender ke bulan tanggal awal rentang
       _displayedYear = startDay.year;
       _displayedMonth = startDay.month;
     });
@@ -128,7 +120,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
 
     setState(() {
       _selection = applyDayTap(_selection, day);
-      // Memilih tanggal manual menonaktifkan semua chip preset
       _activePreset = null;
     });
   }
@@ -171,7 +162,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // 1. Handle & Judul
               Center(
                 child: Container(
                   width: MonitoringConstants.datePickerHandleWidth,
@@ -195,7 +185,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
 
               const SizedBox(height: AppSizes.p14),
 
-              // 2. Chip Pilihan Cepat
               Wrap(
                 spacing: AppSizes.p8,
                 runSpacing: AppSizes.p8,
@@ -207,17 +196,14 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
 
               const SizedBox(height: AppSizes.p16),
 
-              // 3. Kolom "Mulai" & "Sampai" dengan panah di tengah
               _buildStartEndDisplay(isEditingStart),
 
               const SizedBox(height: AppSizes.p16),
 
-              // 4. Kalender Satu Bulan (Sen-Min)
               _buildCalendarSection(),
 
               const SizedBox(height: AppSizes.p10),
 
-              // Keterangan titik hijau
               Row(
                 children: [
                   Container(
@@ -243,7 +229,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
 
               const SizedBox(height: AppSizes.p20),
 
-              // 5. Tombol Bawah: "Batal" (merah pil) & "Terapkan" (gradien hijau)
               Row(
                 children: [
                   Expanded(
@@ -420,7 +405,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
     return Column(
       mainAxisSize: MainAxisSize.min,
       children: [
-        // Baris navigasi bulan ("November 2026")
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
@@ -458,7 +442,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
 
         const SizedBox(height: AppSizes.p4),
 
-        // Baris nama hari Sen-Min
         Row(
           children: MonitoringDateHelper.shortWeekdays.map((dayName) {
             return Expanded(
@@ -482,7 +465,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
 
         const SizedBox(height: AppSizes.p4),
 
-        // Grid tanggal per baris minggu
         for (int row = 0; row < rowCount; row++)
           Padding(
             padding: const EdgeInsets.symmetric(vertical: 2.0),
@@ -542,7 +524,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
           child: Stack(
             alignment: Alignment.center,
             children: [
-              // Strip hijau muda memanjang untuk rentang terpilih (termasuk lintas bulan)
               if (inRange && !isSingleDay)
                 Positioned.fill(
                   top: 4.0,
@@ -561,7 +542,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
                   ),
                 ),
 
-              // Lingkaran hijau penuh untuk ujung awal/akhir rentang
               if (isEndpoint)
                 Container(
                   width: MonitoringConstants.calendarDayCircleSize,
@@ -572,7 +552,6 @@ class _DateRangePickerSheetState extends State<DateRangePickerSheet> {
                   ),
                 ),
 
-              // Angka tanggal & titik penanda data diagnosis
               Column(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [

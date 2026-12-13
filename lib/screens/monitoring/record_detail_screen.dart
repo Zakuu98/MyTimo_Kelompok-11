@@ -21,11 +21,6 @@ import 'widgets/monitoring_bottom_nav_bar.dart';
 import 'widgets/monitoring_date_helper.dart';
 import 'widgets/monitoring_sub_header.dart';
 
-/// Halaman 31e_Detail_Record.
-///
-/// Hasil `Navigator.pop`:
-/// - `true` bila record dihapus dari halaman ini.
-/// - tanpa hasil (null) bila kembali biasa.
 class RecordDetailScreen extends StatefulWidget {
   final String recordId;
   final PlantRepositoryInterface plantRepository;
@@ -33,7 +28,6 @@ class RecordDetailScreen extends StatefulWidget {
   final MonitoringRecordRepositoryInterface? recordRepository;
   final bool showDebugControls;
 
-  /// Callback ke form Edit Record (dibuat di halaman berikutnya).
   final Future<void> Function(MonitoringRecord record)? onEditRecord;
 
   const RecordDetailScreen({
@@ -70,7 +64,6 @@ class _RecordDetailScreenState extends State<RecordDetailScreen> {
     _reload();
   }
 
-  /// Memuat ulang record, tanaman, dan diagnosis terkait.
   Future<void> _reload() async {
     if (mounted) setState(() => _isLoading = true);
 

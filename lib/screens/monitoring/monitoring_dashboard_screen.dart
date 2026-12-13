@@ -29,13 +29,6 @@ import 'recap_screen.dart';
 import 'statistics_screen.dart';
 import 'timeline_screen.dart';
 
-/// Halaman Dashboard Monitoring Tanaman (Modul 4)
-///
-/// Halaman ini mendukung alur FSM 4 kondisi melalui fungsi murni [resolveDashboardCondition]:
-/// 1. [MonitoringDashboardCondition.noPlant] (Halaman 27_Belum_Ada_Tanaman)
-/// 2. [MonitoringDashboardCondition.hasPlantsNoDiagnosis] (Halaman 27_Belum_Ada_Pemeriksaan)
-/// 3. [MonitoringDashboardCondition.singleDiagnosis] (Halaman 27_Baru_1_Pemeriksaan)
-/// 4. [MonitoringDashboardCondition.multipleDiagnosis] (Dua pemeriksaan atau lebih, semua fitur aktif)
 class MonitoringDashboardScreen extends StatefulWidget {
   final PlantRepositoryInterface plantRepository;
   final ScanCountRepositoryInterface scanCountRepository;
@@ -82,7 +75,6 @@ class MonitoringDashboardScreen extends StatefulWidget {
 }
 
 class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
-  // Nilai awal default untuk mencegah LateInitializationError sebelum data selesai dimuat
   MonitoringDashboardCondition _currentCondition = MonitoringDashboardCondition.noPlant;
   bool _isLoading = true;
   int _plantCount = 0;
@@ -91,7 +83,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
   bool _isDropdownOpen = false;
   bool _hasUnreadNotification = true;
 
-  // Data diagnosis & treatment untuk Kondisi 3 (singleDiagnosis) dan Kondisi 4 (multipleDiagnosis)
   DiagnosisSummary? _latestDiagnosis;
   List<DiagnosisSummary> _recentDiagnoses = [];
   ProgressTrend? _progressTrend;
@@ -129,7 +120,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     super.dispose();
   }
 
-  /// Menangani toggle dropdown kartu tanaman (otomatis gulir ke atas jika sedang tergulir)
   void _handleDropdownToggle() {
     setState(() {
       _isDropdownOpen = !_isDropdownOpen;
@@ -143,7 +133,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     }
   }
 
-  /// Membaca data jumlah tanaman & data pemeriksaan secara offline melalui repository (Read-Only)
   Future<void> _loadDashboardData() async {
     setState(() => _isLoading = true);
 
@@ -162,7 +151,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         _progressTrend = null;
         _activeTreatment = null;
       } else {
-        // Ambil jumlah pemindaian aktual untuk setiap tanaman dari ScanCountRepository
         final populatedPlants = <PlantSummary>[];
         for (final plant in rawPlants) {
           final scanCount = await widget.scanCountRepository.getScanCount(plant.id);
@@ -171,7 +159,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
         _plants = populatedPlants;
 
-        // Tentukan tanaman terpilih
         if (_selectedPlant != null) {
           _selectedPlant = _plants.firstWhere(
             (p) => p.id == _selectedPlant!.id,
@@ -192,10 +179,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
         final currentExamCount = _selectedPlant!.scanCount;
 
-        // Gunakan fungsi murni untuk menentukan kondisi dashboard
         _currentCondition = resolveDashboardCondition(_plantCount, currentExamCount);
 
-        // Jika memiliki riwayat pemeriksaan (Kondisi 3 atau 4), muat diagnosis dan treatment
         if (_currentCondition == MonitoringDashboardCondition.singleDiagnosis ||
             _currentCondition == MonitoringDashboardCondition.multipleDiagnosis) {
           _recentDiagnoses = await _effectiveDiagnosisRepo.getRecentDiagnoses(_selectedPlant!.id, limit: 2);
@@ -225,14 +210,12 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     }
   }
 
-  /// Menangani klik tombol "+ Tambah Tanaman Baru" (Kondisi 1)
   void _handleAddPlant() {
     if (widget.onNavigateToAddPlant != null) {
       widget.onNavigateToAddPlant!();
       return;
     }
 
-    // DEBUG ONLY: Dialog simulasi penambahan tanaman untuk testing & review
     if (widget.showDebugControls) {
       showDialog(
         context: context,
@@ -267,7 +250,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                   _plants = [
                     const PlantSummary(
                       id: 'plant_cherry_a',
-                      name: 'Tomat Cherry Blok A', // DATA CONTOH/SAMPLE
+                      name: 'Tomat Cherry Blok A',
                       imagePath: 'assets/images/hero_tomatoes.webp',
                       isActive: true,
                       scanCount: 0,
@@ -293,17 +276,14 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     }
   }
 
-  /// Menangani klik tombol "Pindai Tanaman" (Kondisi 2)
   void _handleScanPlant() {
     final plantId = _selectedPlant?.id ?? '';
 
-    // Panggil callback navigasi eksternal jika disediakan
     if (widget.onNavigateToScan != null) {
       widget.onNavigateToScan!(plantId);
       return;
     }
 
-    // DEBUG ONLY & TODO: Navigasi ke modul pemindaian milik Anggota 1
     if (widget.showDebugControls) {
       showDialog(
         context: context,
@@ -341,7 +321,7 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                     scanId: 'scan_001',
                     diseaseName: 'Early Blight',
                     confidence: 0.94,
-                    date: DateTime(2026, 10, 6), // 06 Okt 2026
+                    date: DateTime(2026, 10, 6),
                     photoPath: null,
                   );
                   _activeTreatment = 'Semprot Fungisida Mankozeb 2g/L (Hari ke-3)';
@@ -367,7 +347,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     }
   }
 
-  /// Menangani klik kartu fitur yang terkunci (Perbandingan pada Kondisi 3)
   void _handleLockedComparisonTap() {
     showDialog(
       context: context,
@@ -410,7 +389,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     );
   }
 
-  /// Menangani klik tombol lonceng notifikasi
   void _handleNotificationTap() {
     if (widget.onNavigateToNotifications != null) {
       widget.onNavigateToNotifications!();
@@ -429,7 +407,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     );
   }
 
-  /// Menangani navigasi ke Halaman 28_Timeline_Kondisi (Dipakai bersama di Kondisi 3 dan Kondisi 4)
   void _openTimeline(String plantId) {
     if (widget.onOpenTimeline != null) {
       widget.onOpenTimeline!(plantId);
@@ -455,7 +432,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     );
   }
 
-  /// Menangani navigasi ke Halaman 29_Perbandingan (dari kartu Perbandingan di Kondisi 4).
   void _openComparison(
     String plantId, {
     String? olderScanId,
@@ -486,7 +462,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     );
   }
 
-  /// Menangani navigasi ke Halaman 30_Statistik_Diagnosis (dipakai bersama di Kondisi 3 dan Kondisi 4).
   void _openStatistics(String plantId) {
     if (widget.onOpenStatistics != null) {
       widget.onOpenStatistics!(plantId);
@@ -507,7 +482,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     );
   }
 
-  /// Menangani navigasi ke Halaman 31_Rekap_Perkembangan (dipakai bersama di Kondisi 3 dan Kondisi 4).
   void _openReport(String plantId) {
     if (widget.onOpenReport != null) {
       widget.onOpenReport!(plantId);
@@ -532,21 +506,18 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: MonitoringConstants.screenBackground, // #F3EDED
+      backgroundColor: MonitoringConstants.screenBackground,
       body: SafeArea(
-        top: false, // Membiarkan gradient header mengisi area status bar
+        top: false,
         child: Stack(
           children: [
-            // Konten Utama Layar: Tergulir utuh bersama kartu tanaman
             SingleChildScrollView(
               controller: _scrollController,
               physics: const AlwaysScrollableScrollPhysics(),
               child: Column(
                 children: [
-                  // 1. Header & Kartu Tanaman yang Dipantau (Overlap) - ikut tergulir bersama konten
                   _buildHeaderSection(),
 
-                  // 2. Konten Utama Kondisi Dashboard
                   if (_isLoading)
                     const Padding(
                       padding: EdgeInsets.symmetric(vertical: 60.0),
@@ -559,13 +530,11 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                   else
                     _buildConditionContent(),
 
-                  // Jarak ekstra di bagian bawah agar tidak tertutup bottom nav
                   const SizedBox(height: 24.0),
                 ],
               ),
             ),
 
-            // Backdrop Redup (Dimmed Overlay) saat Dropdown Tanaman Terbuka
             if (_isDropdownOpen)
               Positioned.fill(
                 child: GestureDetector(
@@ -580,7 +549,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                 ),
               ),
 
-            // Menu Dropdown Terbuka Tepat di Bawah Kartu Tanaman
             if (_isDropdownOpen && _selectedPlant != null)
               Positioned(
                 top: MediaQuery.of(context).padding.top + 14.0 + 20.0 + 16.0 + 67.0 + 24.0,
@@ -601,22 +569,18 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
           ],
         ),
       ),
-      // Bottom Navigation Bar dengan Tab 'Monitor' Aktif (opsional saat tertanam di MainNavigationScreen)
       bottomNavigationBar: widget.showBottomNav
           ? const MonitoringBottomNavBar(activeIndex: 4)
           : null,
     );
   }
 
-  /// Header Section: Mengakomodasi tumpang tindih visual (overlap) kartu tanaman pada header
-  /// Sesuai CSS Figma: Header bottom pada 122px, Card top pada 105px (overlap 17px ke atas header, menggantung 67px di bawah)
   Widget _buildHeaderSection() {
     final showPlantCard = !_isLoading &&
         _currentCondition != MonitoringDashboardCondition.noPlant &&
         _selectedPlant != null;
 
     if (!showPlantCard) {
-      // Kondisi 1: Hanya Header tanpa kartu tanaman di bawahnya (tidak merusak 27_Belum_Ada_Tanaman)
       return MonitoringHeader(
         title: 'Monitoring Tanaman',
         hasUnreadNotification: _hasUnreadNotification,
@@ -624,13 +588,12 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
       );
     }
 
-    // Kondisi 2, 3, 4: Header dengan Kartu Tanaman menumpuk di atas lengkungan bawah
     return Stack(
       clipBehavior: Clip.none,
       alignment: Alignment.topCenter,
       children: [
         Padding(
-          padding: const EdgeInsets.only(bottom: 67.0), // 67px menggantung di bawah lengkungan header
+          padding: const EdgeInsets.only(bottom: 67.0),
           child: MonitoringHeader(
             title: 'Monitoring Tanaman',
             hasUnreadNotification: _hasUnreadNotification,
@@ -654,11 +617,9 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     );
   }
 
-  /// Memilih widget berdasarkan kondisi dashboard
   Widget _buildConditionContent() {
     switch (_currentCondition) {
       case MonitoringDashboardCondition.noPlant:
-        // Halaman 27: Belum Ada Data Tanaman
         return Padding(
           padding: const EdgeInsets.symmetric(vertical: 24.0),
           child: MonitoringEmptyState(
@@ -667,7 +628,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         );
 
       case MonitoringDashboardCondition.hasPlantsNoDiagnosis:
-        // Halaman 27: Belum Ada Pemeriksaan
         return Padding(
           padding: const EdgeInsets.symmetric(horizontal: 24.0, vertical: 16.0),
           child: Column(
@@ -678,7 +638,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                 onScanPressed: _handleScanPlant,
               ),
 
-              // DEBUG ONLY: Panel kontrol untuk menguji pergantian kondisi di code review
               if (widget.showDebugControls) ...[
                 const SizedBox(height: 20),
                 Wrap(
@@ -724,16 +683,13 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
         );
 
       case MonitoringDashboardCondition.singleDiagnosis:
-        // Halaman 27: Baru 1 Pemeriksaan (Kondisi 3)
         return _buildSingleDiagnosisContent();
 
       case MonitoringDashboardCondition.multipleDiagnosis:
-        // Halaman 27: Monitoring Tanaman (Kondisi 4: >= 2 Pemeriksaan, semua fitur aktif)
         return _buildMultipleDiagnosisContent();
     }
   }
 
-  /// Membangun konten tampilan Halaman 27_Baru_1_Pemeriksaan (Kondisi 3)
   Widget _buildSingleDiagnosisContent() {
     final plantId = _selectedPlant?.id ?? '';
     final scanCount = _selectedPlant?.scanCount ?? 1;
@@ -744,13 +700,11 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Helper semantik/debug agar widget test yang memverifikasi perpindahan kondisi tetap menemukan teks ini
           if (kDebugMode)
             Offstage(
               child: Text('${_selectedPlant?.name}: 1 Pemeriksaan Tersimpan'),
             ),
 
-          // 1. Kartu Status Perkembangan Hijau (Tanpa progress bar putih)
           ProgressSummaryCard(
             title: 'Baru 1 pemeriksaan',
             diseaseName: diseaseName,
@@ -758,7 +712,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 18.0),
 
-          // 2. Judul Bagian: Fitur Analisis & Pemantauan
           const Text(
             'Fitur Analisis & Pemantauan',
             style: TextStyle(
@@ -771,8 +724,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 12.0),
 
-          // 3. Grid 2 Kolom (4 Kartu Fitur menggunakan reusable FeatureCard)
-          // Baris 1: Timeline (Aktif) & Perbandingan (TERKUNCI)
           Row(
             children: [
               Expanded(
@@ -800,7 +751,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 12.0),
 
-          // Baris 2: Statistik (Aktif) & Rekap Laporan (Aktif)
           Row(
             children: [
               Expanded(
@@ -829,10 +779,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 20.0),
 
-          // 4 & 5. Bagian Scan Terakhir + Foto Hasil Scan Terakhir
           _buildLatestScanSection(),
 
-          // DEBUG ONLY: Tombol navigasi simulasi kondisi untuk mempermudah evaluasi
           if (widget.showDebugControls) ...[
             const SizedBox(height: 24.0),
             Center(
@@ -879,22 +827,12 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
             ),
           ],
 
-          // Jarak ekstra di bagian bawah agar tidak tertutup bottom bar saat di-scroll penuh
           const SizedBox(height: 16.0),
         ],
       ),
     );
   }
 
-  /// Membangun konten tampilan Halaman 27_Monitoring_Tanaman (Kondisi 4: >= 2 Pemeriksaan)
-  ///
-  /// KOREKSI DESAIN FIGMA:
-  /// - TIDAK menampilkan progress bar putih.
-  /// - TIDAK menampilkan teks spekulatif seperti "Gejala bercak berkurang 45%".
-  /// - Menggunakan [ProgressSummaryCard.multipleDiagnosis] dengan label "STATUS PERKEMBANGAN",
-  ///   judul dinamis sesuai [ProgressTrend] (Membaik / Memburuk / Tetap), dan gradien dinamis.
-  /// - Menampilkan 4 [FeatureCard] di mana seluruh fitur aktif (Timeline, Perbandingan, Statistik, Rekap Laporan).
-  /// - Menampilkan [LatestExaminationCard] dengan badge tren status di samping nama penyakit.
   Widget _buildMultipleDiagnosisContent() {
     final plantId = _selectedPlant?.id ?? '';
     final scanCount = _selectedPlant?.scanCount ?? _recentDiagnoses.length;
@@ -911,13 +849,11 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Helper semantik/debug agar widget test yang memverifikasi perpindahan kondisi tetap menemukan teks ini
           if (kDebugMode)
             Offstage(
               child: Text('${_selectedPlant?.name}: $scanCount Pemeriksaan Tersimpan'),
             ),
 
-          // 1. Kartu Status Perkembangan (Varian Multiple Diagnosis dengan gradien dinamis sesuai trend)
           ProgressSummaryCard.multipleDiagnosis(
             trend: trend,
             examCount: scanCount,
@@ -927,7 +863,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 18.0),
 
-          // 2. Judul Bagian: Fitur Analisis & Pemantauan
           const Text(
             'Fitur Analisis & Pemantauan',
             style: TextStyle(
@@ -940,8 +875,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 12.0),
 
-          // 3. Grid 2 Kolom (4 Kartu Fitur menggunakan reusable FeatureCard - SEMUA AKTIF)
-          // Baris 1: Timeline (Aktif) & Perbandingan (SEKARANG SUDAH AKTIF)
           Row(
             children: [
               Expanded(
@@ -970,7 +903,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 12.0),
 
-          // Baris 2: Statistik (Aktif) & Rekap Laporan (Aktif)
           Row(
             children: [
               Expanded(
@@ -999,10 +931,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
 
           const SizedBox(height: 20.0),
 
-          // 4 & 5. Bagian Scan Terakhir + Foto Hasil Scan Terakhir
           _buildLatestScanSection(trend: _progressTrend),
 
-          // DEBUG ONLY: Tombol navigasi simulasi kondisi untuk mempermudah evaluasi & testing
           if (widget.showDebugControls) ...[
             const SizedBox(height: 24.0),
             Center(
@@ -1041,7 +971,6 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
             ),
           ],
 
-          // Jarak ekstra di bagian bawah agar tidak tertutup bottom bar saat di-scroll penuh
           const SizedBox(height: 16.0),
         ],
       ),

@@ -1,4 +1,3 @@
-/// Model informasi cuaca dan ringkasan metrik dashboard
 class WeatherStatModel {
   final String location;
   final String temperature;
@@ -20,7 +19,6 @@ class WeatherStatModel {
     required this.activeThreatCount,
   });
 
-  /// Jumlah tanaman/deteksi sehat
   int get healthyDetections =>
       (totalDetections - activeThreatCount).clamp(0, totalDetections);
 

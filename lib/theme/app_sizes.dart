@@ -1,10 +1,8 @@
 import 'package:flutter/material.dart';
 
-/// Spacing, radius, and sizing constants for MyTimo
 class AppSizes {
   AppSizes._();
 
-  // Spacing / Margins / Paddings
   static const double p2 = 2.0;
   static const double p4 = 4.0;
   static const double p6 = 6.0;
@@ -21,7 +19,6 @@ class AppSizes {
   static const double p40 = 40.0;
   static const double p48 = 48.0;
 
-  // Border Radii
   static const double radiusXS = 6.0;
   static const double radiusS = 8.0;
   static const double radiusM = 12.0;
@@ -37,7 +34,6 @@ class AppSizes {
   static const BorderRadius rounded2XL = BorderRadius.all(Radius.circular(radius2XL));
   static const BorderRadius roundedFull = BorderRadius.all(Radius.circular(radiusFull));
 
-  // Component Dimensions
   static const double buttonHeight = 52.0;
   static const double buttonHeightSmall = 38.0;
   static const double inputHeight = 50.0;
@@ -47,7 +43,6 @@ class AppSizes {
   static const double iconSizeMedium = 22.0;
   static const double iconSizeLarge = 28.0;
 
-  // Shadows
   static const List<BoxShadow> cardShadow = [
     BoxShadow(
       color: Color(0x0A000000),

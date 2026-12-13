@@ -4,8 +4,6 @@ import '../../providers/auth_provider.dart';
 import '../../theme/app_colors.dart';
 import 'edit_profile_screen.dart';
 
-/// Halaman Profil Pengguna MyTimo
-/// Dapat diakses dari ikon avatar pada Header Beranda.
 class ProfileScreen extends StatelessWidget {
   const ProfileScreen({super.key});
 
@@ -18,7 +16,6 @@ class ProfileScreen extends StatelessWidget {
       backgroundColor: AppColors.background,
       body: Column(
         children: [
-          // Header Gradient Hijau Konsisten
           Container(
             width: double.infinity,
             decoration: const BoxDecoration(
@@ -84,7 +81,6 @@ class ProfileScreen extends StatelessWidget {
             ),
           ),
 
-          // Konten Utama
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -92,7 +88,6 @@ class ProfileScreen extends StatelessWidget {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.stretch,
                 children: [
-                  // 1. Kartu Identitas Utama
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
@@ -108,7 +103,6 @@ class ProfileScreen extends StatelessWidget {
                     ),
                     child: Column(
                       children: [
-                        // Foto Profil
                         Container(
                           width: 88,
                           height: 88,
@@ -126,7 +120,6 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 14),
 
-                        // Nama Lengkap
                         Text(
                           user.name,
                           textAlign: TextAlign.center,
@@ -139,7 +132,6 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 4),
 
-                        // Email
                         Text(
                           user.email,
                           textAlign: TextAlign.center,
@@ -151,7 +143,6 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 10),
 
-                        // Badge Lokasi Kebun
                         Container(
                           padding: const EdgeInsets.symmetric(
                             horizontal: 12,
@@ -188,7 +179,6 @@ class ProfileScreen extends StatelessWidget {
                         ),
                         const SizedBox(height: 18),
 
-                        // Tombol Edit Profil
                         Container(
                           width: double.infinity,
                           height: 48,
@@ -247,7 +237,6 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 16),
 
-                  // 2. Kartu Detail Informasi Akun
                   Container(
                     padding: const EdgeInsets.all(18),
                     decoration: BoxDecoration(
@@ -302,7 +291,6 @@ class ProfileScreen extends StatelessWidget {
                   ),
                   const SizedBox(height: 20),
 
-                  // 3. Tombol Keluar Akun
                   SizedBox(
                     height: 50,
                     child: OutlinedButton.icon(

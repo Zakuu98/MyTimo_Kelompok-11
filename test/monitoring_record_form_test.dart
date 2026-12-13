@@ -43,9 +43,6 @@ DiagnosisSummary _diag(
 void main() {
   final fixedNow = DateTime(2026, 10, 20, 10, 0);
 
-  // ---------------------------------------------------------------------------
-  // 1. Unit Test – Logika Murni Form Record (monitoring_record_models.dart)
-  // ---------------------------------------------------------------------------
   group('1. Unit Test Logika Murni Form Monitoring Record', () {
     test('suggestStatus mengembalikan Membaik, Memburuk, Tetap, dan null untuk scan pertama', () {
       final dPrev = fixedNow.subtract(const Duration(days: 10));
@@ -56,23 +53,18 @@ void main() {
       final healthyCurr = _diag('s3', 'Sehat', dCurr);
       final infectedCurr = _diag('s4', 'Late Blight', dCurr);
 
-      // Terinfeksi -> Sehat => Membaik
       expect(suggestStatus(infectedPrev, healthyCurr), RecordStatus.improved);
 
-      // Sehat -> Terinfeksi => Memburuk
       expect(suggestStatus(healthyPrev, infectedCurr), RecordStatus.worsened);
 
-      // Terinfeksi -> Terinfeksi (atau Sehat -> Sehat) => Tetap
       expect(suggestStatus(infectedPrev, infectedCurr), RecordStatus.same);
       expect(suggestStatus(healthyPrev, healthyCurr), RecordStatus.same);
 
-      // Pemeriksaan pertama (previous == null) => null
       expect(suggestStatus(null, infectedCurr), isNull);
       expect(suggestStatus(null, healthyCurr), isNull);
     });
 
     test('validateRecordForm memvalidasi status kosong, tanggal masa depan, dan input valid', () {
-      // Status kosong
       expect(
         validateRecordForm(
           date: fixedNow,
@@ -82,7 +74,6 @@ void main() {
         'Status perkembangan wajib dipilih.',
       );
 
-      // Tanggal melewati hari ini
       expect(
         validateRecordForm(
           date: fixedNow.add(const Duration(days: 1)),
@@ -92,7 +83,6 @@ void main() {
         'Tanggal pemeriksaan tidak boleh melewati hari ini.',
       );
 
-      // Tanggal null
       expect(
         validateRecordForm(
           date: null,
@@ -102,7 +92,6 @@ void main() {
         'Tanggal pemeriksaan wajib diisi.',
       );
 
-      // Hari ini (jam lebih malam di hari yang sama tetap valid) & kemarin valid
       expect(
         validateRecordForm(
           date: DateTime(fixedNow.year, fixedNow.month, fixedNow.day, 23, 59),
@@ -122,9 +111,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 2. Widget Test – MonitoringRecordFormScreen (Tambah & Edit)
-  // ---------------------------------------------------------------------------
   group('2. Widget Test MonitoringRecordFormScreen', () {
     const plantId = 'plant_cherry_a';
 
@@ -133,13 +119,11 @@ void main() {
         delay: Duration.zero,
         sampleHistories: {
           plantId: [
-            // Terbaru: Scan #2 (Sehat, setelah Early Blight -> Membaik)
             _diag(
               'scan_002',
               'Sehat',
               fixedNow.subtract(const Duration(days: 2)),
             ),
-            // Pertama: Scan #1 (Early Blight, tanpa pembanding)
             _diag(
               'scan_001',
               'Early Blight',
@@ -231,7 +215,6 @@ void main() {
       expect(find.text('Status perkembangan wajib dipilih.'), findsOneWidget);
       expect(await repo.getRecords(plantId), isEmpty);
 
-      // Pilih status -> pesan error langsung hilang
       await scrollAndTap(tester, find.byKey(const Key('record_form_status_field')));
       await scrollAndTap(tester, find.text('Tetap').last);
 
@@ -243,12 +226,10 @@ void main() {
       setPhoneSurface(tester);
       await pumpForm(tester);
 
-      // Pilih Scan #1 (pemeriksaan pertama, tidak punya pembanding) -> status tetap kosong
       await scrollAndTap(tester, find.byKey(const Key('record_form_scan_field')));
       await scrollAndTap(tester, find.textContaining('Scan #1').last);
       expect(find.text('Pilih status perkembangan'), findsOneWidget);
 
-      // Pilih Scan #2 (Early Blight -> Sehat) -> status otomatis terisi Membaik
       await scrollAndTap(tester, find.byKey(const Key('record_form_scan_field')));
       await scrollAndTap(tester, find.textContaining('Scan #2').last);
       expect(find.text('Membaik'), findsOneWidget);
@@ -259,12 +240,10 @@ void main() {
       setPhoneSurface(tester);
       await pumpForm(tester);
 
-      // Ubah status secara manual ke Memburuk
       await scrollAndTap(tester, find.byKey(const Key('record_form_status_field')));
       await scrollAndTap(tester, find.text('Memburuk').last);
       expect(find.text('Memburuk'), findsOneWidget);
 
-      // Pilih Scan #2 (yang sarannya Membaik) -> status tetap Memburuk
       await scrollAndTap(tester, find.byKey(const Key('record_form_scan_field')));
       await scrollAndTap(tester, find.textContaining('Scan #2').last);
 
@@ -281,7 +260,6 @@ void main() {
       final results = <dynamic>[];
       await pumpForm(tester, recordRepo: repo, navigatorResults: results);
 
-      // Pilih pemeriksaan terkait Scan #2 -> otomatis status Membaik
       await scrollAndTap(tester, find.byKey(const Key('record_form_scan_field')));
       await scrollAndTap(tester, find.textContaining('Scan #2').last);
 
@@ -340,7 +318,6 @@ void main() {
       expect(find.text('Memburuk'), findsOneWidget);
       expect(find.text('Catatan lama'), findsOneWidget);
 
-      // Ubah status & catatan
       await scrollAndTap(tester, find.byKey(const Key('record_form_status_field')));
       await scrollAndTap(tester, find.text('Membaik').last);
 
@@ -424,9 +401,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 3. Test Integrasi – Rekap, Detail Record, dan Perbandingan
-  // ---------------------------------------------------------------------------
   group('3. Test Integrasi Form Monitoring Record', () {
     testWidgets('dari Rekap tambah record -> baris baru muncul & kartu hijau tidak berubah',
         (tester) async {
@@ -451,17 +425,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Pastikan kartu hijau awal tampil & daftar record masih kosong
       expect(find.text('REKAP EVALUASI PERKEMBANGAN'), findsOneWidget);
       expect(find.text('2 kali'), findsOneWidget);
       expect(find.text('MEMBAIK'), findsOneWidget);
       expect(find.text('Belum ada record monitoring'), findsOneWidget);
 
-      // Tap "+ Tambah Record" pertama
       await scrollAndTap(tester, find.text('+ Tambah Record').first);
       expect(find.byType(MonitoringRecordFormScreen), findsOneWidget);
 
-      // Isi status & catatan
       await scrollAndTap(tester, find.byKey(const Key('record_form_status_field')));
       await scrollAndTap(tester, find.text('Membaik').last);
 
@@ -472,7 +443,6 @@ void main() {
       );
       await scrollAndTap(tester, find.text('Simpan Record'));
 
-      // Kembali ke Rekap: SnackBar tampil, baris baru muncul, kartu hijau tetap sama
       expect(find.byType(RecapScreen), findsOneWidget);
       expect(find.text('Record monitoring disimpan'), findsOneWidget);
       expect(find.text('Record baru dari Rekap'), findsOneWidget);
