@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
+import '../../../database/database_helper.dart';
 import '../models/monitoring_record_models.dart';
 
 /// Kontrak abstraksi CRUD lokal untuk catatan [MonitoringRecord] milik Modul 4 (Anggota 4).
@@ -37,12 +39,14 @@ class InMemoryMonitoringRecordRepository
 
   final List<MonitoringRecord> _records;
   final Duration delay;
+  final bool _useDatabase;
   int _idSeed = 0;
 
   InMemoryMonitoringRecordRepository({
     List<MonitoringRecord>? initialRecords,
     this.delay = const Duration(milliseconds: 80),
-  }) : _records = List<MonitoringRecord>.from(
+  })  : _useDatabase = initialRecords == null,
+        _records = List<MonitoringRecord>.from(
           initialRecords ?? _buildDefaultSampleRecords(),
         );
 
@@ -110,9 +114,57 @@ class InMemoryMonitoringRecordRepository
     ];
   }
 
+  Map<String, dynamic> _recordToRow(MonitoringRecord record) {
+    return {
+      'id': record.id,
+      'plant_id': record.plantId,
+      'scan_id': record.linkedScanId,
+      'record_date': record.date.toIso8601String(),
+      'condition': record.conditionLabel ?? '',
+      'notes': record.note,
+      'progress_status': record.status.name,
+      'next_check_at': null,
+    };
+  }
+
+  MonitoringRecord _recordFromRow(Map<String, dynamic> row) {
+    final recordDate =
+        DateTime.tryParse((row['record_date'] as String?) ?? '') ??
+            DateTime.now();
+    final condition = (row['condition'] as String?) ?? '';
+    final statusName = (row['progress_status'] as String?) ?? '';
+    return MonitoringRecord(
+      id: row['id'] as String,
+      plantId: row['plant_id'] as String,
+      date: recordDate,
+      note: (row['notes'] as String?) ?? '',
+      status: RecordStatus.values.firstWhere(
+        (e) => e.name == statusName,
+        orElse: () => RecordStatus.same,
+      ),
+      linkedScanId: row['scan_id'] as String?,
+      conditionLabel: condition.isNotEmpty ? condition : null,
+      createdAt: recordDate,
+    );
+  }
+
   @override
   Future<List<MonitoringRecord>> getRecords(String plantId) async {
     if (delay > Duration.zero) await Future.delayed(delay);
+    if (!kIsWeb && _useDatabase) {
+      try {
+        final rows = await DatabaseHelper.instance.queryWhere(
+          'monitoring_records',
+          where: 'plant_id = ?',
+          whereArgs: [plantId],
+          orderBy: 'record_date DESC',
+        );
+        if (rows.isNotEmpty) {
+          final dbRecords = rows.map(_recordFromRow).toList();
+          return List.unmodifiable(sortRecordsNewestFirst(dbRecords));
+        }
+      } catch (_) {}
+    }
     final plantRecords =
         _records.where((record) => record.plantId == plantId).toList();
     return List.unmodifiable(sortRecordsNewestFirst(plantRecords));
@@ -126,6 +178,18 @@ class InMemoryMonitoringRecordRepository
             ? const Duration(milliseconds: 50)
             : delay,
       );
+    }
+    if (!kIsWeb && _useDatabase) {
+      try {
+        final rows = await DatabaseHelper.instance.queryWhere(
+          'monitoring_records',
+          where: 'id = ?',
+          whereArgs: [id],
+        );
+        if (rows.isNotEmpty) {
+          return _recordFromRow(rows.first);
+        }
+      } catch (_) {}
     }
     for (final record in _records) {
       if (record.id == id) return record;
@@ -141,6 +205,22 @@ class InMemoryMonitoringRecordRepository
         : record;
     _records.removeWhere((existing) => existing.id == toSave.id);
     _records.add(toSave);
+
+    if (!kIsWeb && _useDatabase) {
+      try {
+        final plantRows = await DatabaseHelper.instance.queryWhere(
+          'plants',
+          where: 'id = ?',
+          whereArgs: [toSave.plantId],
+        );
+        if (plantRows.isNotEmpty) {
+          await DatabaseHelper.instance.insert(
+            'monitoring_records',
+            _recordToRow(toSave),
+          );
+        }
+      } catch (_) {}
+    }
     return toSave;
   }
 
@@ -148,23 +228,59 @@ class InMemoryMonitoringRecordRepository
   Future<MonitoringRecord> updateRecord(MonitoringRecord record) async {
     if (delay > Duration.zero) await Future.delayed(delay);
     final index = _records.indexWhere((existing) => existing.id == record.id);
+    late final MonitoringRecord result;
     if (index >= 0) {
       final existing = _records[index];
-      final preserved = record.copyWith(
+      result = record.copyWith(
         id: existing.id,
         plantId: existing.plantId,
         createdAt: existing.createdAt,
       );
-      _records[index] = preserved;
-      return preserved;
+      _records[index] = result;
+    } else {
+      _records.add(record);
+      result = record;
     }
-    _records.add(record);
-    return record;
+
+    if (!kIsWeb && _useDatabase) {
+      try {
+        final existingRows = await DatabaseHelper.instance.queryWhere(
+          'monitoring_records',
+          where: 'id = ?',
+          whereArgs: [result.id],
+        );
+        if (existingRows.isNotEmpty) {
+          await DatabaseHelper.instance.updateById(
+            'monitoring_records',
+            result.id,
+            _recordToRow(result),
+          );
+        } else {
+          final plantRows = await DatabaseHelper.instance.queryWhere(
+            'plants',
+            where: 'id = ?',
+            whereArgs: [result.plantId],
+          );
+          if (plantRows.isNotEmpty) {
+            await DatabaseHelper.instance.insert(
+              'monitoring_records',
+              _recordToRow(result),
+            );
+          }
+        }
+      } catch (_) {}
+    }
+    return result;
   }
 
   @override
   Future<void> deleteRecord(String id) async {
     if (delay > Duration.zero) await Future.delayed(delay);
     _records.removeWhere((record) => record.id == id);
+    if (!kIsWeb && _useDatabase) {
+      try {
+        await DatabaseHelper.instance.deleteById('monitoring_records', id);
+      } catch (_) {}
+    }
   }
 }
