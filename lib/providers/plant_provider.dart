@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import '../database/database_helper.dart';
 import '../models/plant_model.dart';
 
 /// Provider data untuk Halaman Daftar Tanaman (plant_list)
@@ -57,6 +59,77 @@ class PlantProvider extends ChangeNotifier {
 
   PlantProvider() {
     _plants = List<PlantModel>.from(_initialDummyPlants);
+    initFromDatabase();
+  }
+
+  /// Muat data tanaman dari SQLite; seed data dummy awal jika tabel masih kosong.
+  Future<void> initFromDatabase() async {
+    if (kIsWeb) return;
+    try {
+      final rows = await DatabaseHelper.instance.queryAll(
+        'plants',
+        orderBy: 'created_at DESC',
+      );
+      if (rows.isEmpty) {
+        final baseTime = DateTime.now();
+        for (var i = 0; i < _initialDummyPlants.length; i++) {
+          final timestamp =
+              baseTime.subtract(Duration(seconds: i)).toIso8601String();
+          await DatabaseHelper.instance.insert(
+            'plants',
+            _plantToRow(
+              _initialDummyPlants[i],
+              createdAt: timestamp,
+              updatedAt: timestamp,
+            ),
+          );
+        }
+        return;
+      }
+
+      _plants = rows.map(_plantFromRow).toList();
+      notifyListeners();
+    } catch (_) {
+      // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
+    }
+  }
+
+  Map<String, dynamic> _plantToRow(
+    PlantModel plant, {
+    String? createdAt,
+    required String updatedAt,
+  }) {
+    return {
+      'id': plant.id,
+      'name': plant.name,
+      'variety': plant.variety,
+      'hst': plant.hst,
+      'location': plant.location,
+      'status': plant.status,
+      'badge_text': plant.badgeText,
+      'image_path': plant.imagePath,
+      'is_new': plant.isNew ? 1 : 0,
+      'planting_date': plant.plantingDate,
+      'notes': plant.notes,
+      'created_at': ?createdAt,
+      'updated_at': updatedAt,
+    };
+  }
+
+  PlantModel _plantFromRow(Map<String, dynamic> row) {
+    return PlantModel(
+      id: row['id'] as String,
+      name: row['name'] as String,
+      variety: (row['variety'] as String?) ?? '',
+      hst: (row['hst'] as int?) ?? 1,
+      location: row['location'] as String,
+      status: (row['status'] as String?) ?? 'Belum Dipindai',
+      badgeText: (row['badge_text'] as String?) ?? 'Belum Scan',
+      imagePath: (row['image_path'] as String?) ?? '',
+      isNew: (row['is_new'] as int?) == 1,
+      plantingDate: row['planting_date'] as String?,
+      notes: row['notes'] as String?,
+    );
   }
 
   List<PlantModel> get plants => List.unmodifiable(_plants);
@@ -108,6 +181,18 @@ class PlantProvider extends ChangeNotifier {
   void addPlant(PlantModel plant) {
     _plants.insert(0, plant);
     notifyListeners();
+    _insertPlantToDb(plant);
+  }
+
+  Future<void> _insertPlantToDb(PlantModel plant) async {
+    if (kIsWeb) return;
+    try {
+      final now = DateTime.now().toIso8601String();
+      await DatabaseHelper.instance.insert(
+        'plants',
+        _plantToRow(plant, createdAt: now, updatedAt: now),
+      );
+    } catch (_) {}
   }
 
   /// Perbarui data tanaman yang sudah ada
@@ -116,19 +201,49 @@ class PlantProvider extends ChangeNotifier {
     if (index != -1) {
       _plants[index] = updatedPlant;
       notifyListeners();
+      _updatePlantInDb(updatedPlant);
     }
+  }
+
+  Future<void> _updatePlantInDb(PlantModel plant) async {
+    if (kIsWeb) return;
+    try {
+      final now = DateTime.now().toIso8601String();
+      await DatabaseHelper.instance.updateById(
+        'plants',
+        plant.id,
+        _plantToRow(plant, updatedAt: now),
+      );
+    } catch (_) {}
   }
 
   /// Hapus tanaman tertentu
   void deletePlant(String id) {
     _plants.removeWhere((p) => p.id == id);
     notifyListeners();
+    _deletePlantFromDb(id);
+  }
+
+  Future<void> _deletePlantFromDb(String id) async {
+    if (kIsWeb) return;
+    try {
+      await DatabaseHelper.instance.deleteById('plants', id);
+    } catch (_) {}
   }
 
   /// Kosongkan semua data tanaman (untuk testing Empty State / User baru)
   void clearAllPlants() {
     _plants.clear();
     notifyListeners();
+    _clearPlantsInDb();
+  }
+
+  Future<void> _clearPlantsInDb() async {
+    if (kIsWeb) return;
+    try {
+      final db = await DatabaseHelper.instance.database;
+      await db.delete('plants');
+    } catch (_) {}
   }
 
   /// Kembalikan data dummy awal
@@ -137,6 +252,28 @@ class PlantProvider extends ChangeNotifier {
     _searchQuery = '';
     _selectedFilter = 'Semua';
     notifyListeners();
+    _resetPlantsInDb();
+  }
+
+  Future<void> _resetPlantsInDb() async {
+    if (kIsWeb) return;
+    try {
+      final db = await DatabaseHelper.instance.database;
+      await db.delete('plants');
+      final baseTime = DateTime.now();
+      for (var i = 0; i < _initialDummyPlants.length; i++) {
+        final timestamp =
+            baseTime.subtract(Duration(seconds: i)).toIso8601String();
+        await DatabaseHelper.instance.insert(
+          'plants',
+          _plantToRow(
+            _initialDummyPlants[i],
+            createdAt: timestamp,
+            updatedAt: timestamp,
+          ),
+        );
+      }
+    } catch (_) {}
   }
 
   /// Compatibility getter untuk modul monitoring rekan tim
