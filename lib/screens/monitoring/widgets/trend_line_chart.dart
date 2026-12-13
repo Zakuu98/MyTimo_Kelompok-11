@@ -243,7 +243,10 @@ class _TrendLinePainter extends CustomPainter {
 
     final yZero = _yForRatio(0.0, drawableHeight);
 
-    final segments = buildLineSegments(buckets);
+    final dataIndices = <int>[
+      for (int i = 0; i < buckets.length; i++)
+        if (buckets[i].total > 0) i,
+    ];
     final linePaint = Paint()
       ..color = MonitoringConstants.trendLineColor
       ..strokeWidth = MonitoringConstants.trendLineStrokeWidth
@@ -256,13 +259,11 @@ class _TrendLinePainter extends CustomPainter {
       ..shader = MonitoringConstants.trendAreaFillGradient.createShader(areaRect)
       ..style = PaintingStyle.fill;
 
-    for (final segment in segments) {
-      if (segment.length < 2) continue;
-
+    if (dataIndices.length >= 2) {
       final linePath = Path();
       final areaPath = Path();
 
-      final firstIdx = segment.first;
+      final firstIdx = dataIndices.first;
       final firstPt = Offset(
         _xForIndex(firstIdx),
         _yForRatio(buckets[firstIdx].healthyRatio!, drawableHeight),
@@ -271,9 +272,9 @@ class _TrendLinePainter extends CustomPainter {
       areaPath.moveTo(firstPt.dx, yZero);
       areaPath.lineTo(firstPt.dx, firstPt.dy);
 
-      for (int s = 1; s < segment.length; s++) {
-        final prevIdx = segment[s - 1];
-        final currIdx = segment[s];
+      for (int s = 1; s < dataIndices.length; s++) {
+        final prevIdx = dataIndices[s - 1];
+        final currIdx = dataIndices[s];
         final prevPt = Offset(
           _xForIndex(prevIdx),
           _yForRatio(buckets[prevIdx].healthyRatio!, drawableHeight),
@@ -288,7 +289,7 @@ class _TrendLinePainter extends CustomPainter {
         areaPath.cubicTo(midX, prevPt.dy, midX, currPt.dy, currPt.dx, currPt.dy);
       }
 
-      final lastIdx = segment.last;
+      final lastIdx = dataIndices.last;
       final lastPt = Offset(
         _xForIndex(lastIdx),
         _yForRatio(buckets[lastIdx].healthyRatio!, drawableHeight),
@@ -316,26 +317,24 @@ class _TrendLinePainter extends CustomPainter {
       ..strokeWidth = MonitoringConstants.trendDotBorderWidth
       ..style = PaintingStyle.stroke;
 
-    for (final segment in segments) {
-      for (final idx in segment) {
-        final bucket = buckets[idx];
-        final center = Offset(
-          _xForIndex(idx),
-          _yForRatio(bucket.healthyRatio!, drawableHeight),
-        );
-        final isSelected = idx == selectedBucketIndex;
-        final isRightmost = idx == rightmostDataIndex;
-        final radius = isSelected
-            ? MonitoringConstants.trendDotSelectedRadius
-            : MonitoringConstants.trendDotRadius;
+    for (final idx in dataIndices) {
+      final bucket = buckets[idx];
+      final center = Offset(
+        _xForIndex(idx),
+        _yForRatio(bucket.healthyRatio!, drawableHeight),
+      );
+      final isSelected = idx == selectedBucketIndex;
+      final isRightmost = idx == rightmostDataIndex;
+      final radius = isSelected
+          ? MonitoringConstants.trendDotSelectedRadius
+          : MonitoringConstants.trendDotRadius;
 
-        if (isRightmost) {
-          canvas.drawCircle(center, radius, greenFillPaint);
-          canvas.drawCircle(center, radius, whiteBorderPaint);
-        } else {
-          canvas.drawCircle(center, radius, whiteFillPaint);
-          canvas.drawCircle(center, radius, greenBorderPaint);
-        }
+      if (isRightmost) {
+        canvas.drawCircle(center, radius, greenFillPaint);
+        canvas.drawCircle(center, radius, whiteBorderPaint);
+      } else {
+        canvas.drawCircle(center, radius, whiteFillPaint);
+        canvas.drawCircle(center, radius, greenBorderPaint);
       }
     }
   }
