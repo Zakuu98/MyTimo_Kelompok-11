@@ -25,6 +25,7 @@ class AuthProvider extends ChangeNotifier {
     ),
   };
 
+  bool _hasUserCreatedAccount = false;
   late final Future<void> initialized;
 
   AuthProvider() {
@@ -74,6 +75,10 @@ class AuthProvider extends ChangeNotifier {
 
       for (final row in rows) {
         final email = (row['email'] as String).trim().toLowerCase();
+        final rowId = row['id'] as String;
+        if (rowId != 'usr_budi_01' && rowId != 'usr_budi_02') {
+          _hasUserCreatedAccount = true;
+        }
         _registeredAccounts[email] = (
           name: row['name'] as String,
           password: row['password'] as String,
@@ -108,7 +113,8 @@ class AuthProvider extends ChangeNotifier {
           }
         }
         if (matchedRow != null) {
-          _currentUser = UserModel(
+          _hasUserCreatedAccount = true;
+    _currentUser = UserModel(
             id: matchedRow['id'] as String,
             name: matchedRow['name'] as String,
             email: (matchedRow['email'] as String).trim().toLowerCase(),
@@ -144,6 +150,7 @@ class AuthProvider extends ChangeNotifier {
       );
 
   bool get isAuthenticated => _currentUser != null;
+  bool get hasUserCreatedAccount => _hasUserCreatedAccount;
   bool get isLoading => _isLoading;
   String? get errorMessage => _errorMessage;
   bool get isPasswordObscured => _isPasswordObscured;
@@ -217,6 +224,7 @@ class AuthProvider extends ChangeNotifier {
     }
 
     final meta = _registeredUserMeta[normalizedEmail];
+    _hasUserCreatedAccount = true;
     _currentUser = UserModel(
       id: meta?.id ?? 'user_${DateTime.now().millisecondsSinceEpoch}',
       name: account.name,
@@ -260,6 +268,7 @@ class AuthProvider extends ChangeNotifier {
       avatarPath: 'assets/images/farmer_avatar.webp',
     );
 
+    _hasUserCreatedAccount = true;
     _currentUser = UserModel(
       id: newUserId,
       name: trimmedName,

@@ -30,6 +30,8 @@ class _LandingScreenState extends State<LandingScreen> {
       if (!mounted) return;
       if (auth.isAuthenticated) {
         Navigator.of(context).pushReplacementNamed('/home');
+      } else if (auth.hasUserCreatedAccount) {
+        Navigator.of(context).pushReplacementNamed('/login');
       }
     } catch (_) {}
   }
