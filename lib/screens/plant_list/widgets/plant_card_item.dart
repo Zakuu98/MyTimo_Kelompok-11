@@ -190,7 +190,7 @@ class PlantCardItem extends StatelessWidget {
                       const SizedBox(height: 4),
 
                       Text(
-                        '${plant.variety} • ${plant.hst} HST',
+                        '${plant.variety.trim().isNotEmpty ? plant.variety.trim() : '-'} • ${plant.hst} HST',
                         maxLines: 1,
                         overflow: TextOverflow.ellipsis,
                         style: const TextStyle(
@@ -299,7 +299,7 @@ class PlantCardItem extends StatelessWidget {
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          '${plant.variety} • Usia ${plant.hst} HST',
+                          '${plant.variety.trim().isNotEmpty ? plant.variety.trim() : '-'} • Usia ${plant.hst} HST',
                           style: const TextStyle(
                             fontFamily: 'Inter',
                             fontSize: 12,

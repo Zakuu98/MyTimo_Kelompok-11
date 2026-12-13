@@ -48,7 +48,7 @@ void main() {
 
       expect(find.text('Pindai Daun Tomat'), findsOneWidget);
       expect(find.textContaining('Deteksi hama & jamur langsung di kebun dalam 2 detik'), findsOneWidget);
-      expect(find.text('Buka Kamera'), findsOneWidget);
+      expect(find.text('Buka Kamera'), findsNothing);
 
       expect(find.text('Total Tanaman'), findsOneWidget);
       expect(find.text('Perlu Rawat'), findsOneWidget);
@@ -93,18 +93,6 @@ void main() {
       expect(tester.takeException(), isNull);
       expect(find.text('Selamat Datang,'), findsOneWidget);
       expect(find.text('Pindai Daun Tomat'), findsOneWidget);
-    });
-
-    testWidgets('Tapping Buka Kamera opens scan modal bottom sheet', (tester) async {
-      await tester.pumpWidget(buildTestableHomeScreen());
-      await tester.pumpAndSettle();
-
-      await tester.tap(find.text('Buka Kamera'));
-      await tester.pumpAndSettle();
-
-      expect(find.text('Pilih Sumber Foto Tomat'), findsOneWidget);
-      expect(find.text('Ambil Foto dari Kamera'), findsOneWidget);
-      expect(find.text('Unggah dari Galeri'), findsOneWidget);
     });
 
     testWidgets('Tapping center FAB Pindai opens scan bottom sheet', (tester) async {

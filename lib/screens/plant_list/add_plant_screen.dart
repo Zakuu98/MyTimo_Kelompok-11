@@ -214,9 +214,7 @@ class _AddPlantScreenState extends State<AddPlantScreen> {
     final newPlant = PlantModel(
       id: 'plt_${DateTime.now().millisecondsSinceEpoch}',
       name: name,
-      variety: _varietyController.text.trim().isNotEmpty
-          ? _varietyController.text.trim()
-          : 'Gustavi F1',
+      variety: _varietyController.text.trim(),
       hst: calculatedHst,
       location: location,
       status: 'Belum Dipindai',

@@ -48,7 +48,9 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
   void initState() {
     super.initState();
     _nameController = TextEditingController(text: widget.plant.name);
-    _varietyController = TextEditingController(text: widget.plant.variety);
+    _varietyController = TextEditingController(
+      text: widget.plant.variety.trim() == '-' ? '' : widget.plant.variety.trim(),
+    );
     _dateController = TextEditingController(
       text: widget.plant.plantingDate ?? '05 Agustus 2026',
     );
@@ -149,7 +151,7 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
       name: name,
       variety: _varietyController.text.trim().isNotEmpty
           ? _varietyController.text.trim()
-          : widget.plant.variety,
+          : (widget.plant.variety.trim() == '-' ? '' : widget.plant.variety.trim()),
       hst: updatedHst,
       location: location,
       plantingDate: date,

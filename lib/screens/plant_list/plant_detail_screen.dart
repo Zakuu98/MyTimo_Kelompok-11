@@ -494,7 +494,7 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                     const SizedBox(height: 4),
 
                     Text(
-                      '${_currentPlant.variety} • Umur ${_currentPlant.hst} HST',
+                      '${_currentPlant.variety.trim().isNotEmpty ? _currentPlant.variety.trim() : '-'} • Umur ${_currentPlant.hst} HST',
                       style: const TextStyle(
                         fontFamily: 'Inter',
                         fontSize: 13,
@@ -775,7 +775,9 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
                 iconAsset: 'assets/custom_assets/icons/ic_sprout.png',
                 fallbackIcon: Icons.eco_outlined,
                 label: 'Varietas',
-                value: _currentPlant.variety,
+                value: _currentPlant.variety.trim().isNotEmpty
+                    ? _currentPlant.variety.trim()
+                    : '-',
               ),
             ),
             const SizedBox(width: 12),

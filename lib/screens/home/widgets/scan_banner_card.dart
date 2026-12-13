@@ -1,22 +1,14 @@
 import 'package:flutter/material.dart';
-import '../../../services/scan_access_helper.dart';
 import '../../../theme/app_colors.dart';
-import '../../../theme/app_sizes.dart';
-import '../../../theme/app_text_styles.dart';
 
 class ScanBannerCard extends StatelessWidget {
-  final VoidCallback? onScanPressed;
-
-  const ScanBannerCard({
-    super.key,
-    this.onScanPressed,
-  });
+  const ScanBannerCard({super.key});
 
   @override
   Widget build(BuildContext context) {
     return Container(
       width: double.infinity,
-      height: 138,
+      height: 118,
       decoration: BoxDecoration(
         color: AppColors.homeBannerBg,
         borderRadius: BorderRadius.circular(22),
@@ -41,7 +33,6 @@ class ScanBannerCard extends StatelessWidget {
                 ),
               ),
             ),
-
             Positioned.fill(
               child: Container(
                 decoration: const BoxDecoration(
@@ -49,82 +40,36 @@ class ScanBannerCard extends StatelessWidget {
                 ),
               ),
             ),
-
-            Positioned(
-              left: 18,
-              top: 14,
-              right: 110,
-              bottom: 12,
+            const Positioned(
+              left: 20,
+              top: 16,
+              right: 88,
+              bottom: 16,
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Text(
-                        'Pindai Daun Tomat',
-                        style: TextStyle(
-                          fontFamily: 'Poppins',
-                          fontSize: 17.0,
-                          fontWeight: FontWeight.w700,
-                          color: Colors.white,
-                          height: 1.2,
-                        ),
-                      ),
-                      SizedBox(height: 3),
-                      Text(
-                        'Deteksi hama & jamur langsung di kebun dalam 2 detik',
-                        maxLines: 2,
-                        overflow: TextOverflow.ellipsis,
-                        style: TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 11.5,
-                          fontWeight: FontWeight.w400,
-                          color: Color(0xE6FFFFFF),
-                          height: 1.3,
-                        ),
-                      ),
-                    ],
+                  Text(
+                    'Pindai Daun Tomat',
+                    style: TextStyle(
+                      fontFamily: 'Poppins',
+                      fontSize: 18.0,
+                      fontWeight: FontWeight.w700,
+                      color: Colors.white,
+                      height: 1.25,
+                    ),
                   ),
-
-                  Material(
-                    color: Colors.transparent,
-                    child: InkWell(
-                      onTap: onScanPressed ?? () => _showScanPrompt(context),
-                      borderRadius: BorderRadius.circular(17),
-                      child: Container(
-                        height: 32,
-                        padding: const EdgeInsets.symmetric(horizontal: 10),
-                        decoration: BoxDecoration(
-                          color: Colors.white,
-                          borderRadius: BorderRadius.circular(17),
-                        ),
-                        child: Row(
-                          mainAxisSize: MainAxisSize.min,
-                          children: const [
-                            Icon(
-                              Icons.camera_alt_outlined,
-                              color: AppColors.homeBannerBtnText,
-                              size: 16,
-                            ),
-                            SizedBox(width: 4),
-                            FittedBox(
-                              fit: BoxFit.scaleDown,
-                              child: Text(
-                                'Buka Kamera',
-                                style: TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 12.0,
-                                  fontWeight: FontWeight.w700,
-                                  color: AppColors.homeBannerBtnText,
-                                ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
+                  SizedBox(height: 6),
+                  Text(
+                    'Deteksi hama & jamur langsung di kebun dalam 2 detik',
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                    style: TextStyle(
+                      fontFamily: 'Inter',
+                      fontSize: 12.0,
+                      fontWeight: FontWeight.w400,
+                      color: Color(0xE6FFFFFF),
+                      height: 1.35,
                     ),
                   ),
                 ],
@@ -133,87 +78,6 @@ class ScanBannerCard extends StatelessWidget {
           ],
         ),
       ),
-    );
-  }
-
-  Future<void> _showScanPrompt(BuildContext context) async {
-    if (!await ScanAccessHelper.ensurePlantRegistered(context)) return;
-    if (!context.mounted) return;
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: AppColors.surface,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(AppSizes.radius2XL)),
-      ),
-      builder: (context) {
-        return SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(AppSizes.p24),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Center(
-                  child: Container(
-                    width: 40,
-                    height: 4,
-                    decoration: BoxDecoration(
-                      color: AppColors.divider,
-                      borderRadius: BorderRadius.circular(2),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: AppSizes.p20),
-                const Text(
-                  'Pilih Sumber Foto Tomat',
-                  style: AppTextStyles.heading3,
-                ),
-                const SizedBox(height: AppSizes.p6),
-                const Text(
-                  'Pastikan daun atau buah tomat terlihat jelas dan fokus',
-                  style: AppTextStyles.bodyMuted,
-                ),
-                const SizedBox(height: AppSizes.p20),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.primaryGreenSoft,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.camera_alt_rounded, color: AppColors.primaryGreen),
-                  ),
-                  title: const Text('Ambil Foto dari Kamera', style: AppTextStyles.bodyMedium),
-                  subtitle: const Text('Gunakan framing guide untuk fokus akurat', style: TextStyle(fontSize: 12)),
-                  onTap: () {
-                    final navContext = context;
-                    Navigator.pop(context);
-                    ScanAccessHelper.launchCameraScan(navContext);
-                  },
-                ),
-                const Divider(),
-                ListTile(
-                  leading: Container(
-                    padding: const EdgeInsets.all(8),
-                    decoration: BoxDecoration(
-                      color: AppColors.warningOrangeLight,
-                      shape: BoxShape.circle,
-                    ),
-                    child: const Icon(Icons.photo_library_rounded, color: AppColors.warningOrange),
-                  ),
-                  title: const Text('Unggah dari Galeri', style: AppTextStyles.bodyMedium),
-                  subtitle: const Text('Pilih foto daun yang sudah tersimpan', style: TextStyle(fontSize: 12)),
-                  onTap: () {
-                    final navContext = context;
-                    Navigator.pop(context);
-                    ScanAccessHelper.launchGalleryScan(navContext);
-                  },
-                ),
-              ],
-            ),
-          ),
-        );
-      },
     );
   }
 }

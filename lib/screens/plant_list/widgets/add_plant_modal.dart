@@ -62,9 +62,7 @@ class _AddPlantModalState extends State<AddPlantModal> {
     final newPlant = PlantModel(
       id: 'plt_${DateTime.now().millisecondsSinceEpoch}',
       name: _nameController.text.trim(),
-      variety: _varietyController.text.trim().isNotEmpty
-          ? _varietyController.text.trim()
-          : 'Servo F1',
+      variety: _varietyController.text.trim(),
       hst: hstValue,
       location: _locationController.text.trim().isNotEmpty
           ? _locationController.text.trim()
