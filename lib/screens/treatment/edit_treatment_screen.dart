@@ -23,8 +23,17 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
   late final TextEditingController _titleController;
   late final TextEditingController _notesController;
   late DateTime _targetDate;
-  late TreatmentStatus _selectedStatus;
   bool _isSaving = false;
+
+  TreatmentStatus get _computedStatus =>
+      TreatmentProvider.computeAutoStatus(widget.plan);
+
+  bool get _isTargetOverdue {
+    final today = DateTime.now();
+    final startOfToday = DateTime(today.year, today.month, today.day);
+    return _targetDate.isBefore(startOfToday) &&
+        _computedStatus != TreatmentStatus.selesai;
+  }
 
   @override
   void initState() {
@@ -32,7 +41,6 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
     _titleController = TextEditingController(text: widget.plan.diseaseName);
     _notesController = TextEditingController(text: widget.plan.notes);
     _targetDate = widget.plan.targetDate;
-    _selectedStatus = widget.plan.status;
   }
 
   @override
@@ -119,18 +127,23 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
                                 color: Color(0xFF178401),
                               ),
                               const SizedBox(width: 12),
-                              Text(
-                                _formatDate(_targetDate),
-                                style: const TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 14,
-                                  color: Color(0xFF111827),
-                                  fontWeight: FontWeight.w500,
+                              Expanded(
+                                child: Text(
+                                  _formatDate(_targetDate),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 14,
+                                    color: Color(0xFF111827),
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 8),
                               const Icon(
                                 Icons.keyboard_arrow_down_rounded,
+                                size: 22,
                                 color: Color(0xFF8E8E8E),
                               ),
                             ],
@@ -140,42 +153,48 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Status Rencana
-                    _buildLabel('Status Rencana *'),
+                    // Status Rencana (Otomatis oleh sistem berdasarkan progres & tanggal)
+                    _buildLabel('Status Rencana (Otomatis)'),
                     const SizedBox(height: 8),
                     _buildInputContainer(
-                      child: DropdownButtonFormField<TreatmentStatus>(
-                        initialValue: _selectedStatus,
-                        isExpanded: true,
-                        icon: const Icon(
-                          Icons.keyboard_arrow_down_rounded,
-                          color: Color(0xFF8E8E8E),
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 14,
                         ),
-                        style: const TextStyle(
-                          fontFamily: 'Inter',
-                          fontSize: 14,
-                          color: Color(0xFF111827),
+                        child: Row(
+                          children: [
+                            Icon(
+                              _computedStatus == TreatmentStatus.selesai
+                                  ? Icons.check_circle_outline_rounded
+                                  : (_isTargetOverdue
+                                      ? Icons.warning_amber_rounded
+                                      : Icons.flag_outlined),
+                              color: _computedStatus == TreatmentStatus.selesai
+                                  ? const Color(0xFF178401)
+                                  : (_isTargetOverdue
+                                      ? const Color(0xFFCC0000)
+                                      : const Color(0xFF8E8E8E)),
+                              size: 19,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                _isTargetOverdue
+                                    ? '${_computedStatus.label} (Terlambat • ${widget.plan.completedSteps}/${widget.plan.totalSteps} langkah)'
+                                    : '${_computedStatus.label} (${widget.plan.completedSteps}/${widget.plan.totalSteps} langkah)',
+                                style: TextStyle(
+                                  fontFamily: 'Inter',
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: _isTargetOverdue
+                                      ? const Color(0xFFCC0000)
+                                      : const Color(0xFF111827),
+                                ),
+                              ),
+                            ),
+                          ],
                         ),
-                        decoration: const InputDecoration(
-                          prefixIcon: Icon(
-                            Icons.flag_outlined,
-                            color: Color(0xFF8E8E8E),
-                            size: 19,
-                          ),
-                          border: InputBorder.none,
-                          contentPadding: EdgeInsets.symmetric(
-                            horizontal: 14,
-                            vertical: 14,
-                          ),
-                        ),
-                        items: TreatmentStatus.values
-                            .map((s) => DropdownMenuItem(
-                                  value: s,
-                                  child: Text(s.label),
-                                ))
-                            .toList(),
-                        onChanged: (val) =>
-                            setState(() => _selectedStatus = val!),
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -382,17 +401,16 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
     final updated = widget.plan.copyWith(
       diseaseName: _titleController.text.trim(),
       targetDate: _targetDate,
-      status: _selectedStatus,
+      status: _computedStatus,
       notes: _notesController.text.trim(),
     );
     final ok = provider.updatePlan(updated);
     setState(() => _isSaving = false);
     if (!ok) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Rencana penanganan bawaan MyTimo tidak dapat diubah'),
-          backgroundColor: Color(0xFFD97706),
-        ),
+      AppToast.showError(
+        context,
+        title: 'Gagal Memperbarui',
+        subtitle: 'Data rencana penanganan tidak ditemukan.',
       );
       return;
     }

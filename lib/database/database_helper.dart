@@ -9,7 +9,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const String _databaseName = 'mytimo_local.db';
-  static const int _databaseVersion = 2;
+  static const int _databaseVersion = 3;
   static const String demoUserId = 'usr_demo_default';
 
   Database? _database;
@@ -52,6 +52,19 @@ class DatabaseHelper {
           );
         } catch (_) {}
       }
+    }
+    if (oldVersion < 3) {
+      try {
+        await db.execute(
+          "ALTER TABLE diagnoses ADD COLUMN notes TEXT NOT NULL DEFAULT ''",
+        );
+      } catch (_) {}
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS app_meta (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
+        )
+      ''');
     }
   }
 
@@ -120,6 +133,7 @@ class DatabaseHelper {
         disease_name TEXT NOT NULL,
         confidence REAL NOT NULL,
         validation_status TEXT NOT NULL DEFAULT 'valid',
+        notes TEXT NOT NULL DEFAULT '',
         diagnosed_at TEXT NOT NULL,
         FOREIGN KEY (scan_id) REFERENCES scan_history (id) ON DELETE CASCADE,
         FOREIGN KEY (plant_id) REFERENCES plants (id) ON DELETE CASCADE
@@ -203,6 +217,34 @@ class DatabaseHelper {
         created_at TEXT NOT NULL
       )
     ''');
+
+    // 10. Tabel Metadata Aplikasi (Flag seed satu kali agar data bawaan yang dihapus tidak dibuat ulang)
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
+  }
+
+  Future<String?> getMeta(String key) async {
+    final db = await database;
+    final rows = await db.query(
+      'app_meta',
+      where: 'key = ?',
+      whereArgs: [key],
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String?;
+  }
+
+  Future<void> setMeta(String key, String value) async {
+    final db = await database;
+    await db.insert(
+      'app_meta',
+      {'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
   }
 
   // ===========================================================================

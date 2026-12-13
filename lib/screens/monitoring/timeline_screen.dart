@@ -53,7 +53,7 @@ class _TimelineScreenState extends State<TimelineScreen> {
   PlantSummary? _selectedPlant;
   bool _isDropdownOpen = false;
 
-  TimelinePeriod _selectedPeriod = TimelinePeriod.month;
+  TimelinePeriod _selectedPeriod = TimelinePeriod.all;
   List<TimelineEntry> _allEntries = [];
 
   bool _isSelectionMode = false;

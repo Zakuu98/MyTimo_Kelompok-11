@@ -194,6 +194,10 @@ class DashboardProvider extends ChangeNotifier {
   }
 
   Future<void> _seedBuiltInDiagnosesIfNeeded() async {
+    final alreadySeeded =
+        await DatabaseHelper.instance.getMeta('seeded_diagnoses');
+    if (alreadySeeded == '1') return;
+
     final existingDiag = await DatabaseHelper.instance.queryWhere(
       'diagnoses',
       where: 'user_id = ?',
@@ -254,10 +258,12 @@ class DashboardProvider extends ChangeNotifier {
           'disease_name': d.disease,
           'confidence': d.confidence,
           'validation_status': 'valid',
+          'notes': '',
           'diagnosed_at': d.at,
         });
       }
     }
+    await DatabaseHelper.instance.setMeta('seeded_diagnoses', '1');
   }
 
   DiseaseModel _diseaseFromRow(Map<String, dynamic> row) {
@@ -299,6 +305,10 @@ class DashboardProvider extends ChangeNotifier {
       locationTag: (row['plant_id'] as String?) ?? '',
       isHealthy: isHealthy,
       statusText: isHealthy ? 'Sehat' : 'Perlu Rawat',
+      notes: (row['notes'] as String?) ?? '',
+      scanId: row['scan_id'] as String?,
+      plantId: row['plant_id'] as String?,
+      validationStatus: (row['validation_status'] as String?) ?? 'valid',
     );
   }
 
@@ -406,9 +416,53 @@ class DashboardProvider extends ChangeNotifier {
         'plant_id': plantId,
         'disease_name': diseaseName ?? diagnosis.title,
         'confidence': diagnosis.confidence,
-        'validation_status': 'valid',
+        'validation_status': diagnosis.confidence < 60 ? 'low_confidence' : 'valid',
+        'notes': diagnosis.notes,
         'diagnosed_at': DateTime.now().toIso8601String(),
       });
+    } catch (_) {}
+  }
+
+  /// Update catatan tambahan pada hasil diagnosis (tanpa mengubah penyakit/confidence AI).
+  bool updateDiagnosisNote(String id, String newNotes) {
+    final idx = _recentDiagnoses.indexWhere((d) => d.id == id);
+    if (idx == -1) return false;
+    _recentDiagnoses[idx] = _recentDiagnoses[idx].copyWith(notes: newNotes);
+    notifyListeners();
+    _updateDiagnosisNoteInDb(id, newNotes);
+    return true;
+  }
+
+  Future<void> _updateDiagnosisNoteInDb(String id, String newNotes) async {
+    if (kIsWeb) return;
+    try {
+      await DatabaseHelper.instance.updateWhere(
+        'diagnoses',
+        {'notes': newNotes},
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [id, DatabaseHelper.demoUserId, _userId],
+      );
+    } catch (_) {}
+  }
+
+  /// Hapus hasil diagnosis saja (tidak menghapus data tanaman atau riwayat scan Modul 1).
+  bool deleteDiagnosis(String id) {
+    final before = _recentDiagnoses.length;
+    _recentDiagnoses.removeWhere((d) => d.id == id);
+    if (_recentDiagnoses.length == before) return false;
+    notifyListeners();
+    _deleteDiagnosisFromDb(id);
+    return true;
+  }
+
+  Future<void> _deleteDiagnosisFromDb(String id) async {
+    if (kIsWeb) return;
+    try {
+      await DatabaseHelper.instance.deleteWhere(
+        'diagnoses',
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [id, DatabaseHelper.demoUserId, _userId],
+      );
     } catch (_) {}
   }
 }

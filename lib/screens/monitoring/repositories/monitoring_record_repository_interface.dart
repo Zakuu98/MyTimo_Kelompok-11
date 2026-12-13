@@ -216,6 +216,10 @@ class InMemoryMonitoringRecordRepository
   }
 
   Future<void> _seedBuiltInAppRecordsIfNeeded() async {
+    final alreadySeeded =
+        await DatabaseHelper.instance.getMeta('seeded_monitoring_records');
+    if (alreadySeeded == '1') return;
+
     final plantRows = await DatabaseHelper.instance.queryWhere(
       'plants',
       where: 'user_id = ?',
@@ -239,6 +243,7 @@ class InMemoryMonitoringRecordRepository
         );
       }
     }
+    await DatabaseHelper.instance.setMeta('seeded_monitoring_records', '1');
   }
 
   Map<String, dynamic> _recordToRow(
@@ -379,12 +384,9 @@ class InMemoryMonitoringRecordRepository
   @override
   Future<MonitoringRecord> updateRecord(MonitoringRecord record) async {
     if (delay > Duration.zero) await Future.delayed(delay);
-    if (isBuiltInRecord(record.id)) {
-      return record;
-    }
 
     late final MonitoringRecord result;
-    if (!_useDatabase) {
+    if (!_useDatabase || _builtInAppIds.contains(record.id)) {
       final index =
           _builtInRecords.indexWhere((existing) => existing.id == record.id);
       if (index >= 0) {
@@ -398,6 +400,16 @@ class InMemoryMonitoringRecordRepository
       } else {
         _builtInRecords.add(record);
         result = record;
+      }
+      if (!kIsWeb && _useDatabase) {
+        try {
+          await DatabaseHelper.instance.updateWhere(
+            'monitoring_records',
+            _recordToRow(result, userIdOverride: DatabaseHelper.demoUserId),
+            where: 'id = ? AND user_id IN (?, ?)',
+            whereArgs: [result.id, DatabaseHelper.demoUserId, _userId],
+          );
+        } catch (_) {}
       }
       return result;
     }
@@ -453,10 +465,9 @@ class InMemoryMonitoringRecordRepository
   @override
   Future<void> deleteRecord(String id) async {
     if (delay > Duration.zero) await Future.delayed(delay);
-    if (isBuiltInRecord(id)) return;
 
+    _builtInRecords.removeWhere((record) => record.id == id);
     if (!_useDatabase) {
-      _builtInRecords.removeWhere((record) => record.id == id);
       return;
     }
 
@@ -465,8 +476,8 @@ class InMemoryMonitoringRecordRepository
       try {
         await DatabaseHelper.instance.deleteWhere(
           'monitoring_records',
-          where: 'id = ? AND user_id = ?',
-          whereArgs: [id, _userId],
+          where: 'id = ? AND user_id IN (?, ?)',
+          whereArgs: [id, DatabaseHelper.demoUserId, _userId],
         );
       } catch (_) {}
     }

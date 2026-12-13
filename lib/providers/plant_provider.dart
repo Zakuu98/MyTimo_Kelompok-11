@@ -69,16 +69,18 @@ class PlantProvider extends ChangeNotifier {
 
   String get userId => _userId;
 
-  /// Menandakan apakah tanaman merupakan data bawaan yang tidak boleh diubah/dihapus akun pribadi.
-  bool isBuiltInPlant(String id) =>
-      _userId != DatabaseHelper.demoUserId && builtInPlantIds.contains(id);
+  final List<PlantModel> _builtInPlantsState =
+      List<PlantModel>.from(_builtInPlants);
+
+  /// Menandakan apakah tanaman berasal dari data bawaan awal.
+  bool isBuiltInPlant(String id) => builtInPlantIds.contains(id);
 
   List<PlantModel> _composeVisiblePlants(String userId) {
     if (userId == DatabaseHelper.demoUserId) {
-      return List<PlantModel>.from(_builtInPlants);
+      return List<PlantModel>.from(_builtInPlantsState);
     }
     final personal = _personalByUser[userId] ?? const <PlantModel>[];
-    return <PlantModel>[...personal, ..._builtInPlants];
+    return <PlantModel>[...personal, ..._builtInPlantsState];
   }
 
   /// Mengganti akun aktif: mempertahankan data bawaan + memuat tanaman pribadi akun tersebut.
@@ -121,9 +123,13 @@ class PlantProvider extends ChangeNotifier {
         _personalByUser[_userId] = personalLoaded;
       }
 
+      _builtInPlantsState
+        ..clear()
+        ..addAll(builtInLoaded);
+
       _plants = <PlantModel>[
         ...personalLoaded,
-        ...(builtInLoaded.isNotEmpty ? builtInLoaded : _builtInPlants),
+        ...builtInLoaded,
       ];
       notifyListeners();
     } catch (_) {
@@ -132,6 +138,9 @@ class PlantProvider extends ChangeNotifier {
   }
 
   Future<void> _seedBuiltInPlantsIfNeeded() async {
+    final alreadySeeded = await DatabaseHelper.instance.getMeta('seeded_plants');
+    if (alreadySeeded == '1') return;
+
     final existingRows = await DatabaseHelper.instance.queryWhere(
       'plants',
       where: 'user_id = ?',
@@ -155,6 +164,7 @@ class PlantProvider extends ChangeNotifier {
         );
       }
     }
+    await DatabaseHelper.instance.setMeta('seeded_plants', '1');
   }
 
   Map<String, dynamic> _plantToRow(
@@ -273,12 +283,18 @@ class PlantProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Perbarui data tanaman pribadi (data bawaan tidak boleh diubah akun pribadi)
+  /// Perbarui data tanaman (termasuk data bawaan untuk kebutuhan pengujian)
   bool updatePlant(PlantModel updatedPlant) {
-    if (isBuiltInPlant(updatedPlant.id)) return false;
     final index = _plants.indexWhere((p) => p.id == updatedPlant.id);
     if (index == -1) return false;
     _plants[index] = updatedPlant;
+
+    final builtInIdx =
+        _builtInPlantsState.indexWhere((p) => p.id == updatedPlant.id);
+    if (builtInIdx != -1) {
+      _builtInPlantsState[builtInIdx] = updatedPlant;
+    }
+
     final personalList = _personalByUser[_userId];
     if (personalList != null) {
       final pIdx = personalList.indexWhere((p) => p.id == updatedPlant.id);
@@ -290,35 +306,42 @@ class PlantProvider extends ChangeNotifier {
   }
 
   Future<void> _updatePlantInDb(PlantModel plant) async {
-    if (kIsWeb || isBuiltInPlant(plant.id)) return;
+    if (kIsWeb) return;
     try {
       final now = DateTime.now().toIso8601String();
+      final isDemoOwner = isBuiltInPlant(plant.id);
       await DatabaseHelper.instance.updateWhere(
         'plants',
-        _plantToRow(plant, updatedAt: now),
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [plant.id, _userId],
+        _plantToRow(
+          plant,
+          userIdOverride: isDemoOwner ? DatabaseHelper.demoUserId : _userId,
+          updatedAt: now,
+        ),
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [plant.id, DatabaseHelper.demoUserId, _userId],
       );
     } catch (_) {}
   }
 
-  /// Hapus tanaman pribadi (data bawaan tidak boleh dihapus akun pribadi)
+  /// Hapus tanaman (termasuk data bawaan untuk kebutuhan pengujian)
   bool deletePlant(String id) {
-    if (isBuiltInPlant(id)) return false;
+    final before = _plants.length;
     _plants.removeWhere((p) => p.id == id);
+    _builtInPlantsState.removeWhere((p) => p.id == id);
     _personalByUser[_userId]?.removeWhere((p) => p.id == id);
+    if (_plants.length == before) return false;
     notifyListeners();
     _deletePlantFromDb(id);
     return true;
   }
 
   Future<void> _deletePlantFromDb(String id) async {
-    if (kIsWeb || isBuiltInPlant(id)) return;
+    if (kIsWeb) return;
     try {
       await DatabaseHelper.instance.deleteWhere(
         'plants',
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [id, _userId],
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [id, DatabaseHelper.demoUserId, _userId],
       );
     } catch (_) {}
   }

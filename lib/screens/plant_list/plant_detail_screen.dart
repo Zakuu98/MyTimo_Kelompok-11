@@ -244,6 +244,43 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
 
   @override
   Widget build(BuildContext context) {
+    try {
+      final plants = context.watch<PlantProvider>().plants;
+      final matched = plants.where((p) => p.id == _currentPlant.id);
+      if (matched.isNotEmpty) {
+        _currentPlant = matched.first;
+      }
+    } catch (_) {}
+
+    try {
+      final scans = context.watch<ScanHistoryProvider>().getScansForPlant(
+            plantId: _currentPlant.id,
+            plantName: _currentPlant.name,
+          );
+      if (scans.isNotEmpty) {
+        final latest = scans.first;
+        final needsImage = _currentPlant.imagePath.isEmpty;
+        final needsStatus =
+            _currentPlant.status.toLowerCase() == 'belum dipindai' ||
+                _currentPlant.badgeText.toLowerCase() == 'belum scan';
+        if (needsImage || needsStatus) {
+          _currentPlant = _currentPlant.copyWith(
+            imagePath: needsImage && latest.imageAsset.isNotEmpty
+                ? latest.imageAsset
+                : _currentPlant.imagePath,
+            status: needsStatus
+                ? (latest.status.toLowerCase() == 'sehat'
+                    ? 'Sehat'
+                    : 'Perlu Rawat')
+                : _currentPlant.status,
+            badgeText: needsStatus && latest.diseaseName.isNotEmpty
+                ? latest.diseaseName
+                : _currentPlant.badgeText,
+          );
+        }
+      }
+    } catch (_) {}
+
     final topInset = MediaQuery.of(context).padding.top;
     final bottomInset = MediaQuery.of(context).padding.bottom;
 

@@ -465,9 +465,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 ),
 
                 // Chevron Down Icon
+                const SizedBox(width: 8),
                 const Icon(
                   Icons.keyboard_arrow_down_rounded,
-                  size: 20,
+                  size: 22,
                   color: Color(0xFF8E8E8E),
                 ),
               ],
@@ -1001,21 +1002,32 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        if (_confidence < 60 && mounted) {
+                          Navigator.pop(context, false);
+                        }
+                      },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 13),
-                        side: const BorderSide(color: Color(0xFF178401)),
+                        side: BorderSide(
+                          color: _confidence < 60
+                              ? const Color(0xFFDF4B2C)
+                              : const Color(0xFF178401),
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(22),
                         ),
                       ),
-                      child: const Text(
-                        'Tutup',
+                      child: Text(
+                        _confidence < 60 ? 'Pindai Ulang' : 'Tutup',
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: Color(0xFF178401),
+                          color: _confidence < 60
+                              ? const Color(0xFFDF4B2C)
+                              : const Color(0xFF178401),
                         ),
                       ),
                     ),
@@ -1139,8 +1151,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
 
     try {
       final plantProvider = context.read<PlantProvider>();
-      final matchingIndex =
-          plantProvider.plants.indexWhere((p) => p.name == _selectedPlantName);
+      final normalizedSelected = _selectedPlantName.trim().toLowerCase();
+      final matchingIndex = plantProvider.plants.indexWhere(
+        (p) => p.name.trim().toLowerCase() == normalizedSelected,
+      );
       if (matchingIndex != -1) {
         final targetPlant = plantProvider.plants[matchingIndex];
         resolvedPlantId = targetPlant.id;
@@ -1179,6 +1193,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               isHealthy: _prediction?.isHealthy ?? false,
               statusText:
                   _prediction?.isHealthy == true ? 'Sehat' : 'Perlu Rawat',
+              notes: notesText,
+              scanId: savedScanId,
+              plantId: resolvedPlantId,
+              validationStatus: _confidence < 60 ? 'low_confidence' : 'valid',
             ),
             scanId: savedScanId,
             plantId: resolvedPlantId,

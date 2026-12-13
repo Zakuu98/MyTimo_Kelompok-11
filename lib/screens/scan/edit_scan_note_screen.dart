@@ -353,9 +353,10 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
                 ),
 
                 // Icon Chevron Down
+                const SizedBox(width: 8),
                 const Icon(
                   Icons.keyboard_arrow_down_rounded,
-                  size: 20,
+                  size: 22,
                   color: Color(0xFF8E8E8E),
                 ),
               ],
@@ -478,9 +479,10 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
             ),
 
             // Icon Chevron Down
+            const SizedBox(width: 8),
             const Icon(
               Icons.keyboard_arrow_down_rounded,
-              size: 20,
+              size: 22,
               color: Color(0xFF8E8E8E),
             ),
           ],

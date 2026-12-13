@@ -130,15 +130,17 @@ class ScanHistoryProvider extends ChangeNotifier {
 
   String get userId => _userId;
 
-  bool isBuiltInScan(String id) =>
-      _userId != DatabaseHelper.demoUserId && builtInScanIds.contains(id);
+  final List<ScanHistoryItem> _builtInItemsState =
+      List<ScanHistoryItem>.from(_builtInItems);
+
+  bool isBuiltInScan(String id) => builtInScanIds.contains(id);
 
   List<ScanHistoryItem> _composeVisibleItems(String userId) {
     if (userId == DatabaseHelper.demoUserId) {
-      return List<ScanHistoryItem>.from(_builtInItems);
+      return List<ScanHistoryItem>.from(_builtInItemsState);
     }
     final personal = _personalByUser[userId] ?? const <ScanHistoryItem>[];
-    return <ScanHistoryItem>[...personal, ..._builtInItems];
+    return <ScanHistoryItem>[...personal, ..._builtInItemsState];
   }
 
   /// Mengganti akun aktif: mempertahankan scan bawaan + memuat riwayat scan pribadi akun tersebut.
@@ -184,9 +186,13 @@ class ScanHistoryProvider extends ChangeNotifier {
         _personalByUser[_userId] = personalLoaded;
       }
 
+      _builtInItemsState
+        ..clear()
+        ..addAll(builtInLoaded);
+
       _items = <ScanHistoryItem>[
         ...personalLoaded,
-        ...(builtInLoaded.isNotEmpty ? builtInLoaded : _builtInItems),
+        ...builtInLoaded,
       ];
       _addedItems
         ..clear()
@@ -202,6 +208,9 @@ class ScanHistoryProvider extends ChangeNotifier {
   }
 
   Future<void> _seedBuiltInScansIfNeeded() async {
+    final alreadySeeded = await DatabaseHelper.instance.getMeta('seeded_scans');
+    if (alreadySeeded == '1') return;
+
     var plantRows = await DatabaseHelper.instance.queryWhere(
       'plants',
       where: 'user_id = ?',
@@ -235,6 +244,7 @@ class ScanHistoryProvider extends ChangeNotifier {
         );
       }
     }
+    await DatabaseHelper.instance.setMeta('seeded_scans', '1');
   }
 
   Map<String, dynamic> _scanToRow(
@@ -372,14 +382,19 @@ class ScanHistoryProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Memperbarui catatan riwayat pemindaian pribadi (data bawaan tidak boleh diubah akun pribadi)
+  /// Memperbarui catatan riwayat pemindaian (termasuk data bawaan untuk kebutuhan pengujian)
   bool updateScanNote(String id, String newNote) {
-    if (isBuiltInScan(id)) return false;
     _updatedNotes[id] = newNote;
     final index = _items.indexWhere((e) => e.id == id);
-    if (index != -1) {
-      _items[index] = _items[index].copyWith(notes: newNote);
+    if (index == -1) return false;
+    _items[index] = _items[index].copyWith(notes: newNote);
+
+    final builtInIdx = _builtInItemsState.indexWhere((e) => e.id == id);
+    if (builtInIdx != -1) {
+      _builtInItemsState[builtInIdx] =
+          _builtInItemsState[builtInIdx].copyWith(notes: newNote);
     }
+
     final addedIdx = _addedItems.indexWhere((e) => e.id == id);
     if (addedIdx != -1) {
       _addedItems[addedIdx] = _addedItems[addedIdx].copyWith(notes: newNote);
@@ -397,36 +412,38 @@ class ScanHistoryProvider extends ChangeNotifier {
   }
 
   Future<void> _updateScanNoteInDb(String id, String newNote) async {
-    if (kIsWeb || isBuiltInScan(id)) return;
+    if (kIsWeb) return;
     try {
       await DatabaseHelper.instance.updateWhere(
         'scan_history',
         {'notes': newNote},
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [id, _userId],
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [id, DatabaseHelper.demoUserId, _userId],
       );
     } catch (_) {}
   }
 
-  /// Menghapus riwayat pemindaian pribadi (data bawaan tidak boleh dihapus akun pribadi)
+  /// Menghapus riwayat pemindaian (termasuk data bawaan untuk kebutuhan pengujian)
   bool deleteScan(String id) {
-    if (isBuiltInScan(id)) return false;
+    final before = _items.length;
     _deletedIds.add(id);
     _items.removeWhere((e) => e.id == id);
+    _builtInItemsState.removeWhere((e) => e.id == id);
     _addedItems.removeWhere((e) => e.id == id);
     _personalByUser[_userId]?.removeWhere((e) => e.id == id);
+    if (_items.length == before) return false;
     notifyListeners();
     _deleteScanFromDb(id);
     return true;
   }
 
   Future<void> _deleteScanFromDb(String id) async {
-    if (kIsWeb || isBuiltInScan(id)) return;
+    if (kIsWeb) return;
     try {
       await DatabaseHelper.instance.deleteWhere(
         'scan_history',
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [id, _userId],
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [id, DatabaseHelper.demoUserId, _userId],
       );
     } catch (_) {}
   }

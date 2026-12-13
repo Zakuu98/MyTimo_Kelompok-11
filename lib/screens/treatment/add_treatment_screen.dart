@@ -335,18 +335,23 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                                 color: Color(0xFF178401),
                               ),
                               const SizedBox(width: 12),
-                              Text(
-                                _formatDate(_targetDate),
-                                style: const TextStyle(
-                                  fontFamily: 'Inter',
-                                  fontSize: 14,
-                                  color: Color(0xFF111827),
-                                  fontWeight: FontWeight.w500,
+                              Expanded(
+                                child: Text(
+                                  _formatDate(_targetDate),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                  style: const TextStyle(
+                                    fontFamily: 'Inter',
+                                    fontSize: 14,
+                                    color: Color(0xFF111827),
+                                    fontWeight: FontWeight.w500,
+                                  ),
                                 ),
                               ),
-                              const Spacer(),
+                              const SizedBox(width: 8),
                               const Icon(
                                 Icons.keyboard_arrow_down_rounded,
+                                size: 22,
                                 color: Color(0xFF8E8E8E),
                               ),
                             ],
@@ -518,9 +523,14 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
       child: DropdownButtonFormField<String>(
         initialValue: value,
         isExpanded: true,
-        icon: const Icon(
-          Icons.keyboard_arrow_down_rounded,
-          color: Color(0xFF8E8E8E),
+        isDense: true,
+        icon: const Padding(
+          padding: EdgeInsets.only(left: 8),
+          child: Icon(
+            Icons.keyboard_arrow_down_rounded,
+            size: 22,
+            color: Color(0xFF8E8E8E),
+          ),
         ),
         style: const TextStyle(
           fontFamily: 'Inter',
@@ -531,12 +541,16 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
           prefixIcon: Icon(prefixIcon, color: const Color(0xFF8E8E8E), size: 19),
           border: InputBorder.none,
           contentPadding:
-              const EdgeInsets.symmetric(horizontal: 14, vertical: 14),
+              const EdgeInsets.fromLTRB(14, 14, 14, 14),
         ),
         items: items
             .map((item) => DropdownMenuItem(
                   value: item,
-                  child: Text(item, overflow: TextOverflow.ellipsis),
+                  child: Text(
+                    item,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                  ),
                 ))
             .toList(),
         onChanged: onChanged,

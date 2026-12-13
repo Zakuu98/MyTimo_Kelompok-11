@@ -234,18 +234,24 @@ void main() {
         expect(treatmentProvider.plans.length, equals(5));
         expect((await recordRepo.getRecords(plantTiara.id)).length, equals(1));
 
-        // CRUD akun pribadi tidak boleh mengubah atau menghapus data bawaan
-        expect(plantProvider.deletePlant('plt_01'), isFalse);
+        // Data bawaan juga diizinkan untuk diubah/dihapus untuk pengujian
         expect(
           plantProvider.updatePlant(
-            plantProvider.plants.firstWhere((p) => p.id == 'plt_01').copyWith(name: 'Diubah'),
+            plantProvider.plants.firstWhere((p) => p.id == 'plt_01').copyWith(name: 'Tomat Cherry Uji'),
           ),
-          isFalse,
+          isTrue,
         );
-        expect(scanProvider.deleteScan('scan-1'), isFalse);
-        expect(scanProvider.updateScanNote('scan-1', 'Edit paksa'), isFalse);
-        expect(treatmentProvider.deletePlan('tp-001'), isFalse);
-        expect(plantProvider.plants.any((p) => p.id == 'plt_01' && p.name == 'Tomat Cherry Blok A'), isTrue);
+        expect(
+          plantProvider.plants.any((p) => p.id == 'plt_01' && p.name == 'Tomat Cherry Uji'),
+          isTrue,
+        );
+        // Kembalikan nama semula agar verifikasi di bawah konsisten
+        expect(
+          plantProvider.updatePlant(
+            plantProvider.plants.firstWhere((p) => p.id == 'plt_01').copyWith(name: 'Tomat Cherry Blok A'),
+          ),
+          isTrue,
+        );
 
         // Login Akun Budi -> data pribadi Tiara tidak boleh muncul; data bawaan tetap ada
         await plantProvider.syncUser('usr_budi');
