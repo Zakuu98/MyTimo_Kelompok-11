@@ -7,7 +7,7 @@ class DatabaseHelper {
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const String _databaseName = 'mytimo_local.db';
-  static const int _databaseVersion = 3;
+  static const int _databaseVersion = 4;
   static const String demoUserId = 'usr_demo_default';
 
   Database? _database;
@@ -62,6 +62,18 @@ class DatabaseHelper {
           value TEXT NOT NULL
         )
       ''');
+    }
+    if (oldVersion < 4) {
+      try {
+        await db.execute(
+          "ALTER TABLE notifications ADD COLUMN user_id TEXT NOT NULL DEFAULT '$demoUserId'",
+        );
+      } catch (_) {}
+      try {
+        await db.execute(
+          "ALTER TABLE notifications ADD COLUMN entity_id TEXT NOT NULL DEFAULT ''",
+        );
+      } catch (_) {}
     }
   }
 
@@ -193,7 +205,9 @@ class DatabaseHelper {
     await db.execute('''
       CREATE TABLE notifications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL DEFAULT '$demoUserId',
         module TEXT NOT NULL,
+        entity_id TEXT NOT NULL DEFAULT '',
         title TEXT NOT NULL,
         body TEXT NOT NULL,
         payload TEXT NOT NULL DEFAULT '',

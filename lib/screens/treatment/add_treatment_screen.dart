@@ -38,6 +38,8 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
   String _selectedPlant = '';
   DateTime _targetDate = DateTime.now().add(const Duration(days: 14));
   final Set<int> _selectedSteps = {0, 1};
+  bool _enableReminder = true;
+  TimeOfDay _reminderTime = const TimeOfDay(hour: 8, minute: 0);
   bool _isSaving = false;
 
   final List<String> _availableSteps = [
@@ -352,6 +354,94 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
                         ),
                       ),
                     ),
+                    const SizedBox(height: 16),
+
+                    _buildInputContainer(
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 14,
+                          vertical: 10,
+                        ),
+                        child: Column(
+                          children: [
+                            Row(
+                              children: [
+                                const Icon(
+                                  Icons.notifications_active_outlined,
+                                  size: 19,
+                                  color: Color(0xFF178401),
+                                ),
+                                const SizedBox(width: 10),
+                                const Expanded(
+                                  child: Text(
+                                    'Pengingat Jadwal Penanganan',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 13.5,
+                                      fontWeight: FontWeight.w600,
+                                      color: Color(0xFF111827),
+                                    ),
+                                  ),
+                                ),
+                                Switch(
+                                  value: _enableReminder,
+                                  activeThumbColor: const Color(0xFF178401),
+                                  onChanged: (v) =>
+                                      setState(() => _enableReminder = v),
+                                ),
+                              ],
+                            ),
+                            if (_enableReminder) ...[
+                              const Divider(height: 12),
+                              InkWell(
+                                onTap: () async {
+                                  final picked = await showTimePicker(
+                                    context: context,
+                                    initialTime: _reminderTime,
+                                  );
+                                  if (picked != null) {
+                                    setState(() => _reminderTime = picked);
+                                  }
+                                },
+                                child: Padding(
+                                  padding: const EdgeInsets.symmetric(
+                                    vertical: 6,
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      const Icon(
+                                        Icons.access_time_rounded,
+                                        size: 17,
+                                        color: Color(0xFF6B7280),
+                                      ),
+                                      const SizedBox(width: 8),
+                                      Text(
+                                        'Jam pengingat: ${_reminderTime.format(context)}',
+                                        style: const TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 13,
+                                          color: Color(0xFF374151),
+                                        ),
+                                      ),
+                                      const Spacer(),
+                                      const Text(
+                                        'Ubah',
+                                        style: TextStyle(
+                                          fontFamily: 'Inter',
+                                          fontSize: 12,
+                                          fontWeight: FontWeight.w700,
+                                          color: Color(0xFF178401),
+                                        ),
+                                      ),
+                                    ],
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ),
                     const SizedBox(height: 24),
 
                     Container(
@@ -634,7 +724,16 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
       }).toList(),
     );
 
-    provider.createPlan(newPlan);
+    final reminderAt = _enableReminder
+        ? DateTime(
+            _targetDate.year,
+            _targetDate.month,
+            _targetDate.day,
+            _reminderTime.hour,
+            _reminderTime.minute,
+          )
+        : null;
+    provider.createPlan(newPlan, reminderAt: reminderAt);
     setState(() => _isSaving = false);
 
     AppToast.showSuccess(

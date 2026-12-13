@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import '../models/plant_model.dart';
+import '../services/notification_service.dart';
 
 class PlantProvider extends ChangeNotifier {
   static const List<PlantModel> _builtInPlants = [
@@ -323,6 +324,20 @@ class PlantProvider extends ChangeNotifier {
   Future<void> _deletePlantFromDb(String id) async {
     if (kIsWeb) return;
     try {
+      await NotificationService.instance.cancelForEntity(
+        module: 'modul_1',
+        entityId: id,
+        userId: _userId,
+      );
+      final notifRows = await DatabaseHelper.instance.queryWhere(
+        'notifications',
+        where: 'plant_id = ? AND status = ?',
+        whereArgs: [id, 'scheduled'],
+      );
+      for (final row in notifRows) {
+        final notifId = (row['id'] as num).toInt();
+        await NotificationService.instance.cancelById(notifId);
+      }
       await DatabaseHelper.instance.deleteWhere(
         'plants',
         where: 'id = ? AND user_id IN (?, ?)',

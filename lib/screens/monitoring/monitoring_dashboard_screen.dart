@@ -2,9 +2,11 @@ import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/scan_history_model.dart';
+import '../../providers/notification_provider.dart';
 import '../../providers/scan_history_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_sizes.dart';
+import '../../widgets/notification_center_sheet.dart';
 import '../scan/scan_history_detail_screen.dart';
 import 'models/diagnosis_summary.dart';
 import 'models/monitoring_dashboard_condition.dart';
@@ -398,6 +400,16 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
     setState(() {
       _hasUnreadNotification = false;
     });
+
+    bool hasProvider = false;
+    try {
+      context.read<NotificationProvider>();
+      hasProvider = true;
+    } catch (_) {}
+    if (hasProvider) {
+      NotificationCenterSheet.show(context);
+      return;
+    }
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(

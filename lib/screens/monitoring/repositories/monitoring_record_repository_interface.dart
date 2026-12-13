@@ -1,5 +1,6 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../database/database_helper.dart';
+import '../../../services/notification_service.dart';
 import '../models/monitoring_record_models.dart';
 
 abstract class MonitoringRecordRepositoryInterface {
@@ -208,7 +209,7 @@ class InMemoryMonitoringRecordRepository
       'condition': record.conditionLabel ?? '',
       'notes': record.note,
       'progress_status': record.status.name,
-      'next_check_at': null,
+      'next_check_at': record.nextCheckAt?.toIso8601String(),
     };
   }
 
@@ -218,6 +219,7 @@ class InMemoryMonitoringRecordRepository
             DateTime.now();
     final condition = (row['condition'] as String?) ?? '';
     final statusName = (row['progress_status'] as String?) ?? '';
+    final nextCheckStr = row['next_check_at'] as String?;
     return MonitoringRecord(
       id: row['id'] as String,
       plantId: row['plant_id'] as String,
@@ -229,6 +231,9 @@ class InMemoryMonitoringRecordRepository
       ),
       linkedScanId: row['scan_id'] as String?,
       conditionLabel: condition.isNotEmpty ? condition : null,
+      nextCheckAt: nextCheckStr != null && nextCheckStr.isNotEmpty
+          ? DateTime.tryParse(nextCheckStr)
+          : null,
       createdAt: recordDate,
     );
   }
@@ -324,6 +329,19 @@ class InMemoryMonitoringRecordRepository
             'monitoring_records',
             _recordToRow(toSave),
           );
+          if (toSave.nextCheckAt != null) {
+            final plantName = (plantRows.first['name'] as String?) ?? 'Tanaman';
+            await NotificationService.instance.scheduleNotification(
+              userId: _userId,
+              module: 'modul_4',
+              entityId: toSave.id,
+              plantId: toSave.plantId,
+              title: 'Pengingat Monitoring: $plantName',
+              body: 'Waktunya pemeriksaan berkala tanaman. Ketuk untuk catat perkembangan.',
+              scheduledAt: toSave.nextCheckAt!,
+              targetRoute: '/monitoring/dashboard',
+            );
+          }
         }
       } catch (_) {}
     }
@@ -358,6 +376,23 @@ class InMemoryMonitoringRecordRepository
             where: 'id = ? AND user_id IN (?, ?)',
             whereArgs: [result.id, DatabaseHelper.demoUserId, _userId],
           );
+          if (result.nextCheckAt != null) {
+            await NotificationService.instance.scheduleNotification(
+              userId: _userId,
+              module: 'modul_4',
+              entityId: result.id,
+              plantId: result.plantId,
+              title: 'Pengingat Monitoring Tanaman',
+              body: 'Waktunya pemeriksaan berkala tanaman. Ketuk untuk catat perkembangan.',
+              scheduledAt: result.nextCheckAt!,
+              targetRoute: '/monitoring/dashboard',
+            );
+          } else {
+            await NotificationService.instance.cancelForEntity(
+              module: 'modul_4',
+              entityId: result.id,
+            );
+          }
         } catch (_) {}
       }
       return result;
@@ -406,6 +441,23 @@ class InMemoryMonitoringRecordRepository
             );
           }
         }
+        if (result.nextCheckAt != null) {
+          await NotificationService.instance.scheduleNotification(
+            userId: _userId,
+            module: 'modul_4',
+            entityId: result.id,
+            plantId: result.plantId,
+            title: 'Pengingat Monitoring Tanaman',
+            body: 'Waktunya pemeriksaan berkala tanaman. Ketuk untuk catat perkembangan.',
+            scheduledAt: result.nextCheckAt!,
+            targetRoute: '/monitoring/dashboard',
+          );
+        } else {
+          await NotificationService.instance.cancelForEntity(
+            module: 'modul_4',
+            entityId: result.id,
+          );
+        }
       } catch (_) {}
     }
     return result;
@@ -423,6 +475,10 @@ class InMemoryMonitoringRecordRepository
     _personalByUser[_userId]?.removeWhere((record) => record.id == id);
     if (!kIsWeb) {
       try {
+        await NotificationService.instance.cancelForEntity(
+          module: 'modul_4',
+          entityId: id,
+        );
         await DatabaseHelper.instance.deleteWhere(
           'monitoring_records',
           where: 'id = ? AND user_id IN (?, ?)',

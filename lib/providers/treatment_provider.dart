@@ -2,6 +2,7 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import '../models/treatment_model.dart';
+import '../services/notification_service.dart';
 
 class TreatmentProvider extends ChangeNotifier {
   static final Set<String> builtInPlanIds =
@@ -205,27 +206,29 @@ class TreatmentProvider extends ChangeNotifier {
     }).toList();
   }
 
-  void createPlan(TreatmentPlan plan) {
+  void createPlan(TreatmentPlan plan, {DateTime? reminderAt}) {
     _plans.insert(0, plan);
     if (_userId != DatabaseHelper.demoUserId) {
       final list = _personalByUser.putIfAbsent(_userId, () => <TreatmentPlan>[]);
       list.insert(0, plan);
     }
     notifyListeners();
-    _insertPlanToDb(plan);
+    _insertPlanToDb(plan, reminderAt: reminderAt);
   }
 
   Future<void> _insertPlanToDb(
     TreatmentPlan plan, {
     String? userIdOverride,
+    DateTime? reminderAt,
   }) async {
     if (kIsWeb) return;
     try {
       final plantId =
           plan.plantId ?? await _resolvePlantId(plan.plantName);
+      final ownerId = userIdOverride ?? _userId;
       await DatabaseHelper.instance.insertIgnore('treatment_plans', {
         'id': plan.id,
-        'user_id': userIdOverride ?? _userId,
+        'user_id': ownerId,
         'plant_id': plantId,
         'plant_name': plan.plantName,
         'disease_name': plan.diseaseName,
@@ -248,10 +251,27 @@ class TreatmentProvider extends ChangeNotifier {
           'step_order': i,
         });
       }
+
+      if (reminderAt != null && userIdOverride == null) {
+        await NotificationService.instance.scheduleNotification(
+          userId: ownerId,
+          module: 'modul_3',
+          entityId: plan.id,
+          plantId: plantId,
+          title: 'Pengingat Penanganan: ${plan.plantName}',
+          body: 'Waktunya tindakan "${plan.diseaseName}". Ketuk untuk lihat langkah & perbarui progres.',
+          scheduledAt: reminderAt,
+          targetRoute: '/treatment/progress',
+        );
+      }
     } catch (_) {}
   }
 
-  bool updatePlan(TreatmentPlan updatedPlan) {
+  bool updatePlan(
+    TreatmentPlan updatedPlan, {
+    DateTime? reminderAt,
+    bool cancelReminder = false,
+  }) {
     final index = _plans.indexWhere((p) => p.id == updatedPlan.id);
     if (index == -1) return false;
     final normalizedPlan = updatedPlan.copyWith(
@@ -271,11 +291,19 @@ class TreatmentProvider extends ChangeNotifier {
       if (pIdx != -1) personalList[pIdx] = normalizedPlan;
     }
     notifyListeners();
-    _updatePlanInDb(normalizedPlan);
+    _updatePlanInDb(
+      normalizedPlan,
+      reminderAt: reminderAt,
+      cancelReminder: cancelReminder,
+    );
     return true;
   }
 
-  Future<void> _updatePlanInDb(TreatmentPlan plan) async {
+  Future<void> _updatePlanInDb(
+    TreatmentPlan plan, {
+    DateTime? reminderAt,
+    bool cancelReminder = false,
+  }) async {
     if (kIsWeb) return;
     try {
       final plantId =
@@ -316,6 +344,24 @@ class TreatmentProvider extends ChangeNotifier {
           'step_order': i,
         });
       }
+
+      if (cancelReminder || plan.status == TreatmentStatus.selesai) {
+        await NotificationService.instance.cancelForEntity(
+          module: 'modul_3',
+          entityId: plan.id,
+        );
+      } else if (reminderAt != null) {
+        await NotificationService.instance.scheduleNotification(
+          userId: _userId,
+          module: 'modul_3',
+          entityId: plan.id,
+          plantId: plantId,
+          title: 'Pengingat Penanganan: ${plan.plantName}',
+          body: 'Waktunya tindakan "${plan.diseaseName}". Ketuk untuk lihat langkah & perbarui progres.',
+          scheduledAt: reminderAt,
+          targetRoute: '/treatment/progress',
+        );
+      }
     } catch (_) {}
   }
 
@@ -333,6 +379,10 @@ class TreatmentProvider extends ChangeNotifier {
   Future<void> _deletePlanFromDb(String planId) async {
     if (kIsWeb) return;
     try {
+      await NotificationService.instance.cancelForEntity(
+        module: 'modul_3',
+        entityId: planId,
+      );
       await DatabaseHelper.instance.deleteWhere(
         'treatment_plans',
         where: 'id = ? AND user_id IN (?, ?)',
@@ -422,6 +472,12 @@ class TreatmentProvider extends ChangeNotifier {
         where: 'id = ? AND user_id IN (?, ?)',
         whereArgs: [planId, DatabaseHelper.demoUserId, _userId],
       );
+      if (newStatus == TreatmentStatus.selesai) {
+        await NotificationService.instance.cancelForEntity(
+          module: 'modul_3',
+          entityId: planId,
+        );
+      }
     } catch (_) {}
   }
 

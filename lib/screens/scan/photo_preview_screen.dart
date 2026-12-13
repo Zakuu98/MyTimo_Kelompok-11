@@ -2,15 +2,18 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../database/database_helper.dart';
 import '../../models/disease_catalog.dart';
 import '../../models/diagnosis_history_model.dart';
 import '../../models/plant_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/plant_provider.dart';
 import '../../providers/scan_history_provider.dart';
 import '../../providers/treatment_provider.dart';
 import '../../services/disease_classifier.dart';
 import '../../services/image_storage.dart';
+import '../../services/notification_service.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import '../../widgets/stored_image.dart';
@@ -208,7 +211,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
           child: Row(
             children: [
               GestureDetector(
-                onTap: () => Navigator.of(context).maybePop(),
+                onTap: _handleExitAttempt,
                 child: Container(
                   width: 36,
                   height: 36,
@@ -838,7 +841,27 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
 
     _prediction = result;
     try {
-      await _persistDiagnosisResult();
+      final saved = await _persistDiagnosisResult();
+      final isLowConf = _confidence < 60;
+      await NotificationService.instance.showInstantNotification(
+        userId: _resolveActiveUserId(),
+        module: 'modul_2',
+        entityId: saved.scanId ?? 'diag_${DateTime.now().millisecondsSinceEpoch}',
+        plantId: saved.plantId,
+        title: isLowConf
+            ? 'Diagnosis Perlu Pindai Ulang'
+            : 'Diagnosis Selesai: $_diseaseLabel',
+        body: isLowConf
+            ? '$_selectedPlantName • Keyakinan rendah (${_confidence.toStringAsFixed(1)}%). Ketuk untuk pindai ulang.'
+            : '$_selectedPlantName • Keyakinan ${_confidence.toStringAsFixed(1)}%. Ketuk untuk lihat hasil.',
+        targetRoute: '/scan/history-detail',
+        extraPayload: {
+          'plantName': _selectedPlantName,
+          'confidence': _confidence,
+          'imagePath': widget.imagePath ?? '',
+          'notes': _notesController.text.trim(),
+        },
+      );
     } catch (e) {
       if (!mounted) return;
       setState(() {
@@ -1268,9 +1291,314 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
           );
     } catch (_) {}
 
+    try {
+      await NotificationService.instance.cancelForEntity(
+        module: 'modul_1',
+        entityId: resolvedPlantId.isNotEmpty ? resolvedPlantId : _selectedPlantName,
+        userId: _resolveActiveUserId(),
+      );
+    } catch (_) {}
+
     final result = (plantId: resolvedPlantId, scanId: savedScanId);
     _persistedResult = result;
     return result;
+  }
+
+  String _resolveActiveUserId() {
+    try {
+      return context.read<AuthProvider>().activeStorageUserId;
+    } catch (_) {
+      return DatabaseHelper.demoUserId;
+    }
+  }
+
+  String _resolveSelectedPlantId() {
+    try {
+      final plantProvider = context.read<PlantProvider>();
+      final normalized = _selectedPlantName.trim().toLowerCase();
+      final idx = plantProvider.plants.indexWhere(
+        (p) => p.name.trim().toLowerCase() == normalized,
+      );
+      if (idx != -1) return plantProvider.plants[idx].id;
+    } catch (_) {}
+    return '';
+  }
+
+  Future<void> _handleExitAttempt() async {
+    if (_isProcessing) return;
+    if (widget.imagePath == null || _persistedResult != null) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+
+    final plantId = _resolveSelectedPlantId();
+    final userId = _resolveActiveUserId();
+    bool showTimeChoices = false;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      backgroundColor: Colors.white,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
+      ),
+      builder: (sheetCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setSheetState) {
+            return SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 14, 22, 22),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Center(
+                      child: Container(
+                        width: 40,
+                        height: 4,
+                        decoration: BoxDecoration(
+                          color: Colors.grey.shade300,
+                          borderRadius: BorderRadius.circular(2),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    const Text(
+                      'Pemindaian Belum Selesai',
+                      style: TextStyle(
+                        fontFamily: 'Poppins',
+                        fontSize: 16,
+                        fontWeight: FontWeight.w700,
+                        color: Color(0xFF111827),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    Text(
+                      'Foto daun untuk $_selectedPlantName belum selesai dianalisis. Ingin diingatkan nanti?',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: Color(0xFF4B5563),
+                        height: 1.4,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (showTimeChoices) ...[
+                      const Text(
+                        'Pilih Waktu Pengingat:',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF111827),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _buildReminderChip(
+                            label: '15 Menit Lagi',
+                            onTap: () async {
+                              final when = DateTime.now()
+                                  .add(const Duration(minutes: 15));
+                              await _schedulePendingScanReminder(
+                                sheetCtx,
+                                when,
+                                plantId,
+                                userId,
+                              );
+                            },
+                          ),
+                          _buildReminderChip(
+                            label: '1 Jam Lagi',
+                            onTap: () async {
+                              final when =
+                                  DateTime.now().add(const Duration(hours: 1));
+                              await _schedulePendingScanReminder(
+                                sheetCtx,
+                                when,
+                                plantId,
+                                userId,
+                              );
+                            },
+                          ),
+                          _buildReminderChip(
+                            label: 'Besok 08:00',
+                            onTap: () async {
+                              final tomorrow =
+                                  DateTime.now().add(const Duration(days: 1));
+                              final when = DateTime(
+                                tomorrow.year,
+                                tomorrow.month,
+                                tomorrow.day,
+                                8,
+                                0,
+                              );
+                              await _schedulePendingScanReminder(
+                                sheetCtx,
+                                when,
+                                plantId,
+                                userId,
+                              );
+                            },
+                          ),
+                          _buildReminderChip(
+                            label: 'Pilih Jam',
+                            onTap: () async {
+                              final picked = await showTimePicker(
+                                context: ctx,
+                                initialTime: TimeOfDay.now(),
+                              );
+                              if (picked == null || !sheetCtx.mounted) return;
+                              final now = DateTime.now();
+                              var when = DateTime(
+                                now.year,
+                                now.month,
+                                now.day,
+                                picked.hour,
+                                picked.minute,
+                              );
+                              if (!when.isAfter(now)) {
+                                when = when.add(const Duration(days: 1));
+                              }
+                              await _schedulePendingScanReminder(
+                                sheetCtx,
+                                when,
+                                plantId,
+                                userId,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 12),
+                    ] else ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            setSheetState(() => showTimeChoices = true);
+                          },
+                          icon: const Icon(
+                            Icons.notifications_active_outlined,
+                            size: 18,
+                          ),
+                          label: const Text('Ingatkan Saya'),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF178401),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(18),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                    ],
+                    Row(
+                      children: [
+                        Expanded(
+                          child: OutlinedButton(
+                            onPressed: () => Navigator.pop(sheetCtx),
+                            style: OutlinedButton.styleFrom(
+                              padding: const EdgeInsets.symmetric(vertical: 12),
+                              side: const BorderSide(color: Color(0xFF178401)),
+                              shape: RoundedRectangleBorder(
+                                borderRadius: BorderRadius.circular(18),
+                              ),
+                            ),
+                            child: const Text(
+                              'Lanjutkan Scan',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w700,
+                                color: Color(0xFF178401),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 10),
+                        Expanded(
+                          child: TextButton(
+                            onPressed: () {
+                              Navigator.pop(sheetCtx);
+                              if (mounted) Navigator.of(context).maybePop();
+                            },
+                            child: const Text(
+                              'Keluar Saja',
+                              style: TextStyle(
+                                fontFamily: 'Inter',
+                                fontWeight: FontWeight.w600,
+                                color: Color(0xFFDF4B2C),
+                              ),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildReminderChip({
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return ActionChip(
+      label: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF178401),
+        ),
+      ),
+      backgroundColor: const Color(0xFFEAF9E7),
+      side: const BorderSide(color: Color(0xFFC5F3C1)),
+      onPressed: onTap,
+    );
+  }
+
+  Future<void> _schedulePendingScanReminder(
+    BuildContext sheetCtx,
+    DateTime when,
+    String plantId,
+    String userId,
+  ) async {
+    final entityKey = plantId.isNotEmpty ? plantId : _selectedPlantName;
+    await NotificationService.instance.scheduleNotification(
+      userId: userId,
+      module: 'modul_1',
+      entityId: entityKey,
+      plantId: plantId.isNotEmpty ? plantId : null,
+      title: 'Lanjutkan Pemindaian $_selectedPlantName',
+      body: 'Ada foto pemindaian yang belum selesai dianalisis. Ketuk untuk melanjutkan.',
+      scheduledAt: when,
+      targetRoute: '/scan/preview',
+      extraPayload: {
+        'plantName': _selectedPlantName,
+        'imagePath': widget.imagePath ?? '',
+        'notes': _notesController.text.trim(),
+      },
+    );
+    if (!sheetCtx.mounted) return;
+    Navigator.pop(sheetCtx);
+    if (!mounted) return;
+    AppToast.showSuccess(
+      context,
+      title: 'Pengingat Dijadwalkan',
+      subtitle: 'Kami akan mengingatkanmu untuk melanjutkan pemindaian.',
+    );
+    Navigator.of(context).maybePop();
   }
 
 }

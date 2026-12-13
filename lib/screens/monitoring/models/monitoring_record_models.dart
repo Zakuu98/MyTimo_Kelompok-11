@@ -28,6 +28,7 @@ class MonitoringRecord {
   final String? linkedScanId;
 
   final String? conditionLabel;
+  final DateTime? nextCheckAt;
   final DateTime createdAt;
 
   const MonitoringRecord({
@@ -38,6 +39,7 @@ class MonitoringRecord {
     required this.status,
     this.linkedScanId,
     this.conditionLabel,
+    this.nextCheckAt,
     required this.createdAt,
   });
 
@@ -49,6 +51,7 @@ class MonitoringRecord {
     RecordStatus? status,
     String? linkedScanId,
     String? conditionLabel,
+    DateTime? nextCheckAt,
     DateTime? createdAt,
   }) {
     return MonitoringRecord(
@@ -59,6 +62,7 @@ class MonitoringRecord {
       status: status ?? this.status,
       linkedScanId: linkedScanId ?? this.linkedScanId,
       conditionLabel: conditionLabel ?? this.conditionLabel,
+      nextCheckAt: nextCheckAt ?? this.nextCheckAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }

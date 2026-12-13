@@ -2,7 +2,9 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/navigation_provider.dart';
+import '../../../providers/notification_provider.dart';
 import '../../../theme/app_colors.dart';
+import '../../../widgets/notification_center_sheet.dart';
 import '../../profile/profile_screen.dart';
 import '../../scan/camera_scan_screen.dart';
 import '../../treatment/treatment_plan_screen.dart';
@@ -281,6 +283,15 @@ class HomeHeaderCard extends StatelessWidget {
   }
 
   void _showNotificationSheet(BuildContext context) {
+    bool hasProvider = false;
+    try {
+      context.read<NotificationProvider>();
+      hasProvider = true;
+    } catch (_) {}
+    if (hasProvider) {
+      NotificationCenterSheet.show(context);
+      return;
+    }
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,
