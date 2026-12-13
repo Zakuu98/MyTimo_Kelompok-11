@@ -1,4 +1,6 @@
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import '../database/database_helper.dart';
 import '../models/scan_history_model.dart';
 
 /// Shared Provider untuk Riwayat Pemindaian (Modul 1 → Riwayat → Monitoring).
@@ -92,6 +94,82 @@ class ScanHistoryProvider extends ChangeNotifier {
 
   ScanHistoryProvider() {
     _items = List<ScanHistoryItem>.from(_initialDummyItems);
+    initFromDatabase();
+  }
+
+  /// Muat riwayat pemindaian dari SQLite `scan_history`.
+  /// Seed data dummy awal jika tabel masih kosong dan tabel `plants` sudah terisi.
+  Future<void> initFromDatabase() async {
+    if (kIsWeb) return;
+    try {
+      final rows = await DatabaseHelper.instance.queryAll(
+        'scan_history',
+        orderBy: 'scanned_at DESC',
+      );
+      if (rows.isEmpty) {
+        var plantRows = await DatabaseHelper.instance.queryAll('plants');
+        if (plantRows.isEmpty) {
+          await Future.delayed(const Duration(milliseconds: 150));
+          plantRows = await DatabaseHelper.instance.queryAll('plants');
+        }
+        final existingPlantIds =
+            plantRows.map((r) => r['id'] as String).toSet();
+
+        for (final item in _initialDummyItems) {
+          if (existingPlantIds.contains(item.plantId)) {
+            await DatabaseHelper.instance.insert(
+              'scan_history',
+              _scanToRow(item),
+            );
+          }
+        }
+        return;
+      }
+
+      final loaded = rows.map(_scanFromRow).toList();
+      _items = loaded;
+      notifyListeners();
+    } catch (_) {
+      // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
+    }
+  }
+
+  Map<String, dynamic> _scanToRow(
+    ScanHistoryItem item, {
+    String inputSource = 'camera',
+  }) {
+    return {
+      'id': item.id,
+      'plant_id': item.plantId,
+      'plant_name': item.plantName,
+      'title': item.title,
+      'disease_name': item.diseaseName,
+      'confidence': item.confidence,
+      'status': item.status,
+      'image_asset': item.imageAsset,
+      'input_source': inputSource,
+      'process_status': 'completed',
+      'notes': item.notes,
+      'scanned_at': item.date.toIso8601String(),
+    };
+  }
+
+  ScanHistoryItem _scanFromRow(Map<String, dynamic> row) {
+    final scannedAt = DateTime.tryParse((row['scanned_at'] as String?) ?? '') ??
+        DateTime.now();
+    return ScanHistoryItem(
+      id: row['id'] as String,
+      plantId: (row['plant_id'] as String?) ?? '',
+      title: row['title'] as String,
+      plantName: row['plant_name'] as String,
+      dateTimeText: _formatDateTime(scannedAt),
+      status: row['status'] as String,
+      diseaseName: row['disease_name'] as String,
+      confidence: (row['confidence'] as num).toDouble(),
+      imageAsset: row['image_asset'] as String,
+      date: scannedAt,
+      notes: (row['notes'] as String?) ?? '',
+    );
   }
 
   List<ScanHistoryItem> get items => List.unmodifiable(_items);
@@ -128,7 +206,38 @@ class ScanHistoryProvider extends ChangeNotifier {
     _items.insert(0, item);
     _addedItems.insert(0, item);
     notifyListeners();
+    _insertScanToDb(item);
     return item;
+  }
+
+  Future<void> _insertScanToDb(ScanHistoryItem item) async {
+    if (kIsWeb) return;
+    try {
+      if (item.plantId.isNotEmpty) {
+        final plantRows = await DatabaseHelper.instance.queryWhere(
+          'plants',
+          where: 'id = ?',
+          whereArgs: [item.plantId],
+        );
+        if (plantRows.isEmpty) {
+          final nowStr = DateTime.now().toIso8601String();
+          await DatabaseHelper.instance.insert('plants', {
+            'id': item.plantId,
+            'name': item.plantName,
+            'variety': '',
+            'hst': 1,
+            'location': 'Lahan Utama',
+            'status': item.status == 'Sedang' ? 'Perlu Rawat' : item.status,
+            'badge_text': item.diseaseName,
+            'image_path': item.imageAsset,
+            'is_new': 0,
+            'created_at': nowStr,
+            'updated_at': nowStr,
+          });
+        }
+      }
+      await DatabaseHelper.instance.insert('scan_history', _scanToRow(item));
+    } catch (_) {}
   }
 
   /// Memperbarui catatan riwayat pemindaian
@@ -143,6 +252,18 @@ class ScanHistoryProvider extends ChangeNotifier {
       _addedItems[addedIdx] = _addedItems[addedIdx].copyWith(notes: newNote);
     }
     notifyListeners();
+    _updateScanNoteInDb(id, newNote);
+  }
+
+  Future<void> _updateScanNoteInDb(String id, String newNote) async {
+    if (kIsWeb) return;
+    try {
+      await DatabaseHelper.instance.updateById(
+        'scan_history',
+        id,
+        {'notes': newNote},
+      );
+    } catch (_) {}
   }
 
   /// Menghapus riwayat pemindaian
@@ -151,6 +272,14 @@ class ScanHistoryProvider extends ChangeNotifier {
     _items.removeWhere((e) => e.id == id);
     _addedItems.removeWhere((e) => e.id == id);
     notifyListeners();
+    _deleteScanFromDb(id);
+  }
+
+  Future<void> _deleteScanFromDb(String id) async {
+    if (kIsWeb) return;
+    try {
+      await DatabaseHelper.instance.deleteById('scan_history', id);
+    } catch (_) {}
   }
 
   /// Mengambil seluruh riwayat scan milik satu tanaman berdasarkan [plantId] atau [plantName]

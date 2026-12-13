@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+import '../../providers/scan_history_provider.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'scan_history_screen.dart';
 
@@ -778,6 +780,15 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
       return;
     }
 
+    final trimmedNotes = _notesController.text.trim();
+    if (widget.item != null) {
+      try {
+        context
+            .read<ScanHistoryProvider>()
+            .updateScanNote(widget.item!.id, trimmedNotes);
+      } catch (_) {}
+    }
+
     ScaffoldMessenger.of(context).hideCurrentSnackBar();
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -792,7 +803,7 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
       'date': _dateController.text.trim(),
       'relatedInspection': _relatedInspectionController.text.trim(),
       'location': _locationController.text.trim(),
-      'notes': _notesController.text.trim(),
+      'notes': trimmedNotes,
     });
   }
 
