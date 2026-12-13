@@ -3,8 +3,6 @@ import '../../theme/app_colors.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'widgets/treatment_gradient_header.dart';
 
-/// Screen 22: Panduan Pencegahan
-/// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class PreventionScreen extends StatefulWidget {
   const PreventionScreen({super.key});
 
@@ -13,7 +11,7 @@ class PreventionScreen extends StatefulWidget {
 }
 
 class _PreventionScreenState extends State<PreventionScreen> {
-  int _selectedTab = 1; // 0=Penanganan, 1=Pencegahan
+  int _selectedTab = 1;
 
   final List<_PreventionTip> _pencegahanTips = const [
     _PreventionTip(
@@ -70,9 +68,7 @@ class _PreventionScreenState extends State<PreventionScreen> {
       body: Column(
         children: [
           const TreatmentGradientHeader(title: 'Panduan Pencegahan'),
-          // Tab switcher sesuai Figma
           _buildTabSwitcher(),
-          // Daftar tips
           Expanded(
             child: ListView.builder(
               padding: const EdgeInsets.fromLTRB(16, 16, 16, 24),
@@ -194,7 +190,6 @@ class _PreventionScreenState extends State<PreventionScreen> {
             ),
           ),
           const SizedBox(height: 10),
-          // Badge manfaat
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(

@@ -1,39 +1,22 @@
 import 'package:flutter/foundation.dart' show kIsWeb;
 import '../../../database/database_helper.dart';
+import '../../../services/notification_service.dart';
 import '../models/monitoring_record_models.dart';
 
-/// Kontrak abstraksi CRUD lokal untuk catatan [MonitoringRecord] milik Modul 4 (Anggota 4).
-///
-/// TODO (Anggota 4 - Persistensi Lokal):
-/// Ganti implementasi sementara [InMemoryMonitoringRecordRepository] dengan repository
-/// database lokal (mis. SQLite/Isar) setelah skema tabel `monitoring_records` dan pilihan
-/// database lokal disepakati seluruh tim.
 abstract class MonitoringRecordRepositoryInterface {
-  /// Mengambil daftar record monitoring untuk [plantId], terurut terbaru di atas.
   Future<List<MonitoringRecord>> getRecords(String plantId);
 
-  /// Mengambil satu record berdasarkan [id], atau `null` bila tidak ditemukan.
   Future<MonitoringRecord?> getRecord(String id);
 
-  /// Menyimpan record monitoring baru dan mengembalikannya.
   Future<MonitoringRecord> createRecord(MonitoringRecord record);
 
-  /// Memperbarui record monitoring yang sudah ada dan mengembalikannya.
   Future<MonitoringRecord> updateRecord(MonitoringRecord record);
 
-  /// Menghapus record monitoring berdasarkan [id]. Tidak melempar error bila [id] tidak ditemukan.
   Future<void> deleteRecord(String id);
 }
 
-/// Implementasi SEMENTARA di memori untuk Modul 4 (DATA CONTOH/SAMPLE).
-///
-/// Catatan penting:
-/// - Data hanya hidup di memori dan akan hilang saat aplikasi ditutup.
-/// - Satu instance bersama ([InMemoryMonitoringRecordRepository.shared]) dipakai di seluruh
-///   modul agar halaman Rekap, Form Tambah/Edit, dan Detail membaca sumber data yang sama.
 class InMemoryMonitoringRecordRepository
     implements MonitoringRecordRepositoryInterface {
-  /// Instance bersama seluruh modul agar perubahan CRUD langsung tersinkronisasi antar layar.
   static final InMemoryMonitoringRecordRepository shared =
       InMemoryMonitoringRecordRepository();
 
@@ -60,7 +43,6 @@ class InMemoryMonitoringRecordRepository
   bool isBuiltInRecord(String id) =>
       _userId != DatabaseHelper.demoUserId && _builtInAppIds.contains(id);
 
-  /// Mengganti akun aktif sambil mempertahankan data bawaan terpisah dari data pribadi per user.
   void setUserId(String userId) {
     if (_userId == userId) return;
     _userId = userId;
@@ -124,32 +106,32 @@ class InMemoryMonitoringRecordRepository
       MonitoringRecord(
         id: 'rec_plt03_01',
         plantId: 'plt_03',
-        date: DateTime(2026, 9, 12, 15, 30),
-        note: 'Gejala awal bercak coklat di tepi daun bawah.',
+        date: DateTime(2026, 9, 18, 10, 30),
+        note: 'Bercak kecil mulai teramati pada daun tengah.',
         status: RecordStatus.same,
         linkedScanId: 'scan-7',
-        conditionLabel: 'Early Blight',
-        createdAt: DateTime(2026, 9, 12, 15, 30),
+        conditionLabel: 'Septoria Leaf Spot',
+        createdAt: DateTime(2026, 9, 18, 10, 30),
       ),
       MonitoringRecord(
         id: 'rec_plt04_02',
         plantId: 'plt_04',
-        date: DateTime(2026, 10, 3, 10, 30),
-        note: 'Pemulihan berhasil, seluruh daun kembali bersih dan sehat.',
+        date: DateTime(2026, 10, 10, 8, 45),
+        note: 'Pemulihan tuntas setelah perawatan rutin, daun tampak hijau sehat.',
         status: RecordStatus.improved,
-        linkedScanId: 'scan-5',
+        linkedScanId: 'scan-8',
         conditionLabel: 'Daun Sehat',
-        createdAt: DateTime(2026, 10, 3, 10, 30),
+        createdAt: DateTime(2026, 10, 10, 8, 45),
       ),
       MonitoringRecord(
         id: 'rec_plt04_01',
         plantId: 'plt_04',
-        date: DateTime(2026, 9, 18, 10, 30),
-        note: 'Ditemukan bercak ringan, langsung dilakukan pemangkasan dan penyemprotan preventif.',
+        date: DateTime(2026, 9, 19, 8, 15),
+        note: 'Ditemukan bercak awal, langsung dilakukan penyemprotan preventif.',
         status: RecordStatus.same,
-        linkedScanId: 'scan-8',
+        linkedScanId: 'scan-5',
         conditionLabel: 'Early Blight',
-        createdAt: DateTime(2026, 9, 18, 10, 30),
+        createdAt: DateTime(2026, 9, 19, 8, 15),
       ),
     ];
   }
@@ -190,7 +172,6 @@ class InMemoryMonitoringRecordRepository
         createdAt: now.subtract(const Duration(days: 18)),
       ),
 
-      // DATA CONTOH/SAMPLE: Roma Bedeng 2 -> 2 record
       MonitoringRecord(
         id: 'rec_roma_002',
         plantId: 'plant_roma_b',
@@ -211,11 +192,14 @@ class InMemoryMonitoringRecordRepository
         conditionLabel: 'Late Blight',
         createdAt: now.subtract(const Duration(days: 9)),
       ),
-      // Servo Bedeng 1 (plant_servo_b) & Mawar Bedeng 4 (plant_mawar_c): 0 record untuk uji state kosong
     ];
   }
 
   Future<void> _seedBuiltInAppRecordsIfNeeded() async {
+    final alreadySeeded =
+        await DatabaseHelper.instance.getMeta('seeded_monitoring_records');
+    if (alreadySeeded == '1') return;
+
     final plantRows = await DatabaseHelper.instance.queryWhere(
       'plants',
       where: 'user_id = ?',
@@ -239,6 +223,7 @@ class InMemoryMonitoringRecordRepository
         );
       }
     }
+    await DatabaseHelper.instance.setMeta('seeded_monitoring_records', '1');
   }
 
   Map<String, dynamic> _recordToRow(
@@ -254,7 +239,7 @@ class InMemoryMonitoringRecordRepository
       'condition': record.conditionLabel ?? '',
       'notes': record.note,
       'progress_status': record.status.name,
-      'next_check_at': null,
+      'next_check_at': record.nextCheckAt?.toIso8601String(),
     };
   }
 
@@ -264,6 +249,7 @@ class InMemoryMonitoringRecordRepository
             DateTime.now();
     final condition = (row['condition'] as String?) ?? '';
     final statusName = (row['progress_status'] as String?) ?? '';
+    final nextCheckStr = row['next_check_at'] as String?;
     return MonitoringRecord(
       id: row['id'] as String,
       plantId: row['plant_id'] as String,
@@ -275,6 +261,9 @@ class InMemoryMonitoringRecordRepository
       ),
       linkedScanId: row['scan_id'] as String?,
       conditionLabel: condition.isNotEmpty ? condition : null,
+      nextCheckAt: nextCheckStr != null && nextCheckStr.isNotEmpty
+          ? DateTime.tryParse(nextCheckStr)
+          : null,
       createdAt: recordDate,
     );
   }
@@ -370,6 +359,19 @@ class InMemoryMonitoringRecordRepository
             'monitoring_records',
             _recordToRow(toSave),
           );
+          if (toSave.nextCheckAt != null) {
+            final plantName = (plantRows.first['name'] as String?) ?? 'Tanaman';
+            await NotificationService.instance.scheduleNotification(
+              userId: _userId,
+              module: 'modul_4',
+              entityId: toSave.id,
+              plantId: toSave.plantId,
+              title: 'Pengingat Monitoring: $plantName',
+              body: 'Waktunya pemeriksaan berkala tanaman. Ketuk untuk catat perkembangan.',
+              scheduledAt: toSave.nextCheckAt!,
+              targetRoute: '/monitoring/dashboard',
+            );
+          }
         }
       } catch (_) {}
     }
@@ -379,12 +381,9 @@ class InMemoryMonitoringRecordRepository
   @override
   Future<MonitoringRecord> updateRecord(MonitoringRecord record) async {
     if (delay > Duration.zero) await Future.delayed(delay);
-    if (isBuiltInRecord(record.id)) {
-      return record;
-    }
 
     late final MonitoringRecord result;
-    if (!_useDatabase) {
+    if (!_useDatabase || _builtInAppIds.contains(record.id)) {
       final index =
           _builtInRecords.indexWhere((existing) => existing.id == record.id);
       if (index >= 0) {
@@ -398,6 +397,33 @@ class InMemoryMonitoringRecordRepository
       } else {
         _builtInRecords.add(record);
         result = record;
+      }
+      if (!kIsWeb && _useDatabase) {
+        try {
+          await DatabaseHelper.instance.updateWhere(
+            'monitoring_records',
+            _recordToRow(result, userIdOverride: DatabaseHelper.demoUserId),
+            where: 'id = ? AND user_id IN (?, ?)',
+            whereArgs: [result.id, DatabaseHelper.demoUserId, _userId],
+          );
+          if (result.nextCheckAt != null) {
+            await NotificationService.instance.scheduleNotification(
+              userId: _userId,
+              module: 'modul_4',
+              entityId: result.id,
+              plantId: result.plantId,
+              title: 'Pengingat Monitoring Tanaman',
+              body: 'Waktunya pemeriksaan berkala tanaman. Ketuk untuk catat perkembangan.',
+              scheduledAt: result.nextCheckAt!,
+              targetRoute: '/monitoring/dashboard',
+            );
+          } else {
+            await NotificationService.instance.cancelForEntity(
+              module: 'modul_4',
+              entityId: result.id,
+            );
+          }
+        } catch (_) {}
       }
       return result;
     }
@@ -445,6 +471,23 @@ class InMemoryMonitoringRecordRepository
             );
           }
         }
+        if (result.nextCheckAt != null) {
+          await NotificationService.instance.scheduleNotification(
+            userId: _userId,
+            module: 'modul_4',
+            entityId: result.id,
+            plantId: result.plantId,
+            title: 'Pengingat Monitoring Tanaman',
+            body: 'Waktunya pemeriksaan berkala tanaman. Ketuk untuk catat perkembangan.',
+            scheduledAt: result.nextCheckAt!,
+            targetRoute: '/monitoring/dashboard',
+          );
+        } else {
+          await NotificationService.instance.cancelForEntity(
+            module: 'modul_4',
+            entityId: result.id,
+          );
+        }
       } catch (_) {}
     }
     return result;
@@ -453,20 +496,23 @@ class InMemoryMonitoringRecordRepository
   @override
   Future<void> deleteRecord(String id) async {
     if (delay > Duration.zero) await Future.delayed(delay);
-    if (isBuiltInRecord(id)) return;
 
+    _builtInRecords.removeWhere((record) => record.id == id);
     if (!_useDatabase) {
-      _builtInRecords.removeWhere((record) => record.id == id);
       return;
     }
 
     _personalByUser[_userId]?.removeWhere((record) => record.id == id);
     if (!kIsWeb) {
       try {
+        await NotificationService.instance.cancelForEntity(
+          module: 'modul_4',
+          entityId: id,
+        );
         await DatabaseHelper.instance.deleteWhere(
           'monitoring_records',
-          where: 'id = ? AND user_id = ?',
-          whereArgs: [id, _userId],
+          where: 'id = ? AND user_id IN (?, ?)',
+          whereArgs: [id, DatabaseHelper.demoUserId, _userId],
         );
       } catch (_) {}
     }

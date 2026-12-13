@@ -5,16 +5,6 @@ import '../models/progress_trend.dart';
 import '../monitoring_constants.dart';
 import 'monitoring_date_helper.dart';
 
-/// Kartu bagian "Pemeriksaan Terbaru Tanaman Ini"
-/// (Digunakan di Frame 27_Baru_1_Pemeriksaan dan Frame 27_Monitoring_Tanaman).
-///
-/// Komponen:
-/// - Foto hasil pemindaian (atau placeholder grafis rapi jika belum tersedia).
-/// - Baris informasi utama: "{tanggal} • {nama penyakit}"
-/// - Chip tren status: "(Membaik)", "(Memburuk)", atau "(Tetap)" jika ada pembanding ([trend] != null).
-///   Pada Kondisi 3 (1 pemeriksaan), [trend] adalah null sehingga chip tidak ditampilkan.
-/// - Baris penanganan opsional: "Treatment aktif: {treatmentSummary}" (TIDAK ditampilkan jika null).
-/// - Menjalankan callback [onTap] dengan mengirimkan ID pemeriksaan.
 class LatestExaminationCard extends StatelessWidget {
   final DiagnosisSummary diagnosis;
   final ProgressTrend? trend;
@@ -50,7 +40,6 @@ class LatestExaminationCard extends StatelessWidget {
           ),
           child: Row(
             children: [
-              // 1. Foto Pemeriksaan / Placeholder Grafis
               ClipRRect(
                 borderRadius: BorderRadius.circular(MonitoringConstants.latestExamPhotoRadius),
                 child: Container(
@@ -69,13 +58,11 @@ class LatestExaminationCard extends StatelessWidget {
 
               const SizedBox(width: 14.0),
 
-              // 2. Info Hasil Diagnosis & Treatment
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   mainAxisAlignment: MainAxisAlignment.center,
                   children: [
-                    // Baris 1: "{tanggal} • {nama penyakit}" + Chip Tren (jika ada pembanding)
                     Row(
                       children: [
                         Flexible(
@@ -98,7 +85,6 @@ class LatestExaminationCard extends StatelessWidget {
                       ],
                     ),
 
-                    // Baris 2: Treatment Aktif (Hanya jika data penanganan tersedia)
                     if (activeTreatment != null && activeTreatment!.trim().isNotEmpty) ...[
                       const SizedBox(height: 4.0),
                       Text(
@@ -119,7 +105,6 @@ class LatestExaminationCard extends StatelessWidget {
 
               const SizedBox(width: 8.0),
 
-              // 3. Ikon Chevron Navigasi Detail
               const Icon(
                 Icons.chevron_right_rounded,
                 size: 20.0,
@@ -132,7 +117,6 @@ class LatestExaminationCard extends StatelessWidget {
     );
   }
 
-  /// Chip tren perkembangan saat memiliki minimal 2 riwayat diagnosis
   Widget _buildTrendBadge(ProgressTrend trend) {
     Color bg;
     Color text;
@@ -169,7 +153,6 @@ class LatestExaminationCard extends StatelessWidget {
     );
   }
 
-  /// Placeholder daun tomat grafis rapi saat foto belum ada di storage lokal
   Widget _buildPlaceholder() {
     return const Center(
       child: Icon(

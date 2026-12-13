@@ -116,7 +116,7 @@ void main() {
       expect((await repo.getRecord('1'))!.note, 'Baru');
       await repo.deleteRecord('1');
       expect(await repo.getRecord('1'), isNull);
-      await repo.deleteRecord('tidak-ada'); // tidak melempar error
+      await repo.deleteRecord('tidak-ada');
       expect(await repo.getRecords('p1'), isEmpty);
     });
 

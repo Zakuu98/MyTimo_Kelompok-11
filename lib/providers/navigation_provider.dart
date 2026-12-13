@@ -1,7 +1,5 @@
 import 'package:flutter/material.dart';
 
-/// State management untuk navigasi tab utama (Beranda, Tanaman, Pindai, Riwayat, Monitor)
-/// Menyimpan riwayat tab agar tombol kembali dapat kembali ke tab sebelumnya.
 class NavigationProvider extends ChangeNotifier {
   int _currentIndex = 0;
   final List<int> _tabHistory = [0];
@@ -17,7 +15,6 @@ class NavigationProvider extends ChangeNotifier {
     }
   }
 
-  /// Kembali ke tab sebelumnya jika ada, atau ke Beranda (0).
   bool goBackTab() {
     if (_tabHistory.length > 1) {
       _tabHistory.removeLast();

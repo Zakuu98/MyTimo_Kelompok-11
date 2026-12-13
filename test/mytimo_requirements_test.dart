@@ -57,8 +57,8 @@ void main() {
     ));
     await tester.pump();
 
-    expect(find.text('1'), findsNWidgets(2)); // Total=1, Sehat=1
-    expect(find.text('0'), findsOneWidget); // Perlu Rawat=0
+    expect(find.text('1'), findsNWidgets(2));
+    expect(find.text('0'), findsOneWidget);
   });
 
   testWidgets('2. Scan validation blocks scan when no plants are registered',
@@ -98,7 +98,7 @@ void main() {
     addTearDown(tester.view.resetPhysicalSize);
 
     final plantProvider = PlantProvider();
-    final targetPlant = plantProvider.plants.first; // Tomat Cherry Blok A
+    final targetPlant = plantProvider.plants.first;
 
     await tester.pumpWidget(
       MultiProvider(
@@ -158,7 +158,6 @@ void main() {
     expect(find.textContaining('Late Blight (89.5%)'), findsOneWidget);
     expect(find.byIcon(Icons.lock_outline_rounded), findsOneWidget);
 
-    // Pastikan TextFormField dasar diagnosis tidak dapat diedit (enabled: false)
     final lockedField = tester.widget<TextFormField>(
       find.byKey(const ValueKey('Late Blight (89.5%) • 01 Okt 2026, 16:30')),
     );

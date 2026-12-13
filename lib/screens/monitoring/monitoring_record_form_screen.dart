@@ -16,14 +16,6 @@ import 'widgets/monitoring_sub_header.dart';
 
 enum _ActiveFormDropdown { none, linkedScan, status }
 
-/// Halaman Form Tambah dan Edit Monitoring Record (Halaman 31a & 31b).
-///
-/// - Mode Tambah: `recordId == null` -> judul "Tambah Record Monitoring", tombol "Simpan Record".
-/// - Mode Edit: `recordId != null` -> judul "Edit Record Monitoring", tombol "Simpan Perubahan".
-///
-/// Hasil `Navigator.pop`:
-/// - `true` jika record berhasil disimpan/diperbarui.
-/// - `null` jika dibatalkan atau record tidak ditemukan.
 class MonitoringRecordFormScreen extends StatefulWidget {
   final String plantId;
   final String? recordId;
@@ -83,6 +75,9 @@ class _MonitoringRecordFormScreenState
   String? _selectedScanId;
   RecordStatus? _selectedStatus;
   _ActiveFormDropdown _activeDropdown = _ActiveFormDropdown.none;
+  bool _enableNextCheckReminder = false;
+  late DateTime _nextCheckDate;
+  TimeOfDay _nextCheckTime = const TimeOfDay(hour: 8, minute: 0);
 
   @override
   void initState() {
@@ -91,6 +86,8 @@ class _MonitoringRecordFormScreenState
     final current = _effectiveNow;
     _selectedDate =
         widget.initialDate ?? DateTime(current.year, current.month, current.day);
+    _nextCheckDate = DateTime(current.year, current.month, current.day)
+        .add(const Duration(days: 3));
     _selectedStatus = widget.initialStatus;
     _loadData();
   }
@@ -142,6 +139,14 @@ class _MonitoringRecordFormScreenState
               entries.any((e) => e.diagnosis.scanId == existing!.linkedScanId);
           _selectedScanId = scanExists ? existing.linkedScanId : null;
           _noteController.text = existing.note;
+          if (existing.nextCheckAt != null) {
+            _enableNextCheckReminder = true;
+            _nextCheckDate = existing.nextCheckAt!;
+            _nextCheckTime = TimeOfDay(
+              hour: existing.nextCheckAt!.hour,
+              minute: existing.nextCheckAt!.minute,
+            );
+          }
         } else if (!notFound && widget.initialLinkedScanId != null) {
           final scanExists = entries
               .any((e) => e.diagnosis.scanId == widget.initialLinkedScanId);
@@ -219,8 +224,6 @@ class _MonitoringRecordFormScreenState
       _selectedScanId = entry?.diagnosis.scanId;
       _activeDropdown = _ActiveFormDropdown.none;
 
-      // Mode tambah: isi status otomatis dari tren hanya bila status masih kosong
-      // dan pengguna belum mengubah status secara manual.
       if (entry != null &&
           !widget.isEditMode &&
           !_hasUserEditedStatus &&
@@ -274,6 +277,15 @@ class _MonitoringRecordFormScreenState
           ? conditionLabelForDiagnosis(linkedEntry.diagnosis)
           : null;
       final noteText = _noteController.text.trim();
+      final nextCheckAt = _enableNextCheckReminder
+          ? DateTime(
+              _nextCheckDate.year,
+              _nextCheckDate.month,
+              _nextCheckDate.day,
+              _nextCheckTime.hour,
+              _nextCheckTime.minute,
+            )
+          : null;
 
       if (widget.isEditMode && _existingRecord != null) {
         final toUpdate = MonitoringRecord(
@@ -284,6 +296,7 @@ class _MonitoringRecordFormScreenState
           status: _selectedStatus!,
           linkedScanId: _selectedScanId,
           conditionLabel: conditionLabel,
+          nextCheckAt: nextCheckAt,
           createdAt: _existingRecord!.createdAt,
         );
         await _effectiveRecordRepo.updateRecord(toUpdate);
@@ -296,6 +309,7 @@ class _MonitoringRecordFormScreenState
           status: _selectedStatus!,
           linkedScanId: _selectedScanId,
           conditionLabel: conditionLabel,
+          nextCheckAt: nextCheckAt,
           createdAt: now,
         );
         await _effectiveRecordRepo.createRecord(toCreate);
@@ -400,13 +414,11 @@ class _MonitoringRecordFormScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // 1. Tanaman (terkunci)
           _buildLabel('Tanaman'),
           const SizedBox(height: AppSizes.p6),
           _buildLockedPlantField(),
           const SizedBox(height: AppSizes.p16),
 
-          // 2. Tanggal Pemeriksaan *
           _buildLabel('Tanggal Pemeriksaan', required: true),
           const SizedBox(height: AppSizes.p6),
           _buildDateField(),
@@ -424,7 +436,6 @@ class _MonitoringRecordFormScreenState
           ],
           const SizedBox(height: AppSizes.p16),
 
-          // 3. Pemeriksaan terkait (opsional)
           _buildLabel('Pemeriksaan terkait (opsional)'),
           const SizedBox(height: AppSizes.p6),
           _buildLinkedScanSelector(selectedEntry),
@@ -434,7 +445,6 @@ class _MonitoringRecordFormScreenState
           ],
           const SizedBox(height: AppSizes.p16),
 
-          // 4. Status perkembangan *
           _buildLabel('Status perkembangan', required: true),
           const SizedBox(height: AppSizes.p6),
           _buildStatusSelector(),
@@ -456,10 +466,137 @@ class _MonitoringRecordFormScreenState
           ],
           const SizedBox(height: AppSizes.p16),
 
-          // 5. Catatan evaluasi
           _buildLabel('Catatan evaluasi'),
           const SizedBox(height: AppSizes.p6),
           _buildNoteField(),
+          const SizedBox(height: AppSizes.p16),
+          _buildNextCheckReminderSection(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildNextCheckReminderSection() {
+    final radius =
+        BorderRadius.circular(MonitoringConstants.recordFormFieldRadius);
+    return Container(
+      padding: const EdgeInsets.symmetric(
+        horizontal: AppSizes.p14,
+        vertical: AppSizes.p10,
+      ),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: radius,
+        border: Border.all(color: MonitoringConstants.emptyCardBorder),
+      ),
+      child: Column(
+        children: [
+          Row(
+            children: [
+              const Icon(
+                Icons.notifications_active_outlined,
+                size: 19,
+                color: MonitoringConstants.primaryActionGreen,
+              ),
+              const SizedBox(width: 10),
+              const Expanded(
+                child: Text(
+                  'Ingatkan Pemeriksaan Berikutnya',
+                  style: TextStyle(
+                    fontFamily: 'Inter',
+                    fontSize: 13,
+                    fontWeight: FontWeight.w600,
+                    color: AppColors.textPrimary,
+                  ),
+                ),
+              ),
+              Switch(
+                value: _enableNextCheckReminder,
+                activeThumbColor: MonitoringConstants.primaryActionGreen,
+                onChanged: _isSaving
+                    ? null
+                    : (val) => setState(() => _enableNextCheckReminder = val),
+              ),
+            ],
+          ),
+          if (_enableNextCheckReminder) ...[
+            const Divider(height: 12),
+            Row(
+              children: [
+                Expanded(
+                  child: InkWell(
+                    onTap: () async {
+                      final now = _effectiveNow;
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: _nextCheckDate,
+                        firstDate: DateTime(now.year, now.month, now.day),
+                        lastDate: now.add(const Duration(days: 365)),
+                      );
+                      if (picked != null) {
+                        setState(() => _nextCheckDate = picked);
+                      }
+                    },
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(vertical: 6),
+                      child: Row(
+                        children: [
+                          const Icon(
+                            Icons.calendar_today_rounded,
+                            size: 16,
+                            color: AppColors.textSecondary,
+                          ),
+                          const SizedBox(width: 6),
+                          Text(
+                            '${_nextCheckDate.day.toString().padLeft(2, '0')}/${_nextCheckDate.month.toString().padLeft(2, '0')}/${_nextCheckDate.year}',
+                            style: const TextStyle(
+                              fontFamily: 'Inter',
+                              fontSize: 12.5,
+                              fontWeight: FontWeight.w600,
+                              color: AppColors.textPrimary,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                InkWell(
+                  onTap: () async {
+                    final picked = await showTimePicker(
+                      context: context,
+                      initialTime: _nextCheckTime,
+                    );
+                    if (picked != null) {
+                      setState(() => _nextCheckTime = picked);
+                    }
+                  },
+                  child: Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 6),
+                    child: Row(
+                      children: [
+                        const Icon(
+                          Icons.access_time_rounded,
+                          size: 16,
+                          color: AppColors.textSecondary,
+                        ),
+                        const SizedBox(width: 6),
+                        Text(
+                          _nextCheckTime.format(context),
+                          style: const TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12.5,
+                            fontWeight: FontWeight.w600,
+                            color: MonitoringConstants.primaryActionGreen,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ],
         ],
       ),
     );

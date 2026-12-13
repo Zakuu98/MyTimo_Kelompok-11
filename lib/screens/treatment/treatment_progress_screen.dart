@@ -7,8 +7,6 @@ import '../../widgets/mytimo_bottom_nav.dart';
 import 'edit_treatment_screen.dart';
 import 'widgets/treatment_gradient_header.dart';
 
-/// Screen 25: Progres Penanganan
-/// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class TreatmentProgressScreen extends StatelessWidget {
   final String planId;
 
@@ -88,7 +86,6 @@ class TreatmentProgressScreen extends StatelessWidget {
                   child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                // Header Card - info progres
                 Container(
                   padding: const EdgeInsets.all(16),
                   decoration: BoxDecoration(
@@ -130,12 +127,10 @@ class TreatmentProgressScreen extends StatelessWidget {
                               ],
                             ),
                           ),
-                          // Status badge
                           _buildStatusBadge(plan.status),
                         ],
                       ),
                       const SizedBox(height: 14),
-                      // Progress bar
                       Row(
                         children: [
                           Expanded(
@@ -174,7 +169,6 @@ class TreatmentProgressScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 20),
 
-                // Checklist Section
                 const Text(
                   'Checklist Tindakan Lapangan (Klik untuk update)',
                   style: TextStyle(
@@ -220,7 +214,6 @@ class TreatmentProgressScreen extends StatelessWidget {
                       child: Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
-                          // Checkbox icon
                           Container(
                             width: 28,
                             height: 28,
@@ -294,7 +287,6 @@ class TreatmentProgressScreen extends StatelessWidget {
 
                 const SizedBox(height: 20),
 
-                // Tombol Simpan Progres
                 SizedBox(
                   width: double.infinity,
                   child: ElevatedButton.icon(

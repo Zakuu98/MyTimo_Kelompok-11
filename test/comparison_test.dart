@@ -17,9 +17,6 @@ import 'package:mytimo/screens/monitoring/widgets/monitoring_sub_header.dart';
 import 'helpers/phone_surface.dart';
 
 void main() {
-  // ---------------------------------------------------------------------------
-  // 1. Unit Test – Logika Murni Perbandingan (comparison_models.dart)
-  // ---------------------------------------------------------------------------
   group('1. Unit Test Logika Murni Perbandingan (comparison_models.dart)', () {
     final fixedNow = DateTime(2026, 10, 20, 10, 0);
 
@@ -49,7 +46,6 @@ void main() {
     );
 
     test('resolveComparisonStatus mengembalikan kelima status dengan tepat', () {
-      // 1. notEnoughData (0 dan 1 pemeriksaan)
       expect(
         resolveComparisonStatus(const [], null, null),
         equals(ComparisonStatus.notEnoughData),
@@ -61,7 +57,6 @@ void main() {
 
       final history = [scan3NewestInfected, scan2MiddleInfected, scan1OldestHealthy];
 
-      // 2. notSamePlant (ID milik tanaman lain atau tidak dikenal)
       expect(
         resolveComparisonStatus(history, 'scan_lain', 'scan_3'),
         equals(ComparisonStatus.notSamePlant),
@@ -71,7 +66,6 @@ void main() {
         equals(ComparisonStatus.notSamePlant),
       );
 
-      // 3. missingDiagnosis (lewat parameter pendingDiagnosisScanIds & lewat diagnosis kosong)
       expect(
         resolveComparisonStatus(
           history,
@@ -92,13 +86,11 @@ void main() {
         equals(ComparisonStatus.missingDiagnosis),
       );
 
-      // 4. sameExam (olderId == newerId)
       expect(
         resolveComparisonStatus(history, 'scan_2', 'scan_2'),
         equals(ComparisonStatus.sameExam),
       );
 
-      // 5. ready (dua pemeriksaan valid berbeda milik tanaman yang sama)
       expect(
         resolveComparisonStatus(history, 'scan_1', 'scan_3'),
         equals(ComparisonStatus.ready),
@@ -110,7 +102,6 @@ void main() {
         [scan3NewestInfected, scan2MiddleInfected, scan1OldestHealthy],
       );
 
-      // Argumen sengaja dibalik: scan_3 (lebih baru) dikirim lebih dulu
       final result = buildComparison(entries, 'scan_3', 'scan_1');
       expect(result, isNotNull);
       expect(result!.older.diagnosis.scanId, equals('scan_1'));
@@ -128,26 +119,22 @@ void main() {
         scan1OldestHealthy,
       ]);
 
-      // Membaik (tidak berurutan: scan_2 Late Blight -> scan_4 Sehat, melewati scan_3)
       final improved = buildComparison(entries, 'scan_2', 'scan_4');
       expect(improved, isNotNull);
       expect(improved!.trend, equals(ProgressTrend.improved));
       expect(improved.olderHealthy, isFalse);
       expect(improved.newerHealthy, isTrue);
 
-      // Memburuk (tidak berurutan: scan_1 Sehat -> scan_3 Late Blight, melewati scan_2)
       final worsened = buildComparison(entries, 'scan_1', 'scan_3');
       expect(worsened, isNotNull);
       expect(worsened!.trend, equals(ProgressTrend.worsened));
       expect(worsened.olderHealthy, isTrue);
       expect(worsened.newerHealthy, isFalse);
 
-      // Tetap (berurutan maupun tidak: scan_2 Late Blight -> scan_3 Late Blight)
       final sameInfected = buildComparison(entries, 'scan_2', 'scan_3');
       expect(sameInfected, isNotNull);
       expect(sameInfected!.trend, equals(ProgressTrend.same));
 
-      // Tetap sehat -> sehat (tidak berurutan: scan_1 Sehat -> scan_4 Sehat)
       final sameHealthy = buildComparison(entries, 'scan_1', 'scan_4');
       expect(sameHealthy, isNotNull);
       expect(sameHealthy!.trend, equals(ProgressTrend.same));
@@ -160,7 +147,7 @@ void main() {
         [scan3NewestInfected, scan2MiddleInfected, scan1OldestHealthy],
         scanTreatments: {
           'scan_2': 'Treatment: Semprot Mankozeb 2g/L',
-          'scan_1': '   ', // kosong/whitespace -> harus jadi null
+          'scan_1': '   ',
         },
       );
 
@@ -172,9 +159,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 2. Widget Test – ComparisonScreen (Halaman 29_Perbandingan)
-  // ---------------------------------------------------------------------------
   group('2. Widget Test ComparisonScreen (Halaman 29_Perbandingan)', () {
     final fixedNow = DateTime(2026, 10, 20, 10, 0);
 
@@ -183,19 +167,19 @@ void main() {
         scanId: 'scan_roma_003',
         diseaseName: 'Late Blight',
         confidence: 0.90,
-        date: fixedNow.subtract(const Duration(days: 2)), // Scan #3
+        date: fixedNow.subtract(const Duration(days: 2)),
       ),
       DiagnosisSummary(
         scanId: 'scan_roma_002',
         diseaseName: 'Late Blight',
         confidence: 0.87,
-        date: fixedNow.subtract(const Duration(days: 10)), // Scan #2
+        date: fixedNow.subtract(const Duration(days: 10)),
       ),
       DiagnosisSummary(
         scanId: 'scan_roma_001',
         diseaseName: 'Sehat',
         confidence: 0.97,
-        date: fixedNow.subtract(const Duration(days: 40)), // Scan #1
+        date: fixedNow.subtract(const Duration(days: 40)),
       ),
     ];
 
@@ -236,27 +220,22 @@ void main() {
 
       await tester.pumpAndSettle();
 
-      // Header
       expect(find.byType(MonitoringSubHeader), findsOneWidget);
       expect(find.text('Perbandingan Pemeriksaan'), findsOneWidget);
 
-      // Default pemilih: Titik A = Scan #2, Titik B = Scan #3
       expect(find.text('TITIK A (SEBELUM)'), findsOneWidget);
       expect(find.text('TITIK B (SESUDAH)'), findsOneWidget);
       expect(find.textContaining('(Scan #2)'), findsOneWidget);
       expect(find.textContaining('(Scan #3)'), findsOneWidget);
 
-      // Foto & Analisis tampil, tanpa tingkat keparahan/luas infeksi
       expect(find.text('Analisis Perubahan Kondisi'), findsOneWidget);
       expect(find.text('Late Blight 87%'), findsOneWidget);
       expect(find.text('Late Blight 90%'), findsOneWidget);
       expect(find.text('Tetap'), findsOneWidget);
 
-      // Tindakan setelah Titik A (Scan #2) tampil
       expect(find.text('Tindakan setelah Titik A'), findsOneWidget);
       expect(find.text('Treatment: Semprot Mankozeb 2g/L'), findsOneWidget);
 
-      // Tombol simpan tampil
       expect(find.text('Simpan ke Rekap Perkembangan'), findsOneWidget);
     });
 
@@ -271,34 +250,29 @@ void main() {
             plantRepository: const MockPlantRepository(initialCount: 4),
             diagnosisRepository: MockDiagnosisRepository(sampleHistories: customHistories),
             treatmentRepository: customTreatments,
-            initialOlderScanId: 'scan_roma_001', // Scan #1 (40 hari lalu)
-            initialNewerScanId: 'scan_roma_002', // Scan #2 (10 hari lalu)
+            initialOlderScanId: 'scan_roma_001',
+            initialNewerScanId: 'scan_roma_002',
           ),
         ),
       );
 
       await tester.pumpAndSettle();
 
-      // Awalnya A = Scan #1, B = Scan #2
       expect(find.textContaining('(Scan #1)'), findsOneWidget);
       expect(find.textContaining('(Scan #2)'), findsOneWidget);
 
-      // Buka dropdown Titik A
       await tester.tap(find.text('TITIK A (SEBELUM)'));
       await tester.pumpAndSettle();
 
       expect(find.text('PILIH TITIK A (SEBELUM)'), findsOneWidget);
 
-      // Coba ketuk Scan #2 yang sedang terpilih di Titik B -> tidak bisa dipilih (tetap terbuka)
       await tester.tap(find.textContaining('(Scan #2) - Late Blight'));
       await tester.pumpAndSettle();
       expect(find.text('PILIH TITIK A (SEBELUM)'), findsOneWidget);
 
-      // Pilih Scan #3 (2 hari lalu, lebih baru dari Titik B Scan #2!)
       await tester.tap(find.textContaining('(Scan #3) - Late Blight'));
       await tester.pumpAndSettle();
 
-      // Harus otomatis tertukar sehingga Titik A = Scan #2 (lebih lama) dan Titik B = Scan #3 (lebih baru)
       expect(find.text('PILIH TITIK A (SEBELUM)'), findsNothing);
       expect(find.textContaining('(Scan #2)'), findsOneWidget);
       expect(find.textContaining('(Scan #3)'), findsOneWidget);
@@ -314,7 +288,7 @@ void main() {
             plantRepository: const MockPlantRepository(initialCount: 4),
             diagnosisRepository: MockDiagnosisRepository(sampleHistories: customHistories),
             treatmentRepository: customTreatments,
-            initialOlderScanId: 'scan_roma_001', // Scan #1 tidak punya treatment (null)
+            initialOlderScanId: 'scan_roma_001',
             initialNewerScanId: 'scan_roma_003',
           ),
         ),
@@ -342,7 +316,6 @@ void main() {
             plantRepository: const MockPlantRepository(initialCount: 4),
             diagnosisRepository: MockDiagnosisRepository(sampleHistories: customHistories),
             treatmentRepository: customTreatments,
-            // Sengaja kirim terbalik (baru, lama)
             initialOlderScanId: 'scan_roma_003',
             initialNewerScanId: 'scan_roma_001',
             onSaveToRecap: (pId, older, newer, trend) {
@@ -361,8 +334,8 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(savedPlantId, equals('plant_roma_b'));
-      expect(savedOlderId, equals('scan_roma_001')); // lebih lama
-      expect(savedNewerId, equals('scan_roma_003')); // lebih baru
+      expect(savedOlderId, equals('scan_roma_001'));
+      expect(savedNewerId, equals('scan_roma_003'));
       expect(savedTrend, equals(ProgressTrend.worsened));
     });
 
@@ -371,7 +344,6 @@ void main() {
       setPhoneSurface(tester);
       String? navigatedPlantId;
 
-      // Kasus 1 pemeriksaan (Servo)
       await tester.pumpWidget(
         MaterialApp(
           home: ComparisonScreen(
@@ -393,14 +365,12 @@ void main() {
         find.textContaining('Tanaman ini baru memiliki satu riwayat pemeriksaan.'),
         findsOneWidget,
       );
-      // Kartu pemilih tetap tampil bila ada 1 riwayat; tombol Simpan tersembunyi
       expect(find.text('TITIK A (SEBELUM)'), findsOneWidget);
       expect(find.text('Simpan ke Rekap Perkembangan'), findsNothing);
 
       await scrollAndTap(tester, find.text('Lakukan Pemeriksaan'));
       expect(navigatedPlantId, equals('plant_servo_b'));
 
-      // Kasus 0 pemeriksaan (Mawar) — pakai key baru agar state ComparisonScreen diinisialisasi ulang
       await tester.pumpWidget(
         MaterialApp(
           home: ComparisonScreen(
@@ -447,7 +417,6 @@ void main() {
         findsOneWidget,
       );
 
-      // Tap tombol "Pilih Ulang Pemeriksaan" -> kembali ke default A/B terbaru & status ready
       await tester.tap(find.text('Pilih Ulang Pemeriksaan'));
       await tester.pumpAndSettle();
 
@@ -488,9 +457,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 3. Integrasi Navigasi dari Dashboard, Timeline, & Dialog 28a
-  // ---------------------------------------------------------------------------
   group('3. Navigasi Internal ke ComparisonScreen dari 3 Titik Masuk', () {
     testWidgets('a. Kartu Perbandingan di Dashboard membuka ComparisonScreen saat callback null',
         (WidgetTester tester) async {

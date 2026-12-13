@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../models/treatment_model.dart';
+import '../../providers/navigation_provider.dart';
 import '../../providers/treatment_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../theme/app_sizes.dart';
@@ -11,8 +12,6 @@ import '../../widgets/mytimo_bottom_nav.dart';
 import 'add_treatment_screen.dart';
 import 'treatment_progress_screen.dart';
 
-/// Screen 23: Daftar Rencana Penanganan
-/// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class TreatmentPlanScreen extends StatefulWidget {
   const TreatmentPlanScreen({super.key});
 
@@ -21,7 +20,7 @@ class TreatmentPlanScreen extends StatefulWidget {
 }
 
 class _TreatmentPlanScreenState extends State<TreatmentPlanScreen> {
-  int _selectedTab = 0; // 0=Semua, 1=Aktif, 2=Selesai
+  int _selectedTab = 0;
   final _searchController = TextEditingController();
   String _searchQuery = '';
 
@@ -137,7 +136,18 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen> {
                     child: Row(
                       children: [
                         GestureDetector(
-                          onTap: () => Navigator.of(context).maybePop(),
+                          onTap: () {
+                            if (Navigator.of(context).canPop()) {
+                              Navigator.of(context).pop();
+                            } else {
+                              try {
+                                Provider.of<NavigationProvider>(
+                                  context,
+                                  listen: false,
+                                ).goBackTab();
+                              } catch (_) {}
+                            }
+                          },
                           child: Container(
                             width: 36,
                             height: 36,
@@ -172,7 +182,6 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen> {
             ),
           ),
 
-          // Floating Search Bar
           Positioned(
             bottom: 0,
             left: 24,
@@ -393,7 +402,6 @@ class _TreatmentPlanScreenState extends State<TreatmentPlanScreen> {
             ],
           ),
           const SizedBox(height: AppSizes.p12),
-          // Progress bar
           Row(
             children: [
               Expanded(

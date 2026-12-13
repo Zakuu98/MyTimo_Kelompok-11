@@ -6,7 +6,6 @@ import '../../theme/app_colors.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_text_field.dart';
 
-/// Halaman Lupa / Atur Kata Sandi MyTimo sesuai Desain Figma (Frame: forgot_password)
 class ForgotPasswordScreen extends StatefulWidget {
   const ForgotPasswordScreen({super.key});
 
@@ -68,7 +67,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
         backgroundColor: AppColors.signUpBackground,
         body: Column(
           children: [
-            // 1. Header Gradient (Height 120px, bottom radius 28px, shadow)
             Container(
               width: double.infinity,
               decoration: const BoxDecoration(
@@ -90,7 +88,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 14.0),
                   child: Row(
                     children: [
-                      // Back Button
                       Material(
                         color: Colors.transparent,
                         child: InkWell(
@@ -107,7 +104,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                         ),
                       ),
                       const SizedBox(width: 8),
-                      // App Bar Title
                       const Text(
                         'Lupa Kata Sandi',
                         style: TextStyle(
@@ -123,7 +119,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
               ),
             ),
 
-            // 2. Scrollable Body Form
             Expanded(
               child: SingleChildScrollView(
                 physics: const ClampingScrollPhysics(),
@@ -133,7 +128,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Big Title: Lupa Kata Sandi
                       const Text(
                         'Lupa Kata Sandi',
                         style: TextStyle(
@@ -147,7 +141,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                       const SizedBox(height: 6),
 
-                      // Subtitle
                       const Text(
                         'Buat kata sandi baru untuk akun MyTimo kamu, lalu konfirmasi kata sandi baru untuk melanjutkan.',
                         style: TextStyle(
@@ -161,7 +154,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                       const SizedBox(height: 24),
 
-                      // Input 1: Kata Sandi Baru
                       AppTextField(
                         label: 'Kata Sandi Baru',
                         hintText: '••••••••',
@@ -227,7 +219,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                       const SizedBox(height: 18),
 
-                      // Input 2: Konfirmasi Kata Sandi Baru
                       AppTextField(
                         label: 'Konfirmasi Kata Sandi Baru',
                         hintText: '••••••••',
@@ -285,7 +276,6 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
 
                       const SizedBox(height: 36),
 
-                      // Button "Atur Kata Sandi"
                       Consumer<AuthProvider>(
                         builder: (context, auth, _) {
                           return Container(

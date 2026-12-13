@@ -55,27 +55,22 @@ void main() {
       await tester.pumpWidget(buildTestableDialog());
       await tester.pump();
 
-      // Open dialog
       await tester.tap(find.text('Open Dialog'));
       await tester.pumpAndSettle();
 
-      // 1. Dialog Title & Subtitle
       expect(find.text('Hapus Riwayat Scan?'), findsOneWidget);
       expect(
         find.text('Apakah anda yakin ingin menghapus data riwayat pemindaian ini'),
         findsOneWidget,
       );
 
-      // 2. Floating Trash Icon
       expect(find.byIcon(Icons.delete_outline_rounded), findsOneWidget);
 
-      // 3. Scan Preview Card
       expect(find.text('Early Blight (94.2%)'), findsOneWidget);
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       expect(find.text('06 Okt 2026, 14:20'), findsOneWidget);
       expect(find.text('Sedang'), findsOneWidget);
 
-      // 4. Warning Section
       expect(find.text('Peringatan!'), findsOneWidget);
       expect(find.byIcon(Icons.warning_amber_rounded), findsOneWidget);
       expect(
@@ -83,7 +78,6 @@ void main() {
         findsOneWidget,
       );
 
-      // 5. Action Buttons (Batal & Hapus)
       expect(find.text('Batal'), findsOneWidget);
       expect(find.text('Hapus'), findsOneWidget);
     });
@@ -100,7 +94,6 @@ void main() {
       ));
       await tester.pump();
 
-      // Open dialog
       await tester.tap(find.text('Open Dialog'));
       await tester.pumpAndSettle();
 
@@ -127,7 +120,6 @@ void main() {
 
       expect(find.text('Hapus Riwayat Scan?'), findsOneWidget);
 
-      // Tap Batal
       await tester.tap(find.text('Batal'));
       await tester.pumpAndSettle();
 
@@ -152,7 +144,6 @@ void main() {
 
       expect(find.text('Hapus Riwayat Scan?'), findsOneWidget);
 
-      // Tap Hapus
       await tester.tap(find.text('Hapus'));
       await tester.pumpAndSettle();
 

@@ -7,9 +7,11 @@ import 'models/plant_model.dart';
 import 'providers/auth_provider.dart';
 import 'providers/dashboard_provider.dart';
 import 'providers/navigation_provider.dart';
+import 'providers/notification_provider.dart';
 import 'providers/plant_provider.dart';
 import 'providers/scan_history_provider.dart';
 import 'providers/treatment_provider.dart';
+import 'services/notification_service.dart';
 import 'screens/auth/forgot_password_screen.dart';
 import 'screens/auth/login_screen.dart';
 import 'screens/auth/register_screen.dart';
@@ -32,6 +34,7 @@ import 'theme/app_colors.dart';
 
 void main() {
   WidgetsFlutterBinding.ensureInitialized();
+  NotificationService.instance.initialize();
   SystemChrome.setSystemUIOverlayStyle(
     const SystemUiOverlayStyle(
       statusBarColor: Colors.transparent,
@@ -41,7 +44,6 @@ void main() {
   runApp(const MyApp());
 }
 
-/// Root widget aplikasi MyTimo
 class MyApp extends StatelessWidget {
   const MyApp({super.key});
 
@@ -51,16 +53,24 @@ class MyApp extends StatelessWidget {
   }
 }
 
-/// Aplikasi utama MyTimo
 class MyTimoApp extends StatelessWidget {
   const MyTimoApp({super.key});
 
   @override
   Widget build(BuildContext context) {
+    NotificationService.instance.processPendingLaunchPayloadIfReady();
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
+        ChangeNotifierProxyProvider<AuthProvider, NotificationProvider>(
+          create: (_) => NotificationProvider(),
+          update: (_, auth, notifs) {
+            final n = notifs ?? NotificationProvider();
+            n.syncUser(auth.activeStorageUserId);
+            return n;
+          },
+        ),
         ChangeNotifierProxyProvider<AuthProvider, DashboardProvider>(
           create: (_) => DashboardProvider(),
           update: (_, auth, dash) {
@@ -97,6 +107,7 @@ class MyTimoApp extends StatelessWidget {
         ),
       ],
       child: MaterialApp(
+        navigatorKey: NotificationService.instance.navigatorKey,
         title: 'MyTimo',
         debugShowCheckedModeBanner: false,
         builder: (context, child) {

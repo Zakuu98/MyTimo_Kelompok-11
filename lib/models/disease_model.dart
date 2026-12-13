@@ -1,4 +1,3 @@
-/// Model entitas Data Penyakit sesuai PRD Bab 2.5
 class DiseaseModel {
   final String id;
   final String localName;
@@ -20,10 +19,8 @@ class DiseaseModel {
     required this.imagePath,
   });
 
-  /// Alias getter untuk kompatibilitas nama penyakit
   String get name => localName;
 
-  /// Alias getter untuk nama latin/ilmiah
   String get latinName => scientificName;
 
   factory DiseaseModel.fromJson(Map<String, dynamic> json) {

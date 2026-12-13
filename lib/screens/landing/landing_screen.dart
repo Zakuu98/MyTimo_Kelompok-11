@@ -5,7 +5,6 @@ import '../../theme/app_text_styles.dart';
 import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
 
-/// Landing Screen MyTimo sesuai Desain Figma (Frame 1: landing_page)
 class LandingScreen extends StatelessWidget {
   const LandingScreen({super.key});
 
@@ -14,38 +13,32 @@ class LandingScreen extends StatelessWidget {
     return AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
-        statusBarIconBrightness: Brightness.light, // Light icons for dark gradient background
+        statusBarIconBrightness: Brightness.light,
         statusBarBrightness: Brightness.dark,
       ),
       child: Scaffold(
         body: Stack(
           fit: StackFit.expand,
           children: [
-            // 1. Background Image (Tomat Segar)
             Image.asset(
               'assets/custom_assets/images/landing_background.jpg',
               fit: BoxFit.cover,
               errorBuilder: (context, error, stackTrace) {
-                // Fallback jika asset belum dimuat
                 return Container(
                   color: const Color(0xFF08330D),
                 );
               },
             ),
 
-            // 2. Dark Green Linear Gradient Overlay
-            // linear-gradient(180deg, rgba(8, 51, 13, 0.45) 0%, rgba(5, 31, 10, 0.8) 100%)
             Container(
               decoration: const BoxDecoration(
                 gradient: AppColors.landingOverlayGradient,
               ),
             ),
 
-            // 3. Foreground Content
             SafeArea(
               child: LayoutBuilder(
                 builder: (context, constraints) {
-                  // Menghitung top padding responsif agar posisi logo mirip di Figma (~106px dari safe area)
                   final topPadding = (constraints.maxHeight * 0.12).clamp(32.0, 106.0);
 
                   return SingleChildScrollView(
@@ -62,7 +55,6 @@ class LandingScreen extends StatelessWidget {
                             children: [
                               SizedBox(height: topPadding),
 
-                              // Logo Squircle (92x92, radius 28, gradient #DF4B2C -> #E89746, shadow)
                               Container(
                                 width: 92,
                                 height: 92,
@@ -96,7 +88,6 @@ class LandingScreen extends StatelessWidget {
 
                               const SizedBox(height: 20),
 
-                              // Title: MyTimo App
                               const Text(
                                 'MyTimo App',
                                 textAlign: TextAlign.center,
@@ -111,25 +102,22 @@ class LandingScreen extends StatelessWidget {
 
                               const SizedBox(height: 8),
 
-                              // Subtitle: Deteksi Penyakit Tomat Secepat Kilat dengan AI
                               SizedBox(
                                 width: 300,
                                 child: Text(
                                   'Deteksi Penyakit Tomat Secepat Kilat\ndengan AI',
                                   textAlign: TextAlign.center,
                                   style: AppTextStyles.landingSubtitle.copyWith(
-                                    color: const Color(0xEBFFFFFF), // rgba(255, 255, 255, 0.92)
+                                    color: const Color(0xEBFFFFFF),
                                     fontSize: 15,
                                     height: 22 / 15,
                                   ),
                                 ),
                               ),
 
-                              // Flexible Spacer pushing buttons to bottom
                               const Spacer(),
                               const SizedBox(height: 32),
 
-                              // Action Button 1: Mulai Sekarang (White pill button with green text & arrow)
                               Container(
                                 width: double.infinity,
                                 height: 56,
@@ -184,16 +172,15 @@ class LandingScreen extends StatelessWidget {
 
                               const SizedBox(height: 14),
 
-                              // Action Button 2: Masuk ke Akun Anda (Glassmorphic semi-transparent outline pill button)
                               Container(
                                 width: double.infinity,
                                 height: 52,
                                 constraints: const BoxConstraints(maxWidth: 342),
                                 decoration: BoxDecoration(
-                                  color: AppColors.landingButtonSecondaryBg, // rgba(255, 255, 255, 0.18)
+                                  color: AppColors.landingButtonSecondaryBg,
                                   borderRadius: BorderRadius.circular(26),
                                   border: Border.all(
-                                    color: AppColors.landingButtonSecondaryBorder, // rgba(255, 255, 255, 0.50)
+                                    color: AppColors.landingButtonSecondaryBorder,
                                     width: 1.0,
                                   ),
                                 ),

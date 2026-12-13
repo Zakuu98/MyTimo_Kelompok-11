@@ -13,9 +13,6 @@ import 'package:mytimo/screens/monitoring/widgets/trend_line_chart.dart';
 import 'helpers/phone_surface.dart';
 
 void main() {
-  // ---------------------------------------------------------------------------
-  // 1. Unit Test – Logika Murni Statistik (statistics_models.dart)
-  // ---------------------------------------------------------------------------
   group('1. Unit Test Logika Murni Statistik (statistics_models.dart)', () {
     final fixedNow = DateTime(2026, 10, 30, 14, 0);
 
@@ -97,8 +94,8 @@ void main() {
     });
 
     test('filterEntriesByRange menyertakan hari awal dan akhir secara inklusif', () {
-      final startDay = DateTime(2026, 10, 1, 15, 0); // jam diabaikan (mulai 00:00)
-      final endDay = DateTime(2026, 10, 10, 8, 0); // inklusif sampai 23:59:59
+      final startDay = DateTime(2026, 10, 1, 15, 0);
+      final endDay = DateTime(2026, 10, 10, 8, 0);
       final range = DateRange(start: startDay, end: endDay);
 
       final beforeStart = PlantDiagnosisEntry(
@@ -152,13 +149,11 @@ void main() {
     });
 
     test('bucket mingguan (> 14 hari) dan harian (<= 14 hari) mempertahankan bucket kosong', () {
-      // 1) Mingguan: 30 hari -> 4 minggu penuh + 1 sisa 2 hari = 5 bucket
       final range30 = defaultStatisticsRange(fixedNow);
       final stats30 = buildDiagnosisStatistics(const [], range30);
       expect(stats30.buckets.length, equals(5));
       expect(stats30.buckets.first.start, equals(range30.startOfDay));
 
-      // 2) Harian: 10 hari (<= 14 hari) -> 10 bucket harian
       final range10 = DateRange(
         start: DateTime(2026, 10, 21),
         end: DateTime(2026, 10, 30),
@@ -170,15 +165,6 @@ void main() {
     test(
         'improved/worsened/same dihitung dari riwayat PENUH per tanaman & tidak berubah oleh filter',
         () {
-      // Tanaman 1:
-      // - 40 hari lalu (DI LUAR filter 7 hari): Early Blight (pemeriksaan ke-1 -> null)
-      // - 2 hari lalu (DI DALAM filter 7 hari): Sehat (Early Blight -> Sehat = IMPROVED)
-      // Tanaman 2:
-      // - 20 hari lalu (DI LUAR filter 7 hari): Sehat (ke-1 -> null)
-      // - 3 hari lalu (DI DALAM filter 7 hari): Late Blight (Sehat -> Late Blight = WORSENED)
-      // - 1 hari lalu (DI DALAM filter 7 hari): Late Blight (Late Blight -> Late Blight = SAME)
-      // Tanaman 3:
-      // - 1 hari lalu (DI DALAM filter 7 hari): Early Blight (ke-1 tanaman 3 -> TIDAK dihitung)
       final allEntries = [
         PlantDiagnosisEntry(
           plantId: 'p1',
@@ -242,22 +228,20 @@ void main() {
         ),
       ];
 
-      // Filter hanya 7 hari terakhir (24 Okt - 30 Okt 2026)
       final range7 = DateRange(
         start: DateTime(2026, 10, 24),
         end: DateTime(2026, 10, 30),
       );
       final stats = buildDiagnosisStatistics(allEntries, range7);
 
-      expect(stats.total, equals(4)); // p1_2, p2_2, p2_3, p3_1
+      expect(stats.total, equals(4));
       final totalImproved = stats.buckets.fold<int>(0, (s, b) => s + b.improved);
       final totalWorsened = stats.buckets.fold<int>(0, (s, b) => s + b.worsened);
       final totalSame = stats.buckets.fold<int>(0, (s, b) => s + b.same);
 
-      expect(totalImproved, equals(1)); // p1_2 (p1_1 ada di luar filter tapi tetap dipakai!)
-      expect(totalWorsened, equals(1)); // p2_2 (p2_1 ada di luar filter tapi tetap dipakai!)
-      expect(totalSame, equals(1)); // p2_3
-      // p3_1 (scan pertama Servo) tidak masuk di ketiganya
+      expect(totalImproved, equals(1));
+      expect(totalWorsened, equals(1));
+      expect(totalSame, equals(1));
     });
 
     test('MockDiagnosisRepository.getAllDiagnoses memuat >= 4 scan dari >= 2 tanaman pada 30 hari',
@@ -275,9 +259,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 2. Widget Test – StatisticsScreen (Halaman 30_Statistik_Diagnosis)
-  // ---------------------------------------------------------------------------
   group('2. Widget Test StatisticsScreen (Halaman 30_Statistik_Diagnosis)', () {
     final fixedNow = DateTime(2026, 10, 30, 14, 0);
 
@@ -287,13 +268,13 @@ void main() {
           scanId: 'c2',
           diseaseName: 'Sehat',
           confidence: 0.98,
-          date: fixedNow.subtract(const Duration(days: 2)), // 28 Okt
+          date: fixedNow.subtract(const Duration(days: 2)),
         ),
         DiagnosisSummary(
           scanId: 'c1',
           diseaseName: 'Early Blight',
           confidence: 0.94,
-          date: fixedNow.subtract(const Duration(days: 19)), // 11 Okt
+          date: fixedNow.subtract(const Duration(days: 19)),
         ),
       ],
       'plant_roma_b': [
@@ -301,13 +282,13 @@ void main() {
           scanId: 'r2',
           diseaseName: 'Late Blight',
           confidence: 0.90,
-          date: fixedNow.subtract(const Duration(days: 3)), // 27 Okt
+          date: fixedNow.subtract(const Duration(days: 3)),
         ),
         DiagnosisSummary(
           scanId: 'r1',
           diseaseName: 'Sehat',
           confidence: 0.97,
-          date: fixedNow.subtract(const Duration(days: 40)), // 20 Sep (di luar 30 hari)
+          date: fixedNow.subtract(const Duration(days: 40)),
         ),
       ],
     };
@@ -332,7 +313,6 @@ void main() {
       expect(find.text('Statistik Diagnosis'), findsOneWidget);
       expect(find.textContaining('Rentang:'), findsOneWidget);
 
-      // Default 30 hari (1 Okt - 30 Okt): c2 (Sehat), c1 (Early Blight), r2 (Late Blight) = 3 scan
       expect(find.text('Total Scan'), findsOneWidget);
       expect(find.text('3'), findsOneWidget);
       expect(find.text('Daun Sehat'), findsAtLeastNWidgets(1));
@@ -370,11 +350,9 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Awal 30 hari: 3 scan
       expect(find.text('3'), findsOneWidget);
       expect(find.text('Reset'), findsNothing);
 
-      // Perluas rentang ke 60 hari lewat helper yang diekspos untuk test
       final state = tester.state<StatisticsScreenState>(find.byType(StatisticsScreen));
       state.updateDateRange(
         DateRange(
@@ -384,7 +362,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Sekarang r1 (20 Sep, Sehat) ikut masuk -> Total 4, Daun Sehat 2 (50%), Terinfeksi 2 (50%)
       expect(find.text('4'), findsOneWidget);
       expect(find.text('2 (50%)'), findsNWidgets(2));
       expect(find.text('Reset'), findsOneWidget);
@@ -406,7 +383,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Ketuk baris Bercak Kering (Early Blight) -> 33% (1)
       await scrollAndTap(tester, find.text('Bercak Kering (Early Blight)'));
 
       expect(find.text('Detail Bercak Kering (Early Blight)'), findsOneWidget);
@@ -430,17 +406,14 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Range 30 hari mulai 1 Okt -> Bucket 1 (1 Okt) kosong, Bucket 4 (22-28 Okt) berisi 2 scan
       final bucket1Key = Key('trend_bucket_${DateTime(2026, 10, 1).toIso8601String()}');
       await scrollAndTap(tester, find.byKey(bucket1Key));
 
       expect(find.text('Belum ada pemeriksaan pada periode ini'), findsOneWidget);
 
-      // Tutup bottom sheet
       Navigator.of(tester.element(find.text('Belum ada pemeriksaan pada periode ini'))).pop();
       await tester.pumpAndSettle();
 
-      // Ketuk bucket ke-4 (22 Okt - 28 Okt: berisi c2 & r2, 1 membaik & 1 memburuk)
       final bucket4Key = Key('trend_bucket_${DateTime(2026, 10, 22).toIso8601String()}');
       await scrollAndTap(tester, find.byKey(bucket4Key));
 
@@ -453,7 +426,6 @@ void main() {
     testWidgets('5. State kosong muncul saat total == 0 di rentang maupun riwayat kosong total',
         (WidgetTester tester) async {
       setPhoneSurface(tester);
-      // Kasus A: Riwayat ada, tetapi rentang kosong
       await tester.pumpWidget(
         MaterialApp(
           home: StatisticsScreen(
@@ -476,7 +448,6 @@ void main() {
       expect(find.text('Belum ada data diagnosis pada rentang ini'), findsOneWidget);
       expect(find.text('Ubah Rentang'), findsOneWidget);
 
-      // Kasus B: Seluruh riwayat kosong (pakai key baru agar state diinisialisasi ulang)
       String? scanPlant;
       await tester.pumpWidget(
         MaterialApp(
@@ -529,34 +500,26 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 3. Unit Test – Logika Kalender & Preset Rentang Tanggal
-  // ---------------------------------------------------------------------------
   group('3. Unit Test Logika Kalender & Preset (statistics_models.dart)', () {
     final fixedNow = DateTime(2026, 11, 15, 14, 0);
     final earliest = DateTime(2026, 8, 10, 9, 30);
 
     test('rangeForPreset menghitung semua 5 preset dengan tepat', () {
-      // week = 7 hari terakhir (9 Nov .. 15 Nov)
       final rWeek = rangeForPreset(RangePreset.week, fixedNow, earliest);
       expect(rWeek.startOfDay, equals(DateTime(2026, 11, 9)));
       expect(rWeek.dayCount, equals(7));
 
-      // month = 30 hari terakhir (sama persis dengan defaultStatisticsRange)
       final rMonth = rangeForPreset(RangePreset.month, fixedNow, earliest);
       expect(rMonth, equals(defaultStatisticsRange(fixedNow)));
       expect(rMonth.dayCount, equals(30));
 
-      // quarter = 90 hari terakhir
       final rQuarter = rangeForPreset(RangePreset.quarter, fixedNow, earliest);
       expect(rQuarter.dayCount, equals(90));
 
-      // thisMonth = tanggal 1 bulan ini sampai hari ini (1 Nov .. 15 Nov)
       final rThisMonth = rangeForPreset(RangePreset.thisMonth, fixedNow, earliest);
       expect(rThisMonth.startOfDay, equals(DateTime(2026, 11, 1)));
       expect(rThisMonth.dayCount, equals(15));
 
-      // all = earliestDiagnosisDate sampai hari ini (atau 1 tahun lalu jika null)
       final rAll = rangeForPreset(RangePreset.all, fixedNow, earliest);
       expect(rAll.startOfDay, equals(DateTime(2026, 8, 10)));
 
@@ -578,7 +541,6 @@ void main() {
     });
 
     test('buildMonthGrid menghasilkan offset Senin, panjang kelipatan 7, dan hari kabisat', () {
-      // November 2026: 1 Nov 2026 adalah Minggu -> 6 sel kosong (Sen-Sab), 30 hari
       final nov2026 = buildMonthGrid(2026, 11);
       expect(nov2026.length % 7, equals(0));
       expect(nov2026.take(6).every((c) => c == null), isTrue);
@@ -587,39 +549,32 @@ void main() {
       expect(novDays.length, equals(30));
       expect(novDays.last, equals(DateTime(2026, 11, 30)));
 
-      // Februari 2024 (tahun kabisat): 29 hari, panjang kelipatan 7
       final feb2024 = buildMonthGrid(2024, 2);
       expect(feb2024.length % 7, equals(0));
       expect(feb2024.whereType<DateTime>().length, equals(29));
 
-      // Februari 2026 (bukan tahun kabisat): 28 hari, panjang kelipatan 7
       final feb2026 = buildMonthGrid(2026, 2);
       expect(feb2026.length % 7, equals(0));
       expect(feb2026.whereType<DateTime>().length, equals(28));
     });
 
     test('applyDayTap menangani seluruh cabang pemilihan tanggal & rentang satu hari', () {
-      // 1. Belum ada start -> start = day, end = null
       final s1 = applyDayTap(const RangeSelection(), DateTime(2026, 11, 10, 15, 0));
       expect(s1.start, equals(DateTime(2026, 11, 10)));
       expect(s1.end, isNull);
 
-      // 2. Ada start, ketuk hari sebelumnya -> start diganti, end tetap null
       final s2 = applyDayTap(s1, DateTime(2026, 11, 5));
       expect(s2.start, equals(DateTime(2026, 11, 5)));
       expect(s2.end, isNull);
 
-      // 3. Ada start tanpa end, ketuk hari sesudahnya -> end terisi
       final s3 = applyDayTap(s2, DateTime(2026, 11, 12));
       expect(s3.start, equals(DateTime(2026, 11, 5)));
       expect(s3.end, equals(DateTime(2026, 11, 12)));
 
-      // 4. Sudah ada start dan end -> reset ke start baru, end = null
       final s4 = applyDayTap(s3, DateTime(2026, 11, 8));
       expect(s4.start, equals(DateTime(2026, 11, 8)));
       expect(s4.end, isNull);
 
-      // 5. Ketuk hari sama dengan start -> rentang satu hari (start == end)
       final s5 = applyDayTap(s4, DateTime(2026, 11, 8, 22, 0));
       expect(s5.start, equals(DateTime(2026, 11, 8)));
       expect(s5.end, equals(DateTime(2026, 11, 8)));
@@ -668,9 +623,6 @@ void main() {
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 4. Widget Test – DateRangePickerSheet (Bottom Sheet Kustom)
-  // ---------------------------------------------------------------------------
   group('4. Widget Test DateRangePickerSheet & Integrasi StatisticsScreen', () {
     final fixedNow = DateTime(2026, 11, 15, 14, 0);
     final earliest = DateTime(2026, 9, 1);
@@ -725,20 +677,17 @@ void main() {
       await tester.tap(find.text('Buka Sheet'));
       await tester.pumpAndSettle();
 
-      // Ketuk chip 7 Hari -> 09 Nov 2026 .. 15 Nov 2026
       await tester.tap(find.text('7 Hari'));
       await tester.pumpAndSettle();
 
       expect(find.text('09 Nov 2026'), findsOneWidget);
       expect(find.text('15 Nov 2026'), findsOneWidget);
 
-      // Chip 7 Hari aktif (memiliki gradient hijau)
       final chipBox = tester
           .widget<Container>(find.byKey(const ValueKey('preset_chip_week')))
           .decoration as BoxDecoration;
       expect(chipBox.gradient, isNotNull);
 
-      // Ketuk Terapkan -> memanggil onApply dengan rentang 7 hari dan menutup sheet
       await tester.ensureVisible(find.text('Terapkan'));
       await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
@@ -763,17 +712,14 @@ void main() {
       await tester.tap(find.text('Buka Sheet'));
       await tester.pumpAndSettle();
 
-      // Awalnya chip 30 Hari aktif
       var monthBox = tester
           .widget<Container>(find.byKey(const ValueKey('preset_chip_month')))
           .decoration as BoxDecoration;
       expect(monthBox.gradient, isNotNull);
 
-      // Ketuk tanggal 10 November 2026 (start baru, end = null)
       await tester.tap(find.bySemanticsLabel('10 November 2026'));
       await tester.pumpAndSettle();
 
-      // Semua chip nonaktif, kolom Sampai menampilkan 'Pilih tanggal'
       monthBox = tester
           .widget<Container>(find.byKey(const ValueKey('preset_chip_month')))
           .decoration as BoxDecoration;
@@ -781,19 +727,16 @@ void main() {
       expect(find.text('10 Nov 2026'), findsOneWidget);
       expect(find.text('Pilih tanggal'), findsOneWidget);
 
-      // Terapkan nonaktif saat end kosong -> ketuk tidak menutup sheet atau memanggil onApply
       await tester.ensureVisible(find.text('Terapkan'));
       await tester.tap(find.text('Terapkan'));
       await tester.pumpAndSettle();
       expect(appliedRange, isNull);
       expect(find.byType(DateRangePickerSheet), findsOneWidget);
 
-      // Coba ketuk tanggal 20 November 2026 (setelah fixedNow 15 Nov) -> tidak bisa dipilih!
       await tester.tap(find.bySemanticsLabel('20 November 2026'));
       await tester.pumpAndSettle();
       expect(find.text('Pilih tanggal'), findsOneWidget);
 
-      // Pilih tanggal 14 November 2026 (valid, >= start) -> end terisi & Terapkan aktif
       await tester.tap(find.bySemanticsLabel('14 November 2026'));
       await tester.pumpAndSettle();
       expect(find.text('14 Nov 2026'), findsOneWidget);
@@ -837,14 +780,12 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Buka bottom sheet dari tombol "Ubah" di StatisticsScreen
       await tester.tap(find.text('Ubah'));
       await tester.pumpAndSettle();
 
       expect(find.byType(DateRangePickerSheet), findsOneWidget);
       expect(find.text('November 2026'), findsOneWidget);
 
-      // Pilih chip 7 Hari lalu tekan Batal -> tidak mengubah rentang StatisticsScreen
       await tester.tap(find.text('7 Hari'));
       await tester.pumpAndSettle();
 
@@ -853,14 +794,10 @@ void main() {
       await tester.pumpAndSettle();
 
       expect(find.byType(DateRangePickerSheet), findsNothing);
-      // Tombol Reset tetap tidak muncul karena rentang masih default 30 hari
       expect(find.text('Reset'), findsNothing);
     });
   });
 
-  // ---------------------------------------------------------------------------
-  // 5. Unit Test – Fungsi Murni Grafik Garis & Keterangan (statistics_models.dart)
-  // ---------------------------------------------------------------------------
   group('5. Unit Test Grafik Garis Tren (statistics_models.dart)', () {
     TrendBucket makeBucket(int day, {required int total, required int healthy}) {
       return TrendBucket(
@@ -903,7 +840,6 @@ void main() {
     });
 
     test('healthyPercentChange menghitung naik, turun, sama, dan null (< 2 berdata)', () {
-      // < 2 bucket berdata -> null
       expect(healthyPercentChange([makeBucket(1, total: 2, healthy: 1)]), isNull);
       expect(
         healthyPercentChange([
@@ -913,7 +849,6 @@ void main() {
         isNull,
       );
 
-      // Naik: 0% -> 50% (+50)
       expect(
         healthyPercentChange([
           makeBucket(1, total: 2, healthy: 0),
@@ -923,7 +858,6 @@ void main() {
         equals(50),
       );
 
-      // Turun: 100% -> 33% (-67)
       expect(
         healthyPercentChange([
           makeBucket(1, total: 2, healthy: 2),
@@ -932,7 +866,6 @@ void main() {
         equals(-67),
       );
 
-      // Sama: 50% -> 50% (0)
       expect(
         healthyPercentChange([
           makeBucket(1, total: 2, healthy: 1),
@@ -943,13 +876,11 @@ void main() {
     });
 
     test('trendCaption menghasilkan kalimat akurat untuk 0, 1, dan >= 2 bucket berdata', () {
-      // 0 berdata
       expect(
         trendCaption([makeBucket(1, total: 0, healthy: 0)]),
         equals('Belum ada data pada rentang ini.'),
       );
 
-      // 1 berdata
       expect(
         trendCaption([makeBucket(1, total: 3, healthy: 1)]),
         equals(
@@ -957,33 +888,30 @@ void main() {
         ),
       );
 
-      // >= 2 berdata (Naik)
       expect(
         trendCaption([
-          makeBucket(1, total: 3, healthy: 1), // 33%
-          makeBucket(8, total: 2, healthy: 2), // 100% -> +67
+          makeBucket(1, total: 3, healthy: 1),
+          makeBucket(8, total: 2, healthy: 2),
         ]),
         equals(
           'Minggu terakhir: 100% sehat (2 dari 2 pemeriksaan). Naik 67 poin dibanding sebelumnya. Dihitung dari diagnosis yang tersimpan.',
         ),
       );
 
-      // >= 2 berdata (Turun)
       expect(
         trendCaption([
-          makeBucket(1, total: 2, healthy: 2), // 100%
-          makeBucket(8, total: 2, healthy: 1), // 50% -> -50
+          makeBucket(1, total: 2, healthy: 2),
+          makeBucket(8, total: 2, healthy: 1),
         ]),
         equals(
           'Minggu terakhir: 50% sehat (1 dari 2 pemeriksaan). Turun 50 poin dibanding sebelumnya. Dihitung dari diagnosis yang tersimpan.',
         ),
       );
 
-      // >= 2 berdata (Sama)
       expect(
         trendCaption([
-          makeBucket(1, total: 2, healthy: 1), // 50%
-          makeBucket(8, total: 4, healthy: 2), // 50% -> 0
+          makeBucket(1, total: 2, healthy: 1),
+          makeBucket(8, total: 4, healthy: 2),
         ]),
         equals(
           'Minggu terakhir: 50% sehat (2 dari 4 pemeriksaan). Sama seperti sebelumnya. Dihitung dari diagnosis yang tersimpan.',
@@ -994,12 +922,12 @@ void main() {
     test('buildLineSegments memutus garis pada bucket kosong dan mempertahankan titik berdiri sendiri',
         () {
       final buckets = [
-        makeBucket(1, total: 2, healthy: 1), // index 0
-        makeBucket(8, total: 3, healthy: 2), // index 1
-        makeBucket(15, total: 0, healthy: 0), // index 2 (kosong -> putus!)
-        makeBucket(22, total: 1, healthy: 1), // index 3 (titik berdiri sendiri!)
-        makeBucket(29, total: 0, healthy: 0), // index 4 (kosong -> putus!)
-        makeBucket(30, total: 2, healthy: 2), // index 5
+        makeBucket(1, total: 2, healthy: 1),
+        makeBucket(8, total: 3, healthy: 2),
+        makeBucket(15, total: 0, healthy: 0),
+        makeBucket(22, total: 1, healthy: 1),
+        makeBucket(29, total: 0, healthy: 0),
+        makeBucket(30, total: 2, healthy: 2),
       ];
 
       final segments = buildLineSegments(buckets);

@@ -7,7 +7,6 @@ import '../models/disease_model.dart';
 import '../models/diagnosis_history_model.dart';
 import '../models/weather_stat_model.dart';
 
-/// Provider data untuk Dashboard Utama MyTimo
 class DashboardProvider extends ChangeNotifier {
   WeatherStatModel _weatherStat = const WeatherStatModel(
     location: 'Lembang',
@@ -110,7 +109,6 @@ class DashboardProvider extends ChangeNotifier {
 
   String get userId => _userId;
 
-  /// Mengganti akun aktif dan memuat ulang statistik & diagnosis bawaan + pribadi dari SQLite.
   Future<void> syncUser(String userId) async {
     if (_userId == userId) return;
     _userId = userId;
@@ -118,7 +116,6 @@ class DashboardProvider extends ChangeNotifier {
     await initFromDatabase();
   }
 
-  /// Muat data referensi penyakit (`diseases`) dan riwayat diagnosis (`diagnoses`) dari SQLite.
   Future<void> initFromDatabase() async {
     if (kIsWeb) return;
     try {
@@ -189,11 +186,14 @@ class DashboardProvider extends ChangeNotifier {
 
       notifyListeners();
     } catch (_) {
-      // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
     }
   }
 
   Future<void> _seedBuiltInDiagnosesIfNeeded() async {
+    final alreadySeeded =
+        await DatabaseHelper.instance.getMeta('seeded_diagnoses');
+    if (alreadySeeded == '1') return;
+
     final existingDiag = await DatabaseHelper.instance.queryWhere(
       'diagnoses',
       where: 'user_id = ?',
@@ -228,19 +228,51 @@ class DashboardProvider extends ChangeNotifier {
       ),
       (
         id: 'diag_03',
-        scanId: 'scan-5',
-        plantId: 'plt_04',
-        disease: 'Daun Sehat',
-        confidence: 97.8,
-        at: '2026-10-03T10:15:00.000',
-      ),
-      (
-        id: 'diag_04',
         scanId: 'scan-3',
         plantId: 'plt_03',
         disease: 'Late Blight',
         confidence: 89.5,
         at: '2026-10-01T16:30:00.000',
+      ),
+      (
+        id: 'diag_04',
+        scanId: 'scan-4',
+        plantId: 'plt_01',
+        disease: 'Daun Sehat',
+        confidence: 99.1,
+        at: '2026-09-20T11:00:00.000',
+      ),
+      (
+        id: 'diag_05',
+        scanId: 'scan-5',
+        plantId: 'plt_04',
+        disease: 'Early Blight',
+        confidence: 82.0,
+        at: '2026-09-19T08:00:00.000',
+      ),
+      (
+        id: 'diag_06',
+        scanId: 'scan-6',
+        plantId: 'plt_02',
+        disease: 'Early Blight',
+        confidence: 87.5,
+        at: '2026-09-15T08:40:00.000',
+      ),
+      (
+        id: 'diag_07',
+        scanId: 'scan-7',
+        plantId: 'plt_03',
+        disease: 'Septoria Leaf Spot',
+        confidence: 84.0,
+        at: '2026-09-18T10:15:00.000',
+      ),
+      (
+        id: 'diag_08',
+        scanId: 'scan-8',
+        plantId: 'plt_04',
+        disease: 'Daun Sehat',
+        confidence: 96.5,
+        at: '2026-10-10T08:30:00.000',
       ),
     ];
 
@@ -254,10 +286,12 @@ class DashboardProvider extends ChangeNotifier {
           'disease_name': d.disease,
           'confidence': d.confidence,
           'validation_status': 'valid',
+          'notes': '',
           'diagnosed_at': d.at,
         });
       }
     }
+    await DatabaseHelper.instance.setMeta('seeded_diagnoses', '1');
   }
 
   DiseaseModel _diseaseFromRow(Map<String, dynamic> row) {
@@ -299,6 +333,10 @@ class DashboardProvider extends ChangeNotifier {
       locationTag: (row['plant_id'] as String?) ?? '',
       isHealthy: isHealthy,
       statusText: isHealthy ? 'Sehat' : 'Perlu Rawat',
+      notes: (row['notes'] as String?) ?? '',
+      scanId: row['scan_id'] as String?,
+      plantId: row['plant_id'] as String?,
+      validationStatus: (row['validation_status'] as String?) ?? 'valid',
     );
   }
 
@@ -313,7 +351,6 @@ class DashboardProvider extends ChangeNotifier {
   List<DiagnosisHistoryModel> get recentDiagnoses => List.unmodifiable(_recentDiagnoses);
   String get searchQuery => _searchQuery;
 
-  /// Mencari detail penyakit berdasarkan ID atau nama kelas hasil diagnosis.
   DiseaseModel findDisease(String query) {
     return DiseaseCatalog.findByNameOrId(query, extraSources: _diseases);
   }
@@ -350,7 +387,6 @@ class DashboardProvider extends ChangeNotifier {
     String? diseaseName,
   }) {
     _recentDiagnoses.insert(0, diagnosis);
-    // Update stats accordingly
     final total = _weatherStat.totalDetections + 1;
     final active = diagnosis.isHealthy
         ? _weatherStat.activeThreatCount
@@ -383,7 +419,6 @@ class DashboardProvider extends ChangeNotifier {
       return;
     }
     try {
-      // Pastikan scan_history sudah tersimpan terlebih dahulu sebelum insert FK diagnoses
       var scanRows = await DatabaseHelper.instance.queryWhere(
         'scan_history',
         where: 'id = ?',
@@ -406,9 +441,51 @@ class DashboardProvider extends ChangeNotifier {
         'plant_id': plantId,
         'disease_name': diseaseName ?? diagnosis.title,
         'confidence': diagnosis.confidence,
-        'validation_status': 'valid',
+        'validation_status': diagnosis.confidence < 60 ? 'low_confidence' : 'valid',
+        'notes': diagnosis.notes,
         'diagnosed_at': DateTime.now().toIso8601String(),
       });
+    } catch (_) {}
+  }
+
+  bool updateDiagnosisNote(String id, String newNotes) {
+    final idx = _recentDiagnoses.indexWhere((d) => d.id == id);
+    if (idx == -1) return false;
+    _recentDiagnoses[idx] = _recentDiagnoses[idx].copyWith(notes: newNotes);
+    notifyListeners();
+    _updateDiagnosisNoteInDb(id, newNotes);
+    return true;
+  }
+
+  Future<void> _updateDiagnosisNoteInDb(String id, String newNotes) async {
+    if (kIsWeb) return;
+    try {
+      await DatabaseHelper.instance.updateWhere(
+        'diagnoses',
+        {'notes': newNotes},
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [id, DatabaseHelper.demoUserId, _userId],
+      );
+    } catch (_) {}
+  }
+
+  bool deleteDiagnosis(String id) {
+    final before = _recentDiagnoses.length;
+    _recentDiagnoses.removeWhere((d) => d.id == id);
+    if (_recentDiagnoses.length == before) return false;
+    notifyListeners();
+    _deleteDiagnosisFromDb(id);
+    return true;
+  }
+
+  Future<void> _deleteDiagnosisFromDb(String id) async {
+    if (kIsWeb) return;
+    try {
+      await DatabaseHelper.instance.deleteWhere(
+        'diagnoses',
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [id, DatabaseHelper.demoUserId, _userId],
+      );
     } catch (_) {}
   }
 }

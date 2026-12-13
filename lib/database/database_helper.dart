@@ -1,20 +1,17 @@
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-/// Pusat pengelolaan database lokal SQLite untuk seluruh modul MyTimo
-/// sesuai Data Requirements (Section 2.5) dan Notification (Section 2.9) PRD REVISI NEW.
 class DatabaseHelper {
   DatabaseHelper._internal();
 
   static final DatabaseHelper instance = DatabaseHelper._internal();
 
   static const String _databaseName = 'mytimo_local.db';
-  static const int _databaseVersion = 2;
+  static const int _databaseVersion = 4;
   static const String demoUserId = 'usr_demo_default';
 
   Database? _database;
 
-  /// Mengambil instance database (lazy singleton).
   Future<Database> get database async {
     if (_database != null) return _database!;
     _database = await _initDatabase();
@@ -53,10 +50,34 @@ class DatabaseHelper {
         } catch (_) {}
       }
     }
+    if (oldVersion < 3) {
+      try {
+        await db.execute(
+          "ALTER TABLE diagnoses ADD COLUMN notes TEXT NOT NULL DEFAULT ''",
+        );
+      } catch (_) {}
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS app_meta (
+          key TEXT PRIMARY KEY,
+          value TEXT NOT NULL
+        )
+      ''');
+    }
+    if (oldVersion < 4) {
+      try {
+        await db.execute(
+          "ALTER TABLE notifications ADD COLUMN user_id TEXT NOT NULL DEFAULT '$demoUserId'",
+        );
+      } catch (_) {}
+      try {
+        await db.execute(
+          "ALTER TABLE notifications ADD COLUMN entity_id TEXT NOT NULL DEFAULT ''",
+        );
+      } catch (_) {}
+    }
   }
 
   Future<void> _onCreate(Database db, int version) async {
-    // 1. Tabel Users (Akun & Profil Pengguna)
     await db.execute('''
       CREATE TABLE users (
         id TEXT PRIMARY KEY,
@@ -70,7 +91,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 2. Tabel Plants (Modul 1: Data Tanaman - penghubung seluruh aktivitas)
     await db.execute('''
       CREATE TABLE plants (
         id TEXT PRIMARY KEY,
@@ -90,7 +110,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 3. Tabel Scan History (Modul 1: Riwayat Pemindaian & Citra Tanaman)
     await db.execute('''
       CREATE TABLE scan_history (
         id TEXT PRIMARY KEY,
@@ -110,7 +129,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 4. Tabel Diagnoses (Modul 2: Hasil Diagnosis AI On-Device)
     await db.execute('''
       CREATE TABLE diagnoses (
         id TEXT PRIMARY KEY,
@@ -120,13 +138,13 @@ class DatabaseHelper {
         disease_name TEXT NOT NULL,
         confidence REAL NOT NULL,
         validation_status TEXT NOT NULL DEFAULT 'valid',
+        notes TEXT NOT NULL DEFAULT '',
         diagnosed_at TEXT NOT NULL,
         FOREIGN KEY (scan_id) REFERENCES scan_history (id) ON DELETE CASCADE,
         FOREIGN KEY (plant_id) REFERENCES plants (id) ON DELETE CASCADE
       )
     ''');
 
-    // 5. Tabel Diseases (Data Referensi Penyakit Tomat)
     await db.execute('''
       CREATE TABLE diseases (
         id TEXT PRIMARY KEY,
@@ -140,7 +158,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 6. Tabel Treatment Plans (Modul 3: Rencana Penanganan)
     await db.execute('''
       CREATE TABLE treatment_plans (
         id TEXT PRIMARY KEY,
@@ -158,7 +175,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 7. Tabel Treatment Steps (Modul 3: Langkah & Progres Tindakan)
     await db.execute('''
       CREATE TABLE treatment_steps (
         id TEXT PRIMARY KEY,
@@ -171,7 +187,6 @@ class DatabaseHelper {
       )
     ''');
 
-    // 8. Tabel Monitoring Records (Modul 4: Data Monitoring & Analisis)
     await db.execute('''
       CREATE TABLE monitoring_records (
         id TEXT PRIMARY KEY,
@@ -187,11 +202,12 @@ class DatabaseHelper {
       )
     ''');
 
-    // 9. Tabel Notifications (Section 2.9: Penyimpanan & Status Notifikasi Lokal)
     await db.execute('''
       CREATE TABLE notifications (
         id INTEGER PRIMARY KEY AUTOINCREMENT,
+        user_id TEXT NOT NULL DEFAULT '$demoUserId',
         module TEXT NOT NULL,
+        entity_id TEXT NOT NULL DEFAULT '',
         title TEXT NOT NULL,
         body TEXT NOT NULL,
         payload TEXT NOT NULL DEFAULT '',
@@ -203,11 +219,34 @@ class DatabaseHelper {
         created_at TEXT NOT NULL
       )
     ''');
+
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS app_meta (
+        key TEXT PRIMARY KEY,
+        value TEXT NOT NULL
+      )
+    ''');
   }
 
-  // ===========================================================================
-  // Helper CRUD Umum untuk Seluruh Modul
-  // ===========================================================================
+  Future<String?> getMeta(String key) async {
+    final db = await database;
+    final rows = await db.query(
+      'app_meta',
+      where: 'key = ?',
+      whereArgs: [key],
+    );
+    if (rows.isEmpty) return null;
+    return rows.first['value'] as String?;
+  }
+
+  Future<void> setMeta(String key, String value) async {
+    final db = await database;
+    await db.insert(
+      'app_meta',
+      {'key': key, 'value': value},
+      conflictAlgorithm: ConflictAlgorithm.replace,
+    );
+  }
 
   Future<int> insert(String table, Map<String, dynamic> data) async {
     final db = await database;

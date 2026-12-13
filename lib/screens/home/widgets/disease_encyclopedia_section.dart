@@ -6,7 +6,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_sizes.dart';
 import '../../../theme/app_text_styles.dart';
 
-/// Bagian Ensiklopedia Penyakit dengan kartu visual penyakit tomat dan panduan penanganan
 class DiseaseEncyclopediaSection extends StatelessWidget {
   final VoidCallback? onSeeAll;
 
@@ -24,7 +23,6 @@ class DiseaseEncyclopediaSection extends StatelessWidget {
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            // Section Header
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -65,7 +63,6 @@ class DiseaseEncyclopediaSection extends StatelessWidget {
             ),
             const SizedBox(height: AppSizes.p12),
 
-            // Horizontal / Grid Cards
             Row(
               children: diseases.map((disease) {
                 return Expanded(
@@ -107,7 +104,6 @@ class DiseaseEncyclopediaSection extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Disease Image
               ClipRRect(
                 borderRadius: const BorderRadius.vertical(
                   top: Radius.circular(AppSizes.radiusL),
@@ -131,13 +127,11 @@ class DiseaseEncyclopediaSection extends StatelessWidget {
                 ),
               ),
 
-              // Disease Label & Tag
               Padding(
                 padding: const EdgeInsets.all(AppSizes.p10),
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Category Tag
                     Text(
                       disease.category,
                       style: const TextStyle(
@@ -147,7 +141,6 @@ class DiseaseEncyclopediaSection extends StatelessWidget {
                       ),
                     ),
                     const SizedBox(height: AppSizes.p2),
-                    // Disease Local Name
                     Text(
                       disease.localName,
                       maxLines: 1,

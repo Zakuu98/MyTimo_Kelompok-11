@@ -5,7 +5,6 @@ import 'package:flutter/services.dart' show rootBundle;
 import 'package:image/image.dart' as img;
 import 'package:tflite_flutter/tflite_flutter.dart';
 
-/// Exception ketika gambar yang diuji bukan merupakan citra daun tomat.
 class InvalidLeafImageException implements Exception {
   final String message;
   const InvalidLeafImageException(this.message);
@@ -13,7 +12,6 @@ class InvalidLeafImageException implements Exception {
   String toString() => message;
 }
 
-/// Hasil validasi awal citra daun sebelum/saat inferensi.
 class LeafValidationResult {
   final bool isValid;
   final int width;
@@ -30,23 +28,17 @@ class LeafValidationResult {
   });
 }
 
-/// Hasil klasifikasi penyakit daun tomat.
 class DiseasePrediction {
-  /// Label asli dari model, mis. `Tomato___Early_blight`.
   final String rawLabel;
 
-  /// Nama penyakit yang ramah pengguna (Bahasa Indonesia / umum).
   final String displayName;
 
-  /// Tingkat keyakinan dalam persen (0-100).
   final double confidence;
 
   final bool isHealthy;
 
-  /// 5 prediksi teratas (label tampilan -> persen).
   final List<MapEntry<String, double>> topPredictions;
 
-  /// Rekomendasi penanganan sesuai penyakit.
   final List<String> recommendations;
 
   const DiseasePrediction({
@@ -59,8 +51,6 @@ class DiseasePrediction {
   });
 }
 
-/// Layanan klasifikasi penyakit daun tomat memakai model TFLite
-/// (`assets/models/model.tflite`, input 256x256x3 float32).
 class DiseaseClassifier {
   DiseaseClassifier._();
   static final DiseaseClassifier instance = DiseaseClassifier._();
@@ -69,8 +59,6 @@ class DiseaseClassifier {
   static const String _labelsAsset = 'assets/models/labels.txt';
   static const int inputSize = 256;
 
-  /// Skala piksel. Model dilatih dengan input yang dibagi 255 (0..1).
-  /// Ubah bila saat training memakai preprocessing lain.
   static const double _pixelScale = 1.0 / 255.0;
 
   Interpreter? _interpreter;
@@ -167,7 +155,6 @@ class DiseaseClassifier {
         .toList();
   }
 
-  /// Memvalidasi apakah berkas gambar [path] benar-benar mengandung objek daun.
   Future<LeafValidationResult> validateFile(String path) async {
     final bytes = await File(path).readAsBytes();
     var image = img.decodeImage(bytes);
@@ -230,7 +217,6 @@ class DiseaseClassifier {
           }
         }
 
-        // Rentang warna daun (kuning-kehijauan hingga hijau tua)
         final isLeafPixel =
             hue >= 35.0 && hue <= 165.0 && sat >= 0.14 && mx >= 0.12;
         if (isLeafPixel) {
@@ -252,7 +238,6 @@ class DiseaseClassifier {
     final variance = math.max(0.0, (lumaSqSum / totalPixels) - meanLuma * meanLuma);
     final lumaStd = math.sqrt(variance);
 
-    // Koherensi spasial agar noise acak tidak lolos sebagai daun
     var cohPairs = 0;
     for (var y = 0; y < sampleSize; y++) {
       final row = y * sampleSize;
@@ -291,7 +276,6 @@ class DiseaseClassifier {
     );
   }
 
-  /// Menjalankan inferensi pada berkas gambar [path].
   Future<DiseasePrediction> classifyFile(String path) async {
     await _ensureLoaded();
     final bytes = await File(path).readAsBytes();
@@ -333,7 +317,6 @@ class DiseaseClassifier {
     _interpreter!.run(input, output);
 
     var probs = output[0];
-    // Pastikan berupa probabilitas (softmax) bila model mengeluarkan logit.
     final sum = probs.fold<double>(0, (a, b) => a + b);
     if (probs.any((v) => v < 0) || (sum - 1.0).abs() > 0.01) {
       final maxV = probs.reduce(math.max);

@@ -3,8 +3,6 @@ import 'package:flutter/material.dart';
 import '../database/database_helper.dart';
 import '../models/scan_history_model.dart';
 
-/// Shared Provider untuk Riwayat Pemindaian (Modul 1 -> Riwayat -> Monitoring).
-/// Menyimpan hasil scan bawaan MyTimo + riwayat pribadi per akun (`user_id`).
 class ScanHistoryProvider extends ChangeNotifier {
   static final List<ScanHistoryItem> _builtInItems = [
     ScanHistoryItem(
@@ -31,20 +29,7 @@ class ScanHistoryProvider extends ChangeNotifier {
       confidence: 98.0,
       imageAsset: 'assets/images/hero_tomatoes.webp',
       date: DateTime(2026, 10, 4, 9, 15),
-      notes: 'Daun hijau segar, tidak ada bercak jamur.',
-    ),
-    ScanHistoryItem(
-      id: 'scan-5',
-      plantId: 'plt_04',
-      title: 'Daun Sehat (97.8%)',
-      plantName: 'Tomat Sayur Blok C',
-      dateTimeText: '03 Okt 2026, 10:15',
-      status: 'Sehat',
-      diseaseName: 'Daun Sehat',
-      confidence: 97.8,
-      imageAsset: 'assets/images/hero_tomatoes.webp',
-      date: DateTime(2026, 10, 3, 10, 15),
-      notes: 'Daun baru tumbuh bersih dan sehat setelah perawatan.',
+      notes: 'Daun hijau segar setelah perawatan, tidak ada bercak jamur.',
     ),
     ScanHistoryItem(
       id: 'scan-3',
@@ -73,43 +58,56 @@ class ScanHistoryProvider extends ChangeNotifier {
       notes: 'Kondisi awal vegetatif sehat.',
     ),
     ScanHistoryItem(
-      id: 'scan-8',
+      id: 'scan-5',
       plantId: 'plt_04',
-      title: 'Early Blight (91.5%)',
+      title: 'Early Blight (82.0%)',
       plantName: 'Tomat Sayur Blok C',
-      dateTimeText: '18 Sep 2026, 10:15',
+      dateTimeText: '19 Sep 2026, 08:00',
       status: 'Sedang',
       diseaseName: 'Early Blight',
-      confidence: 91.5,
+      confidence: 82.0,
       imageAsset: 'assets/custom_assets/images/jamur_septoria.png',
-      date: DateTime(2026, 9, 18, 10, 15),
-      notes: 'Ditemukan bercak ringan pada 1 daun tua.',
+      date: DateTime(2026, 9, 19, 8, 0),
+      notes: 'Bercak awal pada daun bawah sebelum penyemprotan preventif.',
     ),
     ScanHistoryItem(
       id: 'scan-6',
       plantId: 'plt_02',
-      title: 'Daun Sehat (97.4%)',
+      title: 'Early Blight (87.5%)',
       plantName: 'Tomat Servo Bedeng 1',
       dateTimeText: '15 Sep 2026, 08:40',
-      status: 'Sehat',
-      diseaseName: 'Daun Sehat',
-      confidence: 97.4,
-      imageAsset: 'assets/images/hero_tomatoes.webp',
+      status: 'Sedang',
+      diseaseName: 'Early Blight',
+      confidence: 87.5,
+      imageAsset: 'assets/custom_assets/images/jamur_septoria.png',
       date: DateTime(2026, 9, 15, 8, 40),
-      notes: 'Pertumbuhan tunas baik.',
+      notes: 'Bercak ringan pada 2 daun tua bagian bawah.',
     ),
     ScanHistoryItem(
       id: 'scan-7',
       plantId: 'plt_03',
-      title: 'Early Blight (86.0%)',
+      title: 'Septoria Leaf Spot (84.0%)',
       plantName: 'Tomat Mawar Bedeng 4',
-      dateTimeText: '12 Sep 2026, 15:10',
+      dateTimeText: '18 Sep 2026, 10:15',
       status: 'Sedang',
-      diseaseName: 'Early Blight',
-      confidence: 86.0,
+      diseaseName: 'Septoria Leaf Spot',
+      confidence: 84.0,
       imageAsset: 'assets/custom_assets/images/jamur_septoria.png',
-      date: DateTime(2026, 9, 12, 15, 10),
-      notes: 'Gejala awal bercak coklat pada daun bawah.',
+      date: DateTime(2026, 9, 18, 10, 15),
+      notes: 'Bercak kecil tersebar pada daun tengah sebelum gejala memburuk.',
+    ),
+    ScanHistoryItem(
+      id: 'scan-8',
+      plantId: 'plt_04',
+      title: 'Daun Sehat (96.5%)',
+      plantName: 'Tomat Sayur Blok C',
+      dateTimeText: '10 Okt 2026, 08:30',
+      status: 'Sehat',
+      diseaseName: 'Daun Sehat',
+      confidence: 96.5,
+      imageAsset: 'assets/images/hero_tomatoes.webp',
+      date: DateTime(2026, 10, 10, 8, 30),
+      notes: 'Pemulihan selesai, daun baru tumbuh sehat dan bersih.',
     ),
   ];
 
@@ -130,18 +128,19 @@ class ScanHistoryProvider extends ChangeNotifier {
 
   String get userId => _userId;
 
-  bool isBuiltInScan(String id) =>
-      _userId != DatabaseHelper.demoUserId && builtInScanIds.contains(id);
+  final List<ScanHistoryItem> _builtInItemsState =
+      List<ScanHistoryItem>.from(_builtInItems);
+
+  bool isBuiltInScan(String id) => builtInScanIds.contains(id);
 
   List<ScanHistoryItem> _composeVisibleItems(String userId) {
     if (userId == DatabaseHelper.demoUserId) {
-      return List<ScanHistoryItem>.from(_builtInItems);
+      return List<ScanHistoryItem>.from(_builtInItemsState);
     }
     final personal = _personalByUser[userId] ?? const <ScanHistoryItem>[];
-    return <ScanHistoryItem>[...personal, ..._builtInItems];
+    return <ScanHistoryItem>[...personal, ..._builtInItemsState];
   }
 
-  /// Mengganti akun aktif: mempertahankan scan bawaan + memuat riwayat scan pribadi akun tersebut.
   Future<void> syncUser(String userId) async {
     if (_userId == userId) return;
     _userId = userId;
@@ -155,7 +154,6 @@ class ScanHistoryProvider extends ChangeNotifier {
     await initFromDatabase();
   }
 
-  /// Muat riwayat scan bawaan & pribadi dari SQLite tanpa menghapus/mereset data bawaan yang sudah tersimpan.
   Future<void> initFromDatabase() async {
     if (kIsWeb) return;
     try {
@@ -184,9 +182,13 @@ class ScanHistoryProvider extends ChangeNotifier {
         _personalByUser[_userId] = personalLoaded;
       }
 
+      _builtInItemsState
+        ..clear()
+        ..addAll(builtInLoaded);
+
       _items = <ScanHistoryItem>[
         ...personalLoaded,
-        ...(builtInLoaded.isNotEmpty ? builtInLoaded : _builtInItems),
+        ...builtInLoaded,
       ];
       _addedItems
         ..clear()
@@ -197,11 +199,13 @@ class ScanHistoryProvider extends ChangeNotifier {
         );
       notifyListeners();
     } catch (_) {
-      // Fallback aman saat berjalan di lingkungan unit/widget test tanpa sqflite
     }
   }
 
   Future<void> _seedBuiltInScansIfNeeded() async {
+    final alreadySeeded = await DatabaseHelper.instance.getMeta('seeded_scans');
+    if (alreadySeeded == '1') return;
+
     var plantRows = await DatabaseHelper.instance.queryWhere(
       'plants',
       where: 'user_id = ?',
@@ -235,6 +239,7 @@ class ScanHistoryProvider extends ChangeNotifier {
         );
       }
     }
+    await DatabaseHelper.instance.setMeta('seeded_scans', '1');
   }
 
   Map<String, dynamic> _scanToRow(
@@ -284,7 +289,6 @@ class ScanHistoryProvider extends ChangeNotifier {
 
   int get totalCount => _items.length;
 
-  /// Menambahkan hasil pemindaian baru ke paling atas riwayat
   ScanHistoryItem addScanResult({
     required String plantId,
     required String plantName,
@@ -372,14 +376,18 @@ class ScanHistoryProvider extends ChangeNotifier {
     } catch (_) {}
   }
 
-  /// Memperbarui catatan riwayat pemindaian pribadi (data bawaan tidak boleh diubah akun pribadi)
   bool updateScanNote(String id, String newNote) {
-    if (isBuiltInScan(id)) return false;
     _updatedNotes[id] = newNote;
     final index = _items.indexWhere((e) => e.id == id);
-    if (index != -1) {
-      _items[index] = _items[index].copyWith(notes: newNote);
+    if (index == -1) return false;
+    _items[index] = _items[index].copyWith(notes: newNote);
+
+    final builtInIdx = _builtInItemsState.indexWhere((e) => e.id == id);
+    if (builtInIdx != -1) {
+      _builtInItemsState[builtInIdx] =
+          _builtInItemsState[builtInIdx].copyWith(notes: newNote);
     }
+
     final addedIdx = _addedItems.indexWhere((e) => e.id == id);
     if (addedIdx != -1) {
       _addedItems[addedIdx] = _addedItems[addedIdx].copyWith(notes: newNote);
@@ -397,41 +405,41 @@ class ScanHistoryProvider extends ChangeNotifier {
   }
 
   Future<void> _updateScanNoteInDb(String id, String newNote) async {
-    if (kIsWeb || isBuiltInScan(id)) return;
+    if (kIsWeb) return;
     try {
       await DatabaseHelper.instance.updateWhere(
         'scan_history',
         {'notes': newNote},
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [id, _userId],
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [id, DatabaseHelper.demoUserId, _userId],
       );
     } catch (_) {}
   }
 
-  /// Menghapus riwayat pemindaian pribadi (data bawaan tidak boleh dihapus akun pribadi)
   bool deleteScan(String id) {
-    if (isBuiltInScan(id)) return false;
+    final before = _items.length;
     _deletedIds.add(id);
     _items.removeWhere((e) => e.id == id);
+    _builtInItemsState.removeWhere((e) => e.id == id);
     _addedItems.removeWhere((e) => e.id == id);
     _personalByUser[_userId]?.removeWhere((e) => e.id == id);
+    if (_items.length == before) return false;
     notifyListeners();
     _deleteScanFromDb(id);
     return true;
   }
 
   Future<void> _deleteScanFromDb(String id) async {
-    if (kIsWeb || isBuiltInScan(id)) return;
+    if (kIsWeb) return;
     try {
       await DatabaseHelper.instance.deleteWhere(
         'scan_history',
-        where: 'id = ? AND user_id = ?',
-        whereArgs: [id, _userId],
+        where: 'id = ? AND user_id IN (?, ?)',
+        whereArgs: [id, DatabaseHelper.demoUserId, _userId],
       );
     } catch (_) {}
   }
 
-  /// Mengambil seluruh riwayat scan milik satu tanaman berdasarkan [plantId] atau [plantName]
   List<ScanHistoryItem> getScansForPlant({
     String? plantId,
     String? plantName,

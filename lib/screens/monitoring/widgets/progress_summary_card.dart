@@ -2,17 +2,6 @@ import 'package:flutter/material.dart';
 import '../models/progress_trend.dart';
 import '../monitoring_constants.dart';
 
-/// Kartu ringkasan perkembangan tanaman (Frame 27_Baru_1_Pemeriksaan & Frame 27_Monitoring_Tanaman)
-///
-/// Menampilkan status ringkas kondisi kesehatan tanaman terpilih.
-/// Mendukung:
-/// 1. Kondisi 3 (Baru 1 pemeriksaan): Tanpa data pembanding, judul default "Baru 1 pemeriksaan".
-/// 2. Kondisi 4 (Multiple diagnosis): Menggunakan factory [ProgressSummaryCard.multipleDiagnosis]
-///    untuk memetakan status tren [ProgressTrend] (Membaik, Memburuk, Tetap) beserta variasi gradien visual.
-///
-/// Sesuai koreksi pengguna:
-/// - TIDAK menampilkan progress bar putih (tidak bermakna/tidak memiliki dasar data).
-/// - TIDAK menampilkan kalimat spekulatif seperti "Gejala bercak berkurang 45%".
 class ProgressSummaryCard extends StatelessWidget {
   final String? diseaseName;
   final String title;
@@ -31,7 +20,6 @@ class ProgressSummaryCard extends StatelessWidget {
     this.customGradient,
   });
 
-  /// Factory khusus untuk Kondisi 4 (Multiple Diagnosis, >= 2 pemeriksaan)
   factory ProgressSummaryCard.multipleDiagnosis({
     Key? key,
     required ProgressTrend trend,
@@ -83,7 +71,6 @@ class ProgressSummaryCard extends StatelessWidget {
       clipBehavior: Clip.antiAlias,
       child: Stack(
         children: [
-          // Elemen dekoratif lingkaran putih blur di latar belakang
           Positioned(
             right: -30.0,
             top: -20.0,
@@ -97,14 +84,12 @@ class ProgressSummaryCard extends StatelessWidget {
             ),
           ),
 
-          // Konten Teks Kartu
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 20.0, vertical: 16.0),
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               mainAxisSize: MainAxisSize.min,
               children: [
-                // Label Kategori Status
                 Text(
                   label,
                   style: TextStyle(
@@ -117,7 +102,6 @@ class ProgressSummaryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6.0),
 
-                // Judul Utama Status
                 Text(
                   title,
                   style: const TextStyle(
@@ -129,7 +113,6 @@ class ProgressSummaryCard extends StatelessWidget {
                 ),
                 const SizedBox(height: 6.0),
 
-                // Deskripsi Dinamis
                 Text(
                   effectiveSubtitle,
                   style: TextStyle(

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 
-/// Modal Konfirmasi Hapus sesuai Desain 11_plant_det & 16_Hapus_Ri
 class DeleteConfirmationDialog extends StatelessWidget {
   final String title;
   final String subtitle;
@@ -64,7 +63,6 @@ class DeleteConfirmationDialog extends StatelessWidget {
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // Drag handle
             Container(
               width: 44,
               height: 4,
@@ -75,7 +73,6 @@ class DeleteConfirmationDialog extends StatelessWidget {
             ),
             const SizedBox(height: AppSizes.p20),
 
-            // Warning Icon
             Container(
               width: 58,
               height: 58,
@@ -92,7 +89,6 @@ class DeleteConfirmationDialog extends StatelessWidget {
             ),
             const SizedBox(height: AppSizes.p16),
 
-            // Title & Subtitle
             Text(
               title,
               style: const TextStyle(
@@ -114,13 +110,11 @@ class DeleteConfirmationDialog extends StatelessWidget {
             ),
             const SizedBox(height: AppSizes.p16),
 
-            // Preview Chip / Card (if any)
             if (previewContent != null) ...[
               previewContent!,
               const SizedBox(height: AppSizes.p14),
             ],
 
-            // Warning banner
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
@@ -154,7 +148,6 @@ class DeleteConfirmationDialog extends StatelessWidget {
             ),
             const SizedBox(height: AppSizes.p20),
 
-            // Action Buttons (Batal vs Ya, Hapus)
             Row(
               children: [
                 Expanded(

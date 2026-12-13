@@ -1,18 +1,11 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import '../../providers/navigation_provider.dart';
 import '../../services/scan_access_helper.dart';
 import 'photo_preview_screen.dart';
 
-/// Halaman Kamera Scan AI sesuai Desain Figma Frame: Kamera_Scan
-/// Menampilkan:
-/// - Full-screen background feed kamera (jamur_septoria.png dengan overlay gradient gelap)
-/// - Top bar kontrol: Tombol Close (x), Toggle Flash (zap), Switch Camera (flip)
-/// - Guide chip: "Arahkan pada 1 helai daun bergejala"
-/// - Frame reticle scanner 290x290 (garis putus-putus dengan 4 sudut hijau neon #4ADE80 & titik fokus berdenyut)
-/// - Tips chip: "Pastikan daun fokus & pencahayaan cukup"
-/// - Bottom controls: Tombol Galeri, Tombol Shutter (ring gradien merah-oranye + tombol putih 60x60), Tombol Bantuan (?)
-/// - Home indicator bar
 class CameraScanScreen extends StatefulWidget {
   final String? plantName;
 
@@ -89,7 +82,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
 
   Future<void> _pickFromGallery() => _pickImage(ImageSource.gallery);
 
-  /// Mengambil gambar (kamera/galeri) lalu membuka pratinjau + diagnosis AI.
   Future<void> _pickImage(ImageSource source) async {
     if (!await ScanAccessHelper.ensurePlantRegistered(context)) return;
     if (!mounted) return;
@@ -265,7 +257,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
     final availableHeight = screenHeight - topInset - bottomInset;
     final isCompact = availableHeight < 680;
 
-    // Hitung ukuran reticle secara responsif
     final maxReticleHeight = isCompact ? 190.0 : 290.0;
     final reticleSize = math.min(screenWidth - 80, maxReticleHeight);
 
@@ -274,7 +265,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
       body: Stack(
         fit: StackFit.expand,
         children: [
-          // 1. Feed Kamera (Background Image + Gradient Overlay)
           Positioned.fill(
             child: Image.asset(
               'assets/custom_assets/images/jamur_septoria.png',
@@ -292,8 +282,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
             ),
           ),
 
-          // Gradient Overlay sesuai CSS Figma:
-          // linear-gradient(180deg, rgba(8, 51, 13, 0.45) 0%, rgba(5, 31, 10, 0.7) 100%)
           Positioned.fill(
             child: Container(
               decoration: const BoxDecoration(
@@ -301,34 +289,40 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    Color(0x7308330D), // rgba(8, 51, 13, 0.45)
-                    Color(0xB3051F0A), // rgba(5, 31, 10, 0.7)
+                    Color(0x7308330D),
+                    Color(0xB3051F0A),
                   ],
                 ),
               ),
             ),
           ),
 
-          // 2. Konten Layar (SafeArea)
           SafeArea(
             child: Column(
               children: [
-                // Top Bar Kontrol (Btn x, Btn zap, Btn flip)
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
-                      // Tombol Close (X)
                       _buildTopCircleButton(
                         icon: Icons.close_rounded,
-                        onTap: () => Navigator.of(context).pop(),
+                        onTap: () {
+                          if (Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          } else {
+                            try {
+                              Provider.of<NavigationProvider>(
+                                context,
+                                listen: false,
+                              ).goBackTab();
+                            } catch (_) {}
+                          }
+                        },
                       ),
 
-                      // Tombol Flash & Flip
                       Row(
                         children: [
-                          // Btn zap (Flash)
                           _buildTopCircleButton(
                             icon: _isFlashOn
                                 ? Icons.flash_on_rounded
@@ -340,7 +334,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                           ),
                           const SizedBox(width: 8),
 
-                          // Btn flip (Flip camera)
                           _buildTopCircleButton(
                             icon: Icons.flip_camera_ios_rounded,
                             onTap: _flipCamera,
@@ -353,20 +346,19 @@ class _CameraScanScreenState extends State<CameraScanScreen>
 
                 SizedBox(height: isCompact ? 6 : 12),
 
-                // Guide Chip: "Arahkan pada 1 helai daun bergejala"
                 Container(
                   constraints: BoxConstraints(maxWidth: screenWidth - 60),
                   padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 9),
                   decoration: BoxDecoration(
-                    color: const Color(0x6B000000), // rgba(0, 0, 0, 0.42)
+                    color: const Color(0x6B000000),
                     border: Border.all(
-                      color: const Color(0x38FFFFFF), // rgba(255, 255, 255, 0.22)
+                      color: const Color(0x38FFFFFF),
                       width: 1.0,
                     ),
                     borderRadius: BorderRadius.circular(18),
                     boxShadow: const [
                       BoxShadow(
-                        color: Color(0x40002600), // rgba(0, 38, 0, 0.25)
+                        color: Color(0x40002600),
                         blurRadius: 16,
                         offset: Offset(0, 6),
                       ),
@@ -388,12 +380,10 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                   ),
                 ),
 
-                // Area Tengah (Reticle & Tips Chip) dinamis tanpa overflow
                 Expanded(
                   child: Column(
                     mainAxisAlignment: MainAxisAlignment.center,
                     children: [
-                      // Frame Dashed Reticle (290x290) dengan 4 Sudut Hijau & Focus Dot
                       Center(
                         child: SizedBox(
                           width: reticleSize,
@@ -401,7 +391,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                           child: Stack(
                             alignment: Alignment.center,
                             children: [
-                              // Reticle Custom Painter
                               Positioned.fill(
                                 child: CustomPaint(
                                   painter: ScannerReticlePainter(
@@ -414,7 +403,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                                 ),
                               ),
 
-                              // Laser Scan Line Animation
                               AnimatedBuilder(
                                 animation: _laserAnimation,
                                 builder: (context, child) {
@@ -445,7 +433,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                                 },
                               ),
 
-                              // Focus Dot (8x8) dengan efek denyut
                               AnimatedBuilder(
                                 animation: _pulseAnimation,
                                 builder: (context, child) {
@@ -459,7 +446,7 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                                         shape: BoxShape.circle,
                                         boxShadow: [
                                           BoxShadow(
-                                            color: Color(0xCC4ADE80), // rgba(74, 222, 128, 0.8)
+                                            color: Color(0xCC4ADE80),
                                             blurRadius: 8,
                                             spreadRadius: 2,
                                           ),
@@ -476,20 +463,19 @@ class _CameraScanScreenState extends State<CameraScanScreen>
 
                       SizedBox(height: isCompact ? 12 : 24),
 
-                      // Tips Chip: "Pastikan daun fokus & pencahayaan cukup"
                       Container(
                         constraints: BoxConstraints(maxWidth: screenWidth - 48),
                         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
                         decoration: BoxDecoration(
-                          color: const Color(0x6B000000), // rgba(0, 0, 0, 0.42)
+                          color: const Color(0x6B000000),
                           border: Border.all(
-                            color: const Color(0x38FFFFFF), // rgba(255, 255, 255, 0.22)
+                            color: const Color(0x38FFFFFF),
                             width: 1.0,
                           ),
                           borderRadius: BorderRadius.circular(17),
                           boxShadow: const [
                             BoxShadow(
-                              color: Color(0x40002600), // rgba(0, 38, 0, 0.25)
+                              color: Color(0x40002600),
                               blurRadius: 16,
                               offset: Offset(0, 6),
                             ),
@@ -524,21 +510,19 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                   ),
                 ),
 
-                // Bottom Controls: Galeri, Shutter, Bantuan
                 Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 40),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
                     children: [
-                      // Tombol Galeri (52x52)
                       GestureDetector(
                         onTap: _pickFromGallery,
                         child: Container(
                           width: 52,
                           height: 52,
                           decoration: BoxDecoration(
-                            color: const Color(0x6B000000), // rgba(0, 0, 0, 0.42)
+                            color: const Color(0x6B000000),
                             border: Border.all(
                               color: const Color(0x38FFFFFF),
                               width: 1.0,
@@ -562,7 +546,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                         ),
                       ),
 
-                      // Tombol Shutter (84x84 Ring Gradien + 60x60 White Shutter)
                       GestureDetector(
                         onTap: _onCapture,
                         child: Container(
@@ -581,7 +564,7 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: Color(0x59002600), // rgba(0, 38, 0, 0.35)
+                                color: Color(0x59002600),
                                 blurRadius: 14,
                                 offset: Offset(0, 4),
                               ),
@@ -614,14 +597,13 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                         ),
                       ),
 
-                      // Tombol Bantuan (?) (48x48)
                       GestureDetector(
                         onTap: _showHelpDialog,
                         child: Container(
                           width: 48,
                           height: 48,
                           decoration: BoxDecoration(
-                            color: const Color(0x6B000000), // rgba(0, 0, 0, 0.42)
+                            color: const Color(0x6B000000),
                             border: Border.all(
                               color: const Color(0x38FFFFFF),
                               width: 1.0,
@@ -654,12 +636,11 @@ class _CameraScanScreenState extends State<CameraScanScreen>
 
                 SizedBox(height: isCompact ? 10 : 24),
 
-                // Home Indicator Bar (134x5)
                 Container(
                   width: 134,
                   height: 5,
                   decoration: BoxDecoration(
-                    color: const Color(0xB3FFFFFF), // rgba(255, 255, 255, 0.7)
+                    color: const Color(0xB3FFFFFF),
                     borderRadius: BorderRadius.circular(3),
                   ),
                 ),
@@ -673,7 +654,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
     );
   }
 
-  /// Helper untuk membangun tombol bundar 40x40 di bagian atas layar
   Widget _buildTopCircleButton({
     required IconData icon,
     required VoidCallback onTap,
@@ -685,10 +665,10 @@ class _CameraScanScreenState extends State<CameraScanScreen>
         width: 40,
         height: 40,
         decoration: BoxDecoration(
-          color: const Color(0x61000000), // rgba(0, 0, 0, 0.38)
+          color: const Color(0x61000000),
           shape: BoxShape.circle,
           border: Border.all(
-            color: const Color(0x4DFFFFFF), // rgba(255, 255, 255, 0.3)
+            color: const Color(0x4DFFFFFF),
             width: 1.0,
           ),
         ),
@@ -704,8 +684,6 @@ class _CameraScanScreenState extends State<CameraScanScreen>
   }
 }
 
-/// CustomPainter untuk menggambar garis putus-putus Rounded Rectangle
-/// dan 4 sudut sudut tebal berwarna hijau neon (#4ADE80)
 class ScannerReticlePainter extends CustomPainter {
   final double cornerRadius;
   final double cornerLength;
@@ -726,7 +704,6 @@ class ScannerReticlePainter extends CustomPainter {
     final rect = Rect.fromLTWH(0, 0, size.width, size.height);
     final rrect = RRect.fromRectAndRadius(rect, Radius.circular(cornerRadius));
 
-    // 1. Gambar garis putus-putus pada RRect
     final dashedPaint = Paint()
       ..color = dashedColor
       ..style = PaintingStyle.stroke
@@ -734,7 +711,6 @@ class ScannerReticlePainter extends CustomPainter {
 
     _drawDashedRRect(canvas, rrect, dashedPaint, 6.0, 5.0);
 
-    // 2. Gambar 4 Sudut L-bracket Hijau (#4ADE80)
     final cornerPaint = Paint()
       ..color = cornerColor
       ..style = PaintingStyle.stroke
@@ -746,7 +722,6 @@ class ScannerReticlePainter extends CustomPainter {
     final w = size.width;
     final h = size.height;
 
-    // Sudut Kiri Atas (Top-Left)
     final tlPath = Path()
       ..moveTo(0, l)
       ..lineTo(0, r)
@@ -754,7 +729,6 @@ class ScannerReticlePainter extends CustomPainter {
       ..lineTo(l, 0);
     canvas.drawPath(tlPath, cornerPaint);
 
-    // Sudut Kanan Atas (Top-Right)
     final trPath = Path()
       ..moveTo(w - l, 0)
       ..lineTo(w - r, 0)
@@ -762,7 +736,6 @@ class ScannerReticlePainter extends CustomPainter {
       ..lineTo(w, l);
     canvas.drawPath(trPath, cornerPaint);
 
-    // Sudut Kiri Bawah (Bottom-Left)
     final blPath = Path()
       ..moveTo(0, h - l)
       ..lineTo(0, h - r)
@@ -770,7 +743,6 @@ class ScannerReticlePainter extends CustomPainter {
       ..lineTo(l, h);
     canvas.drawPath(blPath, cornerPaint);
 
-    // Sudut Kanan Bawah (Bottom-Right)
     final brPath = Path()
       ..moveTo(w - l, h)
       ..lineTo(w - r, h)

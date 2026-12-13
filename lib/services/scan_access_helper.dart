@@ -9,12 +9,9 @@ import '../providers/plant_provider.dart';
 import '../screens/plant_list/add_plant_screen.dart';
 import '../screens/scan/photo_preview_screen.dart';
 
-/// Helper terpusat untuk validasi tanaman terdaftar dan permintaan izin kamera
-/// sebelum melakukan pemindaian daun tomat.
 class ScanAccessHelper {
   ScanAccessHelper._();
 
-  /// Memastikan pengguna sudah mendaftarkan minimal 1 tanaman sebelum memindai.
   static Future<bool> ensurePlantRegistered(BuildContext context) async {
     PlantProvider? plantProvider;
     try {
@@ -81,7 +78,6 @@ class ScanAccessHelper {
     return true;
   }
 
-  /// Meminta izin akses kamera terlebih dahulu; jika diizinkan langsung membuka kamera.
   static Future<bool> requestCameraPermission(BuildContext context) async {
     if (kIsWeb) return true;
     try {
@@ -179,15 +175,12 @@ class ScanAccessHelper {
       }
       return false;
     } on MissingPluginException {
-      // Fallback di lingkungan unit/widget test tanpa plugin native
       return true;
     } catch (_) {
       return true;
     }
   }
 
-  /// Alur lengkap tombol Pindai via Kamera:
-  /// 1) Validasi tanaman terdaftar -> 2) Minta izin kamera -> 3) Buka kamera -> 4) Preview & Diagnosis AI.
   static Future<bool> launchCameraScan(
     BuildContext context, {
     String? plantName,
@@ -222,7 +215,6 @@ class ScanAccessHelper {
     }
   }
 
-  /// Alur pilih foto dari galeri setelah validasi tanaman terdaftar.
   static Future<bool> launchGalleryScan(
     BuildContext context, {
     String? plantName,

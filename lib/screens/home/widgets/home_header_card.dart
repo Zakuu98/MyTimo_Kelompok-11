@@ -2,13 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/auth_provider.dart';
 import '../../../providers/navigation_provider.dart';
+import '../../../providers/notification_provider.dart';
 import '../../../theme/app_colors.dart';
+import '../../../widgets/notification_center_sheet.dart';
 import '../../profile/profile_screen.dart';
 import '../../scan/camera_scan_screen.dart';
 import '../../treatment/treatment_plan_screen.dart';
 
-/// Header bagian atas Home sesuai Desain Figma Frame: home
-/// Berisi Avatar, Greeting ("Selamat Datang," / "Pak Joko Santoso"), Bell Notifikasi, dan Search Bar
 class HomeHeaderCard extends StatelessWidget {
   final TextEditingController? searchController;
   final ValueChanged<String>? onSearchChanged;
@@ -39,7 +39,6 @@ class HomeHeaderCard extends StatelessWidget {
           child: Stack(
             clipBehavior: Clip.none,
             children: [
-              // Background Gradient Hijau (ukuran sama dengan halaman Riwayat)
               Positioned(
                 top: 0,
                 left: 0,
@@ -71,7 +70,6 @@ class HomeHeaderCard extends StatelessWidget {
                         ),
                         child: Row(
                           children: [
-                            // Avatar (46x46)
                             GestureDetector(
                               key: const Key('home_avatar_button'),
                               onTap: () {
@@ -130,7 +128,6 @@ class HomeHeaderCard extends StatelessWidget {
                             ),
                             const SizedBox(width: 10),
 
-                            // Greeting & Name
                             Expanded(
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
@@ -163,7 +160,6 @@ class HomeHeaderCard extends StatelessWidget {
                               ),
                             ),
 
-                            // Bell Notification with Red Badge (46x46)
                             GestureDetector(
                               onTap: onNotificationTap ??
                                   () => _showNotificationSheet(context),
@@ -196,7 +192,6 @@ class HomeHeaderCard extends StatelessWidget {
                                         ),
                                       ),
                                     ),
-                                    // Red indicator dot with white border
                                     Positioned(
                                       top: 4,
                                       right: 4,
@@ -225,7 +220,6 @@ class HomeHeaderCard extends StatelessWidget {
                 ),
               ),
 
-              // Search Bar Floating (posisi sama dengan halaman Riwayat)
               Positioned(
                 bottom: 0,
                 left: 24,
@@ -289,6 +283,15 @@ class HomeHeaderCard extends StatelessWidget {
   }
 
   void _showNotificationSheet(BuildContext context) {
+    bool hasProvider = false;
+    try {
+      context.read<NotificationProvider>();
+      hasProvider = true;
+    } catch (_) {}
+    if (hasProvider) {
+      NotificationCenterSheet.show(context);
+      return;
+    }
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.white,

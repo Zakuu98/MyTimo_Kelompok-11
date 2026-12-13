@@ -1,12 +1,9 @@
 import 'package:flutter/material.dart';
 import 'app_colors.dart';
 
-/// Typography design tokens for MyTimo
-/// Note: Adheres to PRD NFR-04 (minimum font size >= 14pt for field readability under sunlight)
 class AppTextStyles {
   AppTextStyles._();
 
-  // Headings
   static const TextStyle heading1 = TextStyle(
     fontSize: 26.0,
     fontWeight: FontWeight.w800,
@@ -31,7 +28,6 @@ class AppTextStyles {
     height: 1.35,
   );
 
-  // Subtitles & Section Titles
   static const TextStyle subtitle = TextStyle(
     fontSize: 15.0,
     fontWeight: FontWeight.w500,
@@ -45,7 +41,6 @@ class AppTextStyles {
     color: AppColors.textPrimary,
   );
 
-  // Body Texts (>= 14pt per PRD NFR-04)
   static const TextStyle body = TextStyle(
     fontSize: 14.0,
     fontWeight: FontWeight.w400,
@@ -67,7 +62,6 @@ class AppTextStyles {
     height: 1.45,
   );
 
-  // Form Field Labels & Inputs
   static const TextStyle formLabel = TextStyle(
     fontSize: 14.0,
     fontWeight: FontWeight.w600,
@@ -86,7 +80,6 @@ class AppTextStyles {
     color: AppColors.textMuted,
   );
 
-  // Button Texts
   static const TextStyle buttonPrimary = TextStyle(
     fontSize: 16.0,
     fontWeight: FontWeight.w700,
@@ -107,7 +100,6 @@ class AppTextStyles {
     color: AppColors.textWhite,
   );
 
-  // Badges & Metrics
   static const TextStyle metricValue = TextStyle(
     fontSize: 22.0,
     fontWeight: FontWeight.w800,
@@ -131,7 +123,6 @@ class AppTextStyles {
     fontWeight: FontWeight.w600,
   );
 
-  // Landing Page Design Styles (Figma Frame 1)
   static const TextStyle landingTitle = TextStyle(
     fontFamily: 'Poppins',
     fontSize: 36.0,
@@ -144,8 +135,8 @@ class AppTextStyles {
     fontFamily: 'Inter',
     fontSize: 15.0,
     fontWeight: FontWeight.w400,
-    color: Color(0xEBFFFFFF), // rgba(255, 255, 255, 0.92)
-    height: 1.47, // 22 / 15
+    color: Color(0xEBFFFFFF),
+    height: 1.47,
   );
 
   static const TextStyle landingButtonPrimary = TextStyle(

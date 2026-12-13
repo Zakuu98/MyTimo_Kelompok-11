@@ -5,8 +5,6 @@ import '../services/scan_access_helper.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 
-/// Komponen Bottom Navigation Bar bersama untuk seluruh halaman MyTimo.
-/// 5 Menu: Beranda (0), Tanaman (1), Pindai (2 - Center Elevated FAB), Riwayat (3), Monitor (4).
 class MyTimoBottomNav extends StatelessWidget {
   final int activeIndex;
   final ValueChanged<int>? onTabSelected;
@@ -29,7 +27,6 @@ class MyTimoBottomNav extends StatelessWidget {
         clipBehavior: Clip.none,
         alignment: Alignment.bottomCenter,
         children: [
-          // Bottom Bar Background
           Container(
             height: 68 + bottomInset,
             decoration: const BoxDecoration(
@@ -86,7 +83,6 @@ class MyTimoBottomNav extends StatelessWidget {
             ),
           ),
 
-          // Center Elevated Floating Action Button (FAB)
           Positioned(
             top: 0,
             child: GestureDetector(
@@ -218,7 +214,6 @@ class MyTimoBottomNav extends StatelessWidget {
     );
   }
 
-  /// Membuka bottom sheet pilihan sumber pemindaian daun tomat (Kamera / Galeri)
   static Future<void> openScannerSheet(BuildContext context) async {
     if (!await ScanAccessHelper.ensurePlantRegistered(context)) return;
     if (!context.mounted) return;

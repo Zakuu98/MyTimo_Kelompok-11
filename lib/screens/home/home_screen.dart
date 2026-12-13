@@ -9,7 +9,6 @@ import 'widgets/recent_diagnosis_section.dart';
 import 'widgets/scan_banner_card.dart';
 import 'widgets/stats_summary_row.dart';
 
-/// Halaman Dashboard Utama (Home) MyTimo sesuai Desain Figma Frame: home
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
@@ -28,7 +27,6 @@ class HomeScreen extends StatelessWidget {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.stretch,
             children: [
-              // Header Gradient Section dengan Floating Search Bar (posisi sama dengan Riwayat)
               HomeHeaderCard(
                 onSearchChanged: (query) {
                   try {
@@ -37,7 +35,6 @@ class HomeScreen extends StatelessWidget {
                 },
               ),
 
-              // Content Body
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 24),
                 child: Column(
@@ -45,22 +42,18 @@ class HomeScreen extends StatelessWidget {
                   children: const [
                     SizedBox(height: 16),
 
-                    // Banner Scan Card
                     ScanBannerCard(),
 
                     SizedBox(height: 16),
 
-                    // 3 Stats Cards: Total Tanaman, Perlu Rawat, Daun Sehat
                     StatsSummaryRow(),
 
                     SizedBox(height: 18),
 
-                    // Menu Utama (Data Tanaman, Riwayat Scan, Rencana Rawat, Monitoring)
                     MainMenuSection(),
 
                     SizedBox(height: 20),
 
-                    // Pemeriksaan Terbaru (Tomat Cherry Blok A & Tomat Servo Bedeng 1)
                     RecentDiagnosisSection(),
 
                     SizedBox(height: 28),

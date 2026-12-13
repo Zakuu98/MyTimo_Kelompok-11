@@ -2,7 +2,6 @@ import 'diagnosis_summary.dart';
 import 'progress_trend.dart';
 import 'statistics_models.dart';
 
-/// Status perkembangan kondisi tanaman pada satu catatan Monitoring Record.
 enum RecordStatus {
   improved,
   worsened,
@@ -20,7 +19,6 @@ enum RecordStatus {
   }
 }
 
-/// Model data catatan perkembangan tanaman yang dikelola Modul 4 (CRUD lokal Anggota 4).
 class MonitoringRecord {
   final String id;
   final String plantId;
@@ -29,9 +27,8 @@ class MonitoringRecord {
   final RecordStatus status;
   final String? linkedScanId;
 
-  /// Kondisi/diagnosis saat itu (nama penyakit atau "Sehat") bila terkait dengan diagnosis;
-  /// `null` jika record berdiri sendiri tanpa keterkaitan pemeriksaan.
   final String? conditionLabel;
+  final DateTime? nextCheckAt;
   final DateTime createdAt;
 
   const MonitoringRecord({
@@ -42,6 +39,7 @@ class MonitoringRecord {
     required this.status,
     this.linkedScanId,
     this.conditionLabel,
+    this.nextCheckAt,
     required this.createdAt,
   });
 
@@ -53,6 +51,7 @@ class MonitoringRecord {
     RecordStatus? status,
     String? linkedScanId,
     String? conditionLabel,
+    DateTime? nextCheckAt,
     DateTime? createdAt,
   }) {
     return MonitoringRecord(
@@ -63,6 +62,7 @@ class MonitoringRecord {
       status: status ?? this.status,
       linkedScanId: linkedScanId ?? this.linkedScanId,
       conditionLabel: conditionLabel ?? this.conditionLabel,
+      nextCheckAt: nextCheckAt ?? this.nextCheckAt,
       createdAt: createdAt ?? this.createdAt,
     );
   }
@@ -93,9 +93,6 @@ class MonitoringRecord {
       createdAt.hashCode;
 }
 
-/// Ringkasan evaluasi perkembangan tanaman pada kartu hijau Halaman 31_Rekap_Perkembangan.
-/// Dihitung murni dari seluruh riwayat diagnosis tanaman dan tidak berubah saat record
-/// ditambah, diubah, atau dihapus.
 class ProgressSummary {
   final int totalExaminations;
   final String? initialCondition;
@@ -119,15 +116,6 @@ String _conditionLabelForSummary(DiagnosisSummary diagnosis) {
   return diseaseDisplayLabel(diagnosis.diseaseName);
 }
 
-/// Fungsi murni untuk menyusun [ProgressSummary] dari SELURUH riwayat diagnosis [history] tanaman.
-///
-/// - Mengurutkan salinan riwayat secara kronologis agar hasil tetap konsisten baik
-///   input terurut terbaru-di-atas maupun terlama-di-atas.
-/// - [initialCondition] berasal dari pemeriksaan tertua; [latestCondition] dari terbaru.
-/// - [detectedDiseases] berisi daftar label penyakit (bukan sehat) tanpa duplikat,
-///   terurut berdasarkan kemunculan pertamanya.
-/// - [overallTrend] memakai `resolveProgressTrend(sebelumnya, terbaru)` bila total >= 2,
-///   selain itu `null`.
 ProgressSummary buildProgressSummary(List<DiagnosisSummary> history) {
   if (history.isEmpty) {
     return const ProgressSummary(
@@ -170,8 +158,6 @@ ProgressSummary buildProgressSummary(List<DiagnosisSummary> history) {
   );
 }
 
-/// Mengurutkan daftar [MonitoringRecord] dari tanggal terbaru ke terlama.
-/// Bila tanggal sama persis, diurutkan stabil berdasarkan [MonitoringRecord.createdAt] terbaru di atas.
 List<MonitoringRecord> sortRecordsNewestFirst(List<MonitoringRecord> records) {
   final sorted = List<MonitoringRecord>.from(records);
   sorted.sort((a, b) {
@@ -184,7 +170,6 @@ List<MonitoringRecord> sortRecordsNewestFirst(List<MonitoringRecord> records) {
   return sorted;
 }
 
-/// Memetakan [ProgressTrend] hasil perbandingan/timeline menjadi [RecordStatus].
 RecordStatus recordStatusFromTrend(ProgressTrend trend) {
   switch (trend) {
     case ProgressTrend.improved:
@@ -196,7 +181,6 @@ RecordStatus recordStatusFromTrend(ProgressTrend trend) {
   }
 }
 
-/// Menentukan nilai `conditionLabel` untuk [MonitoringRecord] yang terkait [diagnosis].
 String conditionLabelForDiagnosis(DiagnosisSummary diagnosis) {
   if (isHealthy(diagnosis.diseaseName)) {
     return 'Sehat';
@@ -204,10 +188,6 @@ String conditionLabelForDiagnosis(DiagnosisSummary diagnosis) {
   return diagnosis.diseaseName;
 }
 
-/// Fungsi murni penyaranan status perkembangan ketika pemeriksaan terkait dipilih.
-///
-/// Mengembalikan `null` apabila tidak ada pemeriksaan pembanding ([previous] == null),
-/// yaitu saat memilih pemeriksaan pertama tanaman.
 RecordStatus? suggestStatus(
   DiagnosisSummary? previous,
   DiagnosisSummary selected,
@@ -216,11 +196,6 @@ RecordStatus? suggestStatus(
   return recordStatusFromTrend(resolveProgressTrend(previous, selected));
 }
 
-/// Fungsi murni validasi input Form Tambah/Edit Monitoring Record.
-///
-/// - Tanggal wajib diisi dan tidak boleh melewati hari ini ([now]).
-/// - Status perkembangan wajib dipilih.
-/// Mengembalikan pesan error atau `null` bila seluruh input valid.
 String? validateRecordForm({
   required DateTime? date,
   required DateTime now,

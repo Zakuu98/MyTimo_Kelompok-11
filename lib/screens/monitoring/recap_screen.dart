@@ -19,10 +19,6 @@ import 'widgets/monitoring_sub_header.dart';
 
 enum _RecordMenuAction { viewDetail, editRecord, deleteRecord }
 
-/// Halaman 31_Rekap_Perkembangan:
-/// Menampilkan kartu ringkasan evaluasi perkembangan tanaman, daftar catatan Monitoring Record
-/// milik Anggota 4 beserta menu aksi (Lihat Detail, Edit, Hapus), dialog konfirmasi hapus,
-/// serta tombol Cetak Laporan Perkembangan (PDF).
 class RecapScreen extends StatefulWidget {
   final String plantId;
   final PlantRepositoryInterface plantRepository;
@@ -30,8 +26,6 @@ class RecapScreen extends StatefulWidget {
   final MonitoringRecordRepositoryInterface? recordRepository;
   final bool showDebugControls;
 
-  /// Callback navigasi ke form Tambah Record, Edit Record, Detail Record, dan Cetak PDF.
-  /// Form & detail halaman berikutnya akan memanggil kembali data terbaru melalui `_reload()`.
   final Future<void> Function(String plantId)? onAddRecord;
   final Future<void> Function(MonitoringRecord record)? onEditRecord;
   final Future<void> Function(MonitoringRecord record)? onOpenRecordDetail;
@@ -83,8 +77,6 @@ class RecapScreenState extends State<RecapScreen> {
     super.dispose();
   }
 
-  /// Memuat ulang ringkasan diagnosis dan daftar record monitoring.
-  /// Disiapkan untuk dipanggil ulang setelah kembali dari halaman form tambah/edit atau detail.
   Future<void> _reload() async {
     if (mounted) {
       setState(() => _isLoading = true);
@@ -433,17 +425,14 @@ class RecapScreenState extends State<RecapScreen> {
                         ),
                       )
                     else ...[
-                      // 1. Kartu Hijau Ringkasan Evaluasi Perkembangan
                       _buildProgressSummaryBanner(),
 
                       const SizedBox(height: AppSizes.p20),
 
-                      // 2. Baris Judul "Daftar Record Monitoring" & Tombol "+ Tambah Record"
                       _buildRecordSectionHeader(),
 
                       const SizedBox(height: AppSizes.p12),
 
-                      // 3. Kartu Daftar Record atau State Kosong
                       if (_records.isEmpty) ...[
                         _buildEmptyRecordsState(),
                         if (_summary.totalExaminations > 0) ...[
@@ -457,7 +446,6 @@ class RecapScreenState extends State<RecapScreen> {
                       ],
                     ],
 
-                    // Padding bawah agar tombol PDF tidak tertutup bottom nav dan tonjolan Pindai
                     const SizedBox(
                       height: AppSizes.p24 + MonitoringConstants.bottomNavProtrusionHeight,
                     ),
@@ -472,7 +460,6 @@ class RecapScreenState extends State<RecapScreen> {
     );
   }
 
-  /// Kartu hijau ringkasan evaluasi perkembangan (mengikuti gaya Figma dengan label tervalidasi).
   Widget _buildProgressSummaryBanner() {
     final plantName = _plant?.name ?? 'Tanaman';
     final ageHst = calculateAgeInHst(_plant?.plantedDate);
@@ -489,7 +476,6 @@ class RecapScreenState extends State<RecapScreen> {
         ),
         child: Stack(
           children: [
-            // Dekorasi lingkaran transparan lembut di pojok kanan atas
             Positioned(
               right: -30.0,
               top: -28.0,
@@ -508,7 +494,6 @@ class RecapScreenState extends State<RecapScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Baris Label + Chip Tren (disembunyikan bila < 2 pemeriksaan)
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     crossAxisAlignment: CrossAxisAlignment.center,
@@ -533,7 +518,6 @@ class RecapScreenState extends State<RecapScreen> {
 
                   const SizedBox(height: AppSizes.p6),
 
-                  // Nama tanaman & HST (bila ada)
                   Text(
                     headerName,
                     style: const TextStyle(
@@ -554,7 +538,6 @@ class RecapScreenState extends State<RecapScreen> {
 
                   const SizedBox(height: AppSizes.p12),
 
-                  // Grid 2x2 Evaluasi Diagnosis (atau keterangan bila belum ada pemeriksaan)
                   if (_summary.totalExaminations == 0)
                     Padding(
                       padding: const EdgeInsets.symmetric(vertical: AppSizes.p8),
@@ -690,7 +673,6 @@ class RecapScreenState extends State<RecapScreen> {
     );
   }
 
-  /// Baris judul "Daftar Record Monitoring" & tombol pil "+ Tambah Record".
   Widget _buildRecordSectionHeader() {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -746,7 +728,6 @@ class RecapScreenState extends State<RecapScreen> {
     );
   }
 
-  /// Kartu putih berisi baris-baris Monitoring Record.
   Widget _buildRecordsCard() {
     return Container(
       width: double.infinity,
@@ -793,7 +774,6 @@ class RecapScreenState extends State<RecapScreen> {
           child: Row(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // Tanggal bold
               Text(
                 dateStr,
                 style: const TextStyle(
@@ -806,7 +786,6 @@ class RecapScreenState extends State<RecapScreen> {
 
               const SizedBox(width: AppSizes.p10),
 
-              // Catatan abu-abu (satu baris, ellipsis)
               Expanded(
                 child: Text(
                   record.note,
@@ -823,12 +802,10 @@ class RecapScreenState extends State<RecapScreen> {
 
               const SizedBox(width: AppSizes.p8),
 
-              // Chip status record (Membaik, Memburuk, Tetap)
               _buildRecordStatusChip(record.status),
 
               const SizedBox(width: 2.0),
 
-              // Menu aksi titik tiga (>= 40px tap target, Semantics 'Aksi record')
               Semantics(
                 label: 'Aksi record',
                 button: true,
@@ -952,7 +929,6 @@ class RecapScreenState extends State<RecapScreen> {
     );
   }
 
-  /// Tombol hijau muda "Cetak Laporan Perkembangan (PDF)".
   Widget _buildPrintPdfButton() {
     final radius = BorderRadius.circular(MonitoringConstants.recapPrintButtonRadius);
 
@@ -1000,7 +976,6 @@ class RecapScreenState extends State<RecapScreen> {
     );
   }
 
-  /// State kosong bila tanaman belum memiliki record monitoring (0 record).
   Widget _buildEmptyRecordsState() {
     return Container(
       width: double.infinity,

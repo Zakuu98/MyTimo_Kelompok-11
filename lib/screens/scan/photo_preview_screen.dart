@@ -2,28 +2,23 @@ import 'dart:io';
 
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import '../../database/database_helper.dart';
 import '../../models/disease_catalog.dart';
 import '../../models/diagnosis_history_model.dart';
 import '../../models/plant_model.dart';
+import '../../providers/auth_provider.dart';
 import '../../providers/dashboard_provider.dart';
 import '../../providers/plant_provider.dart';
 import '../../providers/scan_history_provider.dart';
 import '../../providers/treatment_provider.dart';
 import '../../services/disease_classifier.dart';
 import '../../services/image_storage.dart';
+import '../../services/notification_service.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import '../../widgets/stored_image.dart';
 import '../treatment/add_treatment_screen.dart';
 
-/// Halaman Pratinjau Foto Daun sesuai Desain Figma Frame: Pratinjau_Foto
-/// Menampilkan:
-/// - Header gradient hijau dengan tombol back & judul "Pratinjau Foto Daun"
-/// - Box pratinjau foto daun dengan 4 corner bracket putih
-/// - Card validasi "Kualitas Citra Memenuhi Syarat" (resolusi, format, fokus)
-/// - Input pilihan tanaman "Hubungkan ke Tanaman *" dengan border oranye/merah
-/// - Input catatan "Catatan Kondisi Daun" multiline dengan border oranye/merah
-/// - Tombol "Foto Ulang" & "Lanjut Diagnosis AI"
-/// - Custom BottomNavBar dengan elevated center scan FAB
 class PhotoPreviewScreen extends StatefulWidget {
   final String? imagePath;
   final String? plantName;
@@ -46,6 +41,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   bool _isProcessing = false;
   DiseasePrediction? _prediction;
   LeafValidationResult? _leafValidation;
+  ({String plantId, String? scanId})? _persistedResult;
 
   String get _diseaseLabel => _prediction?.displayName ?? 'Early Blight';
   double get _confidence => _prediction?.confidence ?? 94.2;
@@ -85,52 +81,114 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   Widget build(BuildContext context) {
     final topInset = MediaQuery.of(context).padding.top;
 
-    return Scaffold(
+    final canExitDirectly =
+        !_isProcessing && (widget.imagePath == null || _persistedResult != null);
+
+    return PopScope(
+      canPop: canExitDirectly,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop && !_isProcessing) {
+          _handleExitAttempt();
+        }
+      },
+      child: Scaffold(
       backgroundColor: const Color(0xFFF3F5F0),
-      body: Column(
+      body: Stack(
         children: [
-          // Header Gradient Hijau
-          _buildHeader(topInset),
+          AbsorbPointer(
+            absorbing: _isProcessing,
+            child: Column(
+              children: [
+                _buildHeader(topInset),
 
-          // Konten Utama Scrollable (mencegah overflow di layar kecil)
-          Expanded(
-            child: SingleChildScrollView(
-              physics: const BouncingScrollPhysics(),
-              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  // 1. Box Foto Daun dengan 4 Corner Bracket
-                  _buildLeafPhotoCard(),
-                  const SizedBox(height: 12),
+                Expanded(
+                  child: SingleChildScrollView(
+                    physics: const BouncingScrollPhysics(),
+                    padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 16),
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        _buildLeafPhotoCard(),
+                        const SizedBox(height: 12),
 
-                  // 2. Banner Validasi Kualitas Citra
-                  _buildImageQualityCard(),
-                  const SizedBox(height: 16),
+                        _buildImageQualityCard(),
+                        const SizedBox(height: 16),
 
-                  // 3. Form Input: Hubungkan ke Tanaman *
-                  _buildPlantSelectorSection(),
-                  const SizedBox(height: 18),
+                        _buildPlantSelectorSection(),
+                        const SizedBox(height: 18),
 
-                  // 4. Form Input: Catatan Kondisi Daun
-                  _buildLeafNotesSection(),
-                  const SizedBox(height: 24),
+                        _buildLeafNotesSection(),
+                        const SizedBox(height: 24),
 
-                  // 5. Tombol Aksi: Foto Ulang & Lanjut Diagnosis AI
-                  _buildActionButtons(),
-                  const SizedBox(height: 16),
-                ],
-              ),
+                        _buildActionButtons(),
+                        const SizedBox(height: 16),
+                      ],
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
+          if (_isProcessing)
+            Positioned.fill(
+              child: AbsorbPointer(
+                absorbing: true,
+                child: ColoredBox(
+                  color: Colors.black.withValues(alpha: 0.45),
+                  child: Center(
+                    child: Container(
+                      margin: const EdgeInsets.symmetric(horizontal: 36),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 28,
+                        vertical: 24,
+                      ),
+                      decoration: BoxDecoration(
+                        color: Colors.white,
+                        borderRadius: BorderRadius.circular(24),
+                        boxShadow: const [
+                          BoxShadow(
+                            color: Color(0x33002600),
+                            blurRadius: 20,
+                            offset: Offset(0, 8),
+                          ),
+                        ],
+                      ),
+                      child: const Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          SizedBox(
+                            width: 42,
+                            height: 42,
+                            child: CircularProgressIndicator(
+                              strokeWidth: 3.5,
+                              color: Color(0xFF178401),
+                            ),
+                          ),
+                          SizedBox(height: 16),
+                          Text(
+                            'Sedang menganalisis tanaman...',
+                            textAlign: TextAlign.center,
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontWeight: FontWeight.w600,
+                              fontSize: 14,
+                              color: Color(0xFF1F2937),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ),
         ],
       ),
       bottomNavigationBar: const MyTimoBottomNav(activeIndex: 2),
+      ),
     );
   }
 
-  /// Header Gradient hijau sesuai CSS Figma Frame: Pratinjau_Foto
-  /// linear-gradient(180deg, #599151 0%, #2C961B 55%, #6FBD5F 100%)
   Widget _buildHeader(double topInset) {
     return Container(
       width: double.infinity,
@@ -151,7 +209,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x24002600), // rgba(0, 38, 0, 0.14)
+            color: Color(0x24002600),
             blurRadius: 10,
             offset: Offset(0, 4),
           ),
@@ -163,9 +221,8 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
           padding: const EdgeInsets.only(left: 20, right: 24, top: 12, bottom: 20),
           child: Row(
             children: [
-              // Tombol Kembali
               GestureDetector(
-                onTap: () => Navigator.of(context).maybePop(),
+                onTap: _handleExitAttempt,
                 child: Container(
                   width: 36,
                   height: 36,
@@ -180,7 +237,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(width: 8),
 
-              // Judul Halaman
               const Expanded(
                 child: Text(
                   'Pratinjau Foto Daun',
@@ -201,8 +257,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 1. Card Foto Daun dengan 4 Corner Brackets
-  /// Ukuran 342x190, borderRadius 26px, 4 pojokan border 3.5px putih
   Widget _buildLeafPhotoCard() {
     final imageAsset = widget.imagePath ?? 'assets/images/hero_tomatoes.webp';
 
@@ -224,7 +278,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Gambar Pratinjau Foto Daun
           StoredImage(
             path: imageAsset,
             fit: BoxFit.cover,
@@ -244,7 +297,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             ),
           ),
 
-          // 4 Corner Brackets Putih (30x30, border 3.5px solid #FFFFFF)
           Positioned(
             top: 20,
             left: 20,
@@ -270,7 +322,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Corner Bracket 30x30 dengan border 3.5px
   Widget _buildCornerBracket({required bool isTop, required bool isLeft}) {
     const double size = 30.0;
     const double borderWidth = 3.5;
@@ -307,7 +358,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 2. Card Validasi "Kualitas Citra Memenuhi Syarat"
   Widget _buildImageQualityCard() {
     final validation = _leafValidation;
     final isInvalidLeaf = validation != null && !validation.isValid;
@@ -398,7 +448,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 3. Form Input: Hubungkan ke Tanaman *
   Widget _buildPlantSelectorSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -414,7 +463,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         ),
         const SizedBox(height: 8),
 
-        // Dropdown Selector Container
         GestureDetector(
           onTap: _showPlantPickerModal,
           child: Container(
@@ -427,7 +475,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               borderRadius: BorderRadius.circular(18),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+                  color: Color(0x0D002600),
                   blurRadius: 6,
                   offset: Offset(0, 2),
                 ),
@@ -435,7 +483,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             ),
             child: Row(
               children: [
-                // Icon Sprout
                 Image.asset(
                   'assets/custom_assets/icons/ic_sprout.png',
                   width: 18,
@@ -449,7 +496,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 ),
                 const SizedBox(width: 10),
 
-                // Nama Tanaman
                 Expanded(
                   child: Text(
                     _selectedPlantName,
@@ -464,10 +510,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                   ),
                 ),
 
-                // Chevron Down Icon
+                const SizedBox(width: 8),
                 const Icon(
                   Icons.keyboard_arrow_down_rounded,
-                  size: 20,
+                  size: 22,
                   color: Color(0xFF8E8E8E),
                 ),
               ],
@@ -478,7 +524,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Modal Pemilihan Tanaman
   void _showPlantPickerModal() {
     final plantProvider = Provider.of<PlantProvider>(context, listen: false);
     final List<PlantModel> plants = plantProvider.plants;
@@ -519,7 +564,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 ),
                 const SizedBox(height: 12),
                 if (plants.isEmpty) ...[
-                  // Opsi Default Fallback jika list kosong
                   _buildPlantOptionItem('Tomat Cherry Blok A', ctx),
                   _buildPlantOptionItem('Tomat Beef Blok B', ctx),
                   _buildPlantOptionItem('Tomat Roma Blok D', ctx),
@@ -578,7 +622,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 4. Form Input: Catatan Kondisi Daun
   Widget _buildLeafNotesSection() {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -594,7 +637,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         ),
         const SizedBox(height: 8),
 
-        // Text Field Multiline Container (Height: 89)
         Container(
           width: double.infinity,
           height: 89,
@@ -605,7 +647,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
             borderRadius: BorderRadius.circular(18),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+                color: Color(0x0D002600),
                 blurRadius: 6,
                 offset: Offset(0, 2),
               ),
@@ -638,11 +680,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// 5. Tombol Aksi: "Foto Ulang" & "Lanjut Diagnosis AI"
   Widget _buildActionButtons() {
     return Row(
       children: [
-        // Tombol Foto Ulang (Width: 130, Height: 52)
         SizedBox(
           width: 130,
           height: 52,
@@ -655,7 +695,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
                 borderRadius: BorderRadius.circular(20),
               ),
               elevation: 1,
-              shadowColor: const Color(0x0F002600), // rgba(0, 38, 0, 0.06)
+              shadowColor: const Color(0x0F002600),
               padding: EdgeInsets.zero,
             ),
             child: const Text(
@@ -671,7 +711,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
         ),
         const SizedBox(width: 12),
 
-        // Tombol Lanjut Diagnosis AI (Fills remainder ~200px, Height: 52)
         Expanded(
           child: Container(
             height: 52,
@@ -684,7 +723,7 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               borderRadius: BorderRadius.circular(20),
               boxShadow: const [
                 BoxShadow(
-                  color: Color(0x38002600), // rgba(0, 38, 0, 0.22)
+                  color: Color(0x38002600),
                   blurRadius: 14,
                   offset: Offset(0, 6),
                 ),
@@ -739,23 +778,38 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Tindakan Lanjut Diagnosis AI
   void _onLanjutDiagnosis() {
     if (_isProcessing) return;
     setState(() {
       _isProcessing = true;
+      _persistedResult = null;
     });
     if (widget.imagePath == null) {
-      Future.delayed(const Duration(milliseconds: 600), () {
-        if (!mounted) return;
-        setState(() {
-          _isProcessing = false;
-        });
-        _showDiagnosisResultModal();
-      });
+      _finishDemoDiagnosis();
       return;
     }
     _runClassification();
+  }
+
+  Future<void> _finishDemoDiagnosis() async {
+    try {
+      await _persistDiagnosisResult();
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+      });
+      _showDiagnosisResultModal();
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+      });
+      AppToast.showError(
+        context,
+        title: 'Analisis Gagal',
+        subtitle: 'Gagal menyimpan hasil diagnosis: $e',
+      );
+    }
   }
 
   Future<void> _runClassification() async {
@@ -775,20 +829,68 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
       error = 'Ambil atau pilih foto daun terlebih dahulu.';
     }
     if (!mounted) return;
-    setState(() {
-      _isProcessing = false;
-      _prediction = result;
-    });
     if (nonLeafMessage != null) {
+      setState(() {
+        _isProcessing = false;
+        _prediction = null;
+      });
       _showInvalidLeafDialog(nonLeafMessage);
       return;
     }
     if (result == null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(error ?? 'Diagnosis gagal.')),
+      setState(() {
+        _isProcessing = false;
+        _prediction = null;
+      });
+      AppToast.showError(
+        context,
+        title: 'Analisis Gagal',
+        subtitle: error ?? 'Diagnosis gagal. Silakan coba lagi.',
       );
       return;
     }
+
+    _prediction = result;
+    try {
+      final saved = await _persistDiagnosisResult();
+      final isLowConf = _confidence < 60;
+      await NotificationService.instance.showInstantNotification(
+        userId: _resolveActiveUserId(),
+        module: 'modul_2',
+        entityId: saved.scanId ?? 'diag_${DateTime.now().millisecondsSinceEpoch}',
+        plantId: saved.plantId,
+        title: isLowConf
+            ? 'Diagnosis Perlu Pindai Ulang'
+            : 'Diagnosis Selesai: $_diseaseLabel',
+        body: isLowConf
+            ? '$_selectedPlantName • Keyakinan rendah (${_confidence.toStringAsFixed(1)}%). Ketuk untuk pindai ulang.'
+            : '$_selectedPlantName • Keyakinan ${_confidence.toStringAsFixed(1)}%. Ketuk untuk lihat hasil.',
+        targetRoute: '/scan/history-detail',
+        extraPayload: {
+          'plantName': _selectedPlantName,
+          'confidence': _confidence,
+          'imagePath': widget.imagePath ?? '',
+          'notes': _notesController.text.trim(),
+        },
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isProcessing = false;
+      });
+      AppToast.showError(
+        context,
+        title: 'Gagal Menyimpan Diagnosis',
+        subtitle: 'Hasil analisis gagal disimpan ke database: $e',
+      );
+      return;
+    }
+
+    if (!mounted) return;
+    setState(() {
+      _isProcessing = false;
+      _prediction = result;
+    });
     _showDiagnosisResultModal();
   }
 
@@ -841,7 +943,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
     );
   }
 
-  /// Modal Hasil Diagnosis AI
   void _showDiagnosisResultModal() {
     showModalBottomSheet(
       context: context,
@@ -865,7 +966,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Handle Bar
               Center(
                 child: Container(
                   width: 44,
@@ -878,7 +978,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Status Badge
               Container(
                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                 decoration: BoxDecoration(
@@ -914,7 +1013,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(height: 14),
 
-              // Title Diagnosis
               Text(
                 'Hasil Diagnosis $_selectedPlantName',
                 textAlign: TextAlign.center,
@@ -938,7 +1036,6 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(height: 16),
 
-              // Rekomendasi Solusi
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.all(14),
@@ -996,26 +1093,36 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Tombol Tindakan Selesai / Simpan
               Row(
                 children: [
                   Expanded(
                     child: OutlinedButton(
-                      onPressed: () => Navigator.pop(ctx),
+                      onPressed: () {
+                        Navigator.pop(ctx);
+                        if (_confidence < 60 && mounted) {
+                          Navigator.pop(context, false);
+                        }
+                      },
                       style: OutlinedButton.styleFrom(
                         padding: const EdgeInsets.symmetric(vertical: 13),
-                        side: const BorderSide(color: Color(0xFF178401)),
+                        side: BorderSide(
+                          color: _confidence < 60
+                              ? const Color(0xFFDF4B2C)
+                              : const Color(0xFF178401),
+                        ),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(22),
                         ),
                       ),
-                      child: const Text(
-                        'Tutup',
+                      child: Text(
+                        _confidence < 60 ? 'Pindai Ulang' : 'Tutup',
                         style: TextStyle(
                           fontFamily: 'Inter',
                           fontWeight: FontWeight.w700,
                           fontSize: 13,
-                          color: Color(0xFF178401),
+                          color: _confidence < 60
+                              ? const Color(0xFFDF4B2C)
+                              : const Color(0xFF178401),
                         ),
                       ),
                     ),
@@ -1126,6 +1233,9 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
   }
 
   Future<({String plantId, String? scanId})> _persistDiagnosisResult() async {
+    if (_persistedResult != null) {
+      return _persistedResult!;
+    }
     final rawImage =
         widget.imagePath ?? 'assets/custom_assets/images/jamur_septoria.png';
     final scannedImage = await ImageStorage.persistScanImage(rawImage);
@@ -1139,8 +1249,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
 
     try {
       final plantProvider = context.read<PlantProvider>();
-      final matchingIndex =
-          plantProvider.plants.indexWhere((p) => p.name == _selectedPlantName);
+      final normalizedSelected = _selectedPlantName.trim().toLowerCase();
+      final matchingIndex = plantProvider.plants.indexWhere(
+        (p) => p.name.trim().toLowerCase() == normalizedSelected,
+      );
       if (matchingIndex != -1) {
         final targetPlant = plantProvider.plants[matchingIndex];
         resolvedPlantId = targetPlant.id;
@@ -1179,6 +1291,10 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
               isHealthy: _prediction?.isHealthy ?? false,
               statusText:
                   _prediction?.isHealthy == true ? 'Sehat' : 'Perlu Rawat',
+              notes: notesText,
+              scanId: savedScanId,
+              plantId: resolvedPlantId,
+              validationStatus: _confidence < 60 ? 'low_confidence' : 'valid',
             ),
             scanId: savedScanId,
             plantId: resolvedPlantId,
@@ -1186,7 +1302,360 @@ class _PhotoPreviewScreenState extends State<PhotoPreviewScreen> {
           );
     } catch (_) {}
 
-    return (plantId: resolvedPlantId, scanId: savedScanId);
+    try {
+      await NotificationService.instance.cancelForEntity(
+        module: 'modul_1',
+        entityId: resolvedPlantId.isNotEmpty ? resolvedPlantId : _selectedPlantName,
+        userId: _resolveActiveUserId(),
+      );
+    } catch (_) {}
+
+    final result = (plantId: resolvedPlantId, scanId: savedScanId);
+    _persistedResult = result;
+    return result;
+  }
+
+  String _resolveActiveUserId() {
+    try {
+      return context.read<AuthProvider>().activeStorageUserId;
+    } catch (_) {
+      return DatabaseHelper.demoUserId;
+    }
+  }
+
+  String _resolveSelectedPlantId() {
+    try {
+      final plantProvider = context.read<PlantProvider>();
+      final normalized = _selectedPlantName.trim().toLowerCase();
+      final idx = plantProvider.plants.indexWhere(
+        (p) => p.name.trim().toLowerCase() == normalized,
+      );
+      if (idx != -1) return plantProvider.plants[idx].id;
+    } catch (_) {}
+    return '';
+  }
+
+  Future<void> _handleExitAttempt() async {
+    if (_isProcessing) return;
+    if (widget.imagePath == null || _persistedResult != null) {
+      Navigator.of(context).maybePop();
+      return;
+    }
+
+    final plantId = _resolveSelectedPlantId();
+    final userId = _resolveActiveUserId();
+    bool showTimeChoices = false;
+
+    await showDialog<void>(
+      context: context,
+      barrierDismissible: true,
+      builder: (dialogCtx) {
+        return StatefulBuilder(
+          builder: (ctx, setDialogState) {
+            return Dialog(
+              backgroundColor: Colors.white,
+              insetPadding: const EdgeInsets.symmetric(horizontal: 24),
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(24),
+              ),
+              child: Padding(
+                padding: const EdgeInsets.fromLTRB(22, 22, 22, 20),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Row(
+                      children: [
+                        Container(
+                          width: 42,
+                          height: 42,
+                          decoration: BoxDecoration(
+                            color: const Color(0xFFEAF9E7),
+                            borderRadius: BorderRadius.circular(14),
+                          ),
+                          child: const Icon(
+                            Icons.notifications_active_outlined,
+                            color: Color(0xFF178401),
+                            size: 22,
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        const Expanded(
+                          child: Text(
+                            'Pemindaian Belum Selesai',
+                            style: TextStyle(
+                              fontFamily: 'Poppins',
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                              color: Color(0xFF111827),
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    Text(
+                      'Foto daun untuk $_selectedPlantName belum selesai dianalisis. Ingin menjadwalkan pengingat untuk melanjutkannya?',
+                      style: const TextStyle(
+                        fontFamily: 'Inter',
+                        fontSize: 13,
+                        color: Color(0xFF4B5563),
+                        height: 1.45,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    if (showTimeChoices) ...[
+                      const Text(
+                        'Pilih Tanggal & Waktu Pengingat:',
+                        style: TextStyle(
+                          fontFamily: 'Inter',
+                          fontSize: 12.5,
+                          fontWeight: FontWeight.w700,
+                          color: Color(0xFF111827),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                      Wrap(
+                        spacing: 8,
+                        runSpacing: 8,
+                        children: [
+                          _buildReminderChip(
+                            label: '15 Menit Lagi',
+                            onTap: () async {
+                              final when = DateTime.now()
+                                  .add(const Duration(minutes: 15));
+                              await _schedulePendingScanReminder(
+                                dialogCtx,
+                                when,
+                                plantId,
+                                userId,
+                              );
+                            },
+                          ),
+                          _buildReminderChip(
+                            label: '1 Jam Lagi',
+                            onTap: () async {
+                              final when =
+                                  DateTime.now().add(const Duration(hours: 1));
+                              await _schedulePendingScanReminder(
+                                dialogCtx,
+                                when,
+                                plantId,
+                                userId,
+                              );
+                            },
+                          ),
+                          _buildReminderChip(
+                            label: 'Besok 08:00',
+                            onTap: () async {
+                              final tomorrow =
+                                  DateTime.now().add(const Duration(days: 1));
+                              final when = DateTime(
+                                tomorrow.year,
+                                tomorrow.month,
+                                tomorrow.day,
+                                8,
+                                0,
+                              );
+                              await _schedulePendingScanReminder(
+                                dialogCtx,
+                                when,
+                                plantId,
+                                userId,
+                              );
+                            },
+                          ),
+                          _buildReminderChip(
+                            label: 'Pilih Tanggal & Waktu',
+                            onTap: () async {
+                              final now = DateTime.now();
+                              final pickedDate = await showDatePicker(
+                                context: ctx,
+                                initialDate: now,
+                                firstDate: DateTime(now.year, now.month, now.day),
+                                lastDate: now.add(const Duration(days: 365)),
+                              );
+                              if (pickedDate == null || !ctx.mounted) return;
+                              final pickedTime = await showTimePicker(
+                                context: ctx,
+                                initialTime: TimeOfDay.fromDateTime(
+                                  now.add(const Duration(minutes: 30)),
+                                ),
+                              );
+                              if (pickedTime == null || !dialogCtx.mounted) {
+                                return;
+                              }
+                              final when = DateTime(
+                                pickedDate.year,
+                                pickedDate.month,
+                                pickedDate.day,
+                                pickedTime.hour,
+                                pickedTime.minute,
+                              );
+                              if (!when.isAfter(DateTime.now())) {
+                                if (mounted) {
+                                  AppToast.showError(
+                                    context,
+                                    title: 'Waktu Tidak Valid',
+                                    subtitle:
+                                        'Pilih tanggal dan waktu di masa mendatang.',
+                                  );
+                                }
+                                return;
+                              }
+                              await _schedulePendingScanReminder(
+                                dialogCtx,
+                                when,
+                                plantId,
+                                userId,
+                              );
+                            },
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 14),
+                    ] else ...[
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton.icon(
+                          onPressed: () {
+                            setDialogState(() => showTimeChoices = true);
+                          },
+                          icon: const Icon(
+                            Icons.notifications_active_outlined,
+                            size: 18,
+                          ),
+                          label: const Text(
+                            'Ingatkan Saya',
+                            style: TextStyle(
+                              fontFamily: 'Inter',
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: const Color(0xFF178401),
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 13),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(16),
+                            ),
+                          ),
+                        ),
+                      ),
+                      const SizedBox(height: 10),
+                    ],
+                    SizedBox(
+                      width: double.infinity,
+                      child: OutlinedButton(
+                        onPressed: () => Navigator.of(dialogCtx).pop(),
+                        style: OutlinedButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          side: const BorderSide(color: Color(0xFF178401)),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(16),
+                          ),
+                        ),
+                        child: const Text(
+                          'Lanjutkan Pemindaian',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w700,
+                            color: Color(0xFF178401),
+                          ),
+                        ),
+                      ),
+                    ),
+                    const SizedBox(height: 6),
+                    SizedBox(
+                      width: double.infinity,
+                      child: TextButton(
+                        onPressed: () {
+                          Navigator.of(dialogCtx).pop();
+                          if (mounted && Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          }
+                        },
+                        style: TextButton.styleFrom(
+                          padding: const EdgeInsets.symmetric(vertical: 10),
+                        ),
+                        child: const Text(
+                          'Keluar Tanpa Pengingat',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontWeight: FontWeight.w600,
+                            color: Color(0xFFDF4B2C),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Widget _buildReminderChip({
+    required String label,
+    required VoidCallback onTap,
+  }) {
+    return ActionChip(
+      label: Text(
+        label,
+        style: const TextStyle(
+          fontFamily: 'Inter',
+          fontSize: 12,
+          fontWeight: FontWeight.w600,
+          color: Color(0xFF178401),
+        ),
+      ),
+      backgroundColor: const Color(0xFFEAF9E7),
+      side: const BorderSide(color: Color(0xFFC5F3C1)),
+      onPressed: onTap,
+    );
+  }
+
+  Future<void> _schedulePendingScanReminder(
+    BuildContext sheetCtx,
+    DateTime when,
+    String plantId,
+    String userId,
+  ) async {
+    final entityKey = plantId.isNotEmpty ? plantId : _selectedPlantName;
+    await NotificationService.instance.cancelForEntity(
+      module: 'modul_1',
+      entityId: entityKey,
+      userId: userId,
+    );
+    await NotificationService.instance.scheduleNotification(
+      userId: userId,
+      module: 'modul_1',
+      entityId: entityKey,
+      plantId: plantId.isNotEmpty ? plantId : null,
+      title: 'Lanjutkan Pemindaian $_selectedPlantName',
+      body: 'Ada foto pemindaian yang belum selesai dianalisis. Ketuk untuk melanjutkan.',
+      scheduledAt: when,
+      targetRoute: '/scan/preview',
+      extraPayload: {
+        'plantName': _selectedPlantName,
+        'imagePath': widget.imagePath ?? '',
+        'notes': _notesController.text.trim(),
+      },
+    );
+    if (!sheetCtx.mounted) return;
+    Navigator.of(sheetCtx).pop();
+    if (!mounted) return;
+    AppToast.showSuccess(
+      context,
+      title: 'Pengingat Dijadwalkan',
+      subtitle: 'Kami akan mengingatkanmu untuk melanjutkan pemindaian.',
+    );
+    if (Navigator.of(context).canPop()) {
+      Navigator.of(context).pop();
+    }
   }
 
 }

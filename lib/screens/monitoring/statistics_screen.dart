@@ -10,17 +10,12 @@ import 'widgets/monitoring_date_helper.dart';
 import 'widgets/monitoring_sub_header.dart';
 import 'widgets/trend_line_chart.dart';
 
-/// Halaman 30_Statistik_Diagnosis:
-/// Menampilkan statistik diagnosis kebun (seluruh tanaman milik pengguna)
-/// pada rentang tanggal terpilih, tanpa ketergantungan package grafik eksternal.
 class StatisticsScreen extends StatefulWidget {
   final DiagnosisRepositoryInterface? diagnosisRepository;
   final bool showDebugControls;
 
-  /// Penyedia waktu acuan saat ini (dapat disuntik di unit/widget test).
   final DateTime Function()? nowProvider;
 
-  /// Filter tanaman spesifik (opsional). Jika diisi, statistik hanya menghitung tanaman tersebut.
   final String? plantId;
   final void Function(String plantId)? onNavigateToScan;
   final String defaultPlantIdForScan;
@@ -92,8 +87,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     }
   }
 
-  /// Mengubah rentang tanggal terpilih lalu menghitung ulang [DiagnosisStatistics].
-  /// Diekspos untuk widget test agar perubahan rentang dapat diuji tanpa picker sistem.
   @visibleForTesting
   void updateDateRange(DateRange newRange) {
     setState(() {
@@ -433,7 +426,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
                       ],
                     ],
 
-                    // Padding bawah agar kartu terakhir tidak tertutup bottom nav / tonjolan Pindai
                     const SizedBox(
                       height: AppSizes.p24 + MonitoringConstants.bottomNavProtrusionHeight,
                     ),
@@ -448,7 +440,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  /// Kartu rentang tanggal di bagian atas.
   Widget _buildDateRangeCard() {
     final startLabel = MonitoringDateHelper.formatDayMonth(_selectedRange.start);
     final endLabel = MonitoringDateHelper.formatShortDate(_selectedRange.end);
@@ -532,7 +523,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  /// Tiga kartu ringkasan: Total Scan, Daun Sehat, Terinfeksi.
   Widget _buildSummaryCardsRow() {
     return Row(
       children: [
@@ -612,7 +602,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  /// Kartu "Distribusi Penyakit Tomat" dengan batang horizontal per DiseaseShare.
   Widget _buildDistributionCard() {
     return Container(
       width: double.infinity,
@@ -716,7 +705,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  /// Kartu "Tren Pemeriksaan Sehat per Minggu/Hari" dengan grafik garis berarea (CustomPainter).
   Widget _buildWeeklyTrendCard() {
     final buckets = _stats.buckets;
     final isDaily = _selectedRange.dayCount <= 14;
@@ -757,7 +745,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
           ),
           const SizedBox(height: AppSizes.p14),
 
-          // Grafik Garis Berarea (CustomPainter, tanpa package eksternal)
           TrendLineChart(
             buckets: buckets,
             selectedBucketIndex: _selectedBucketIndex,
@@ -769,7 +756,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
 
           const SizedBox(height: AppSizes.p14),
 
-          // Keterangan di bawah grafik yang dihitung dari data historis
           Container(
             width: double.infinity,
             padding: const EdgeInsets.symmetric(horizontal: AppSizes.p12, vertical: 10.0),
@@ -809,7 +795,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  /// State kosong bila seluruh riwayat kebun = 0 pemeriksaan.
   Widget _buildAllEmptyState() {
     return Container(
       width: double.infinity,
@@ -877,7 +862,6 @@ class StatisticsScreenState extends State<StatisticsScreen> {
     );
   }
 
-  /// State kosong bila rentang tanggal terpilih menghasilkan total == 0.
   Widget _buildRangeEmptyState() {
     return Container(
       width: double.infinity,

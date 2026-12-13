@@ -5,8 +5,6 @@ import '../../../providers/navigation_provider.dart';
 import '../../../providers/plant_provider.dart';
 import '../../../theme/app_colors.dart';
 
-/// Baris 3 kartu statistik kebun sesuai Desain Figma Frame: home
-/// (Total Tanaman, Perlu Rawat, Daun Sehat)
 class StatsSummaryRow extends StatelessWidget {
   const StatsSummaryRow({super.key});
 
@@ -38,7 +36,6 @@ class StatsSummaryRow extends StatelessWidget {
 
         return Row(
           children: [
-            // Stat 1: Total Tanaman
             Expanded(
               child: GestureDetector(
                 onTap: () => _openPlantsWithFilter(context, 'Semua'),
@@ -51,7 +48,6 @@ class StatsSummaryRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
 
-            // Stat 2: Perlu Rawat
             Expanded(
               child: GestureDetector(
                 onTap: () => _openPlantsWithFilter(context, 'Perlu Rawat'),
@@ -64,7 +60,6 @@ class StatsSummaryRow extends StatelessWidget {
             ),
             const SizedBox(width: 12),
 
-            // Stat 3: Daun Sehat
             Expanded(
               child: GestureDetector(
                 onTap: () => _openPlantsWithFilter(context, 'Sehat'),

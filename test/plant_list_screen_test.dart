@@ -68,18 +68,15 @@ void main() {
       await tester.pumpWidget(buildTestablePlantListScreen());
       await tester.pumpAndSettle();
 
-      // 1. Header elements
       expect(find.text('Daftar Tanaman'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('Cari nama tanaman atau blok…'), findsOneWidget);
 
-      // 2. Filter Chips ('Parah' dihapus & digabung ke 'Perlu Rawat')
       expect(find.text('Semua (4)'), findsOneWidget);
       expect(find.text('Sehat'), findsAtLeastNWidgets(1));
       expect(find.text('Perlu Rawat'), findsAtLeastNWidgets(1));
       expect(find.text('Parah'), findsNothing);
 
-      // 3. Plant Cards (Dummy Data)
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       expect(find.text('Cherry Tropis • 63 HST'), findsOneWidget);
       expect(find.text('Greenhouse 1 • Rak B3'), findsOneWidget);
@@ -96,7 +93,6 @@ void main() {
       expect(find.text('Tomat Sayur Blok C'), findsOneWidget);
       expect(find.text('Gustavi F1 • 22 HST'), findsOneWidget);
 
-      // 4. Floating Action Button (+)
       expect(find.byIcon(Icons.add_rounded), findsOneWidget);
     });
 
@@ -124,7 +120,6 @@ void main() {
       await tester.pumpWidget(buildTestablePlantListScreen());
       await tester.pumpAndSettle();
 
-      // Tap 'Sehat'
       await tester.tap(find.text('Sehat').first);
       await tester.pumpAndSettle();
 
@@ -133,7 +128,6 @@ void main() {
       expect(find.text('Tomat Cherry Blok A'), findsNothing);
       expect(find.text('Tomat Mawar Bedeng 4'), findsNothing);
 
-      // Tap 'Perlu Rawat' (mencakup Perlu Rawat + Parah, total 2 tanaman)
       await tester.tap(find.text('Perlu Rawat').first);
       await tester.pumpAndSettle();
 
@@ -141,7 +135,6 @@ void main() {
       expect(find.text('Tomat Mawar Bedeng 4'), findsOneWidget);
       expect(find.text('Tomat Servo Bedeng 1'), findsNothing);
 
-      // Tap 'Semua (4)' to reset
       await tester.ensureVisible(find.text('Semua (4)'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Semua (4)'));
@@ -160,14 +153,12 @@ void main() {
       await tester.pumpWidget(buildTestablePlantListScreen());
       await tester.pumpAndSettle();
 
-      // Search "Servo"
       await tester.enterText(find.byType(TextField), 'Servo');
       await tester.pumpAndSettle();
 
       expect(find.text('Tomat Servo Bedeng 1'), findsOneWidget);
       expect(find.text('Tomat Cherry Blok A'), findsNothing);
 
-      // Clear search
       await tester.tap(find.byIcon(Icons.close_rounded));
       await tester.pumpAndSettle();
 
@@ -189,7 +180,6 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // Verify Empty State elements
       expect(find.byType(PlantEmptyState), findsOneWidget);
       expect(find.text('Belum Ada Data Tanaman'), findsOneWidget);
       expect(
@@ -199,7 +189,6 @@ void main() {
       expect(find.text('+ Tambah Tanaman Baru'), findsOneWidget);
       expect(find.text('Semua (0)'), findsOneWidget);
 
-      // FAB is hidden when list is empty
       expect(find.byIcon(Icons.add_rounded), findsNothing);
     });
 
@@ -218,14 +207,11 @@ void main() {
 
       expect(find.byType(PlantEmptyState), findsOneWidget);
 
-      // Tap "+ Tambah Tanaman Baru"
       await tester.tap(find.text('+ Tambah Tanaman Baru'));
       await tester.pumpAndSettle();
 
-      // Verify AddPlantScreen appears
       expect(find.text('Tambah Tanaman'), findsOneWidget);
 
-      // Fill in plant details
       await tester.enterText(
         find.byType(TextFormField).at(0),
         'Tomat Ranti Bedeng 5',
@@ -243,18 +229,15 @@ void main() {
         'Lahan Barat • Bedeng 05',
       );
 
-      // Submit Form
       await tester.ensureVisible(find.text('Simpan Data Tanaman'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Simpan Data Tanaman'));
       await tester.pumpAndSettle();
 
-      // Dismiss popup dialog
       expect(find.text('Data Tanaman Ditambahkan!'), findsOneWidget);
       await tester.tap(find.text('Lihat Daftar Tanaman'));
       await tester.pumpAndSettle();
 
-      // Verify Empty State is gone and new plant card is rendered with NEW badge!
       expect(find.byType(PlantEmptyState), findsNothing);
       expect(find.text('Tomat Ranti Bedeng 5'), findsOneWidget);
       expect(find.text('Lahan Barat • Bedeng 05'), findsOneWidget);
@@ -271,7 +254,6 @@ void main() {
       await tester.pumpWidget(buildTestableApp());
       await tester.pumpAndSettle();
 
-      // Tap 'Tanaman' on BottomNavigationBar
       await tester.tap(find.text('Tanaman'));
       await tester.pumpAndSettle();
 

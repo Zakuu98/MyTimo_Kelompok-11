@@ -3,8 +3,6 @@ import 'package:provider/provider.dart';
 import '../../../providers/plant_provider.dart';
 import '../../../theme/app_colors.dart';
 
-/// State Kosong (Empty State) Daftar Tanaman sesuai Desain Figma Frame: plant_list
-/// Ditampilkan jika daftar tanaman kosong (user baru / seluruh tanaman telah dihapus).
 class PlantEmptyState extends StatelessWidget {
   final VoidCallback onAddPlant;
 
@@ -23,7 +21,6 @@ class PlantEmptyState extends StatelessWidget {
           mainAxisAlignment: MainAxisAlignment.center,
           crossAxisAlignment: CrossAxisAlignment.center,
           children: [
-            // 1. Ilustrasi Pot Tanaman Kosong (72x69)
             Image.asset(
               'assets/custom_assets/images/illustration_empty_plant.png',
               width: 72,
@@ -37,7 +34,6 @@ class PlantEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 20),
 
-            // 2. Judul: "Belum Ada Data Tanaman"
             const Text(
               'Belum Ada Data Tanaman',
               textAlign: TextAlign.center,
@@ -51,7 +47,6 @@ class PlantEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 8),
 
-            // 3. Deskripsi Subtitle
             ConstrainedBox(
               constraints: const BoxConstraints(maxWidth: 290),
               child: const Text(
@@ -68,7 +63,6 @@ class PlantEmptyState extends StatelessWidget {
             ),
             const SizedBox(height: 24),
 
-            // 4. Tombol Utama: "+ Tambah Tanaman Baru"
             SizedBox(
               height: 44,
               child: ElevatedButton(
@@ -97,7 +91,6 @@ class PlantEmptyState extends StatelessWidget {
 
             const SizedBox(height: 16),
 
-            // Tombol opsional untuk kembalikan data dummy (Sangat berguna saat demo & testing)
             Consumer<PlantProvider>(
               builder: (context, provider, _) {
                 return TextButton.icon(

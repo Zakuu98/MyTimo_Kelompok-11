@@ -12,8 +12,6 @@ import 'add_treatment_screen.dart';
 import 'treatment_progress_screen.dart';
 import 'widgets/treatment_gradient_header.dart';
 
-/// Screen 33: Status & Kendali Khusus
-/// Anggota 3: Athaya Nasywa Mahira - 2411523028
 class TreatmentStatusScreen extends StatelessWidget {
   const TreatmentStatusScreen({super.key});
 

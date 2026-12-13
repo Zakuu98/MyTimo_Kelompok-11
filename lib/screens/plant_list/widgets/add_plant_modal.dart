@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 import '../../../models/plant_model.dart';
 import '../../../providers/plant_provider.dart';
 
-/// Modal Bottom Sheet untuk menambahkan Tanaman Tomat Baru
 class AddPlantModal extends StatefulWidget {
   const AddPlantModal({super.key});
 
@@ -119,7 +118,6 @@ class _AddPlantModalState extends State<AddPlantModal> {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Handle bar
               Center(
                 child: Container(
                   width: 40,
@@ -132,7 +130,6 @@ class _AddPlantModalState extends State<AddPlantModal> {
               ),
               const SizedBox(height: 14),
 
-              // Judul Modal
               const Row(
                 children: [
                   Icon(
@@ -158,7 +155,6 @@ class _AddPlantModalState extends State<AddPlantModal> {
               ),
               const SizedBox(height: 16),
 
-              // 1. Nama Tanaman
               _buildFieldLabel('Nama / Kode Tanaman'),
               const SizedBox(height: 6),
               TextFormField(
@@ -176,7 +172,6 @@ class _AddPlantModalState extends State<AddPlantModal> {
               ),
               const SizedBox(height: 12),
 
-              // 2. Varietas & HST (2 kolom)
               Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
@@ -235,7 +230,6 @@ class _AddPlantModalState extends State<AddPlantModal> {
               ),
               const SizedBox(height: 12),
 
-              // 3. Lokasi Bedeng
               _buildFieldLabel('Lokasi Bedeng / Greenhouse'),
               const SizedBox(height: 6),
               TextFormField(
@@ -253,7 +247,6 @@ class _AddPlantModalState extends State<AddPlantModal> {
               ),
               const SizedBox(height: 14),
 
-              // 4. Status Tanaman
               _buildFieldLabel('Status Kesehatan'),
               const SizedBox(height: 8),
               Wrap(
@@ -280,7 +273,6 @@ class _AddPlantModalState extends State<AddPlantModal> {
               ),
               const SizedBox(height: 12),
 
-              // 5. Diagnosa Badge
               _buildFieldLabel('Label Diagnosa / Catatan'),
               const SizedBox(height: 8),
               Wrap(
@@ -311,7 +303,6 @@ class _AddPlantModalState extends State<AddPlantModal> {
               ),
               const SizedBox(height: 24),
 
-              // Tombol Simpan
               SizedBox(
                 width: double.infinity,
                 height: 48,

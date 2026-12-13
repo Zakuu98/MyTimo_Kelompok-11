@@ -5,9 +5,6 @@ import '../../providers/plant_provider.dart';
 import '../../theme/app_colors.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 
-/// Halaman Edit Tanaman sesuai Desain Figma Frame: Edit_Tanaman
-/// Menyediakan formulir pembaruan data tanaman yang dipilih dari daftar tanaman,
-/// dengan validasi kolom bertanda bintang (*), navigasi kembali, dan dialog sukses.
 class EditPlantScreen extends StatefulWidget {
   final PlantModel plant;
 
@@ -110,7 +107,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
     final date = _dateController.text.trim();
     final location = _locationController.text.trim();
 
-    // Validasi: Kolom bertanda bintang (*) wajib diisi
     final bool isNameEmpty = name.isEmpty;
     final bool isDateEmpty = date.isEmpty;
     final bool isLocationEmpty = location.isEmpty;
@@ -143,7 +139,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
       return;
     }
 
-    // Hitung HST jika tanggal diperbarui
     int updatedHst = widget.plant.hst;
     if (_selectedDate != null) {
       final diff = DateTime.now().difference(_selectedDate!).inDays;
@@ -161,7 +156,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
       notes: _notesController.text.trim(),
     );
 
-    // Perbarui data di PlantProvider (tolak mutasi data bawaan oleh akun pribadi)
     final updated = Provider.of<PlantProvider>(context, listen: false)
         .updatePlant(updatedPlant);
     if (!updated) {
@@ -175,7 +169,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
       return;
     }
 
-    // Kembali ke Daftar Tanaman dengan nilai `true`
     Navigator.of(context).pop(true);
   }
 
@@ -187,10 +180,8 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
       backgroundColor: AppColors.addPlantBackground,
       body: Column(
         children: [
-          // 1. Header Gradient sesuai CSS Figma Frame: Edit_Tanaman
           _buildHeader(topInset),
 
-          // 2. Formulir Edit Data Tanaman
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -200,7 +191,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Field 1: Nama Tanaman / Blok * (Wajib)
                     _buildFieldLabel('Nama Tanaman / Blok *'),
                     const SizedBox(height: 6),
                     _buildTextInputContainer(
@@ -213,7 +203,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 2: Varietas (Sesuai Figma Edit_Tanaman)
                     _buildFieldLabel('Varietas'),
                     const SizedBox(height: 6),
                     _buildTextInputContainer(
@@ -225,7 +214,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 3: Tanggal Tanam * (Wajib)
                     _buildFieldLabel('Tanggal Tanam *'),
                     const SizedBox(height: 6),
                     _buildTextInputContainer(
@@ -240,7 +228,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 4: Lokasi / Keterangan * (Wajib)
                     _buildFieldLabel('Lokasi / Keterangan *'),
                     const SizedBox(height: 6),
                     _buildTextInputContainer(
@@ -253,7 +240,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Field 5: Catatan Pemulihan (Sesuai Figma Edit_Tanaman)
                     _buildFieldLabel('Catatan Pemulihan'),
                     const SizedBox(height: 6),
                     _buildNotesInputContainer(
@@ -262,7 +248,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
                     ),
                     const SizedBox(height: 24),
 
-                    // Tombol: "Btn Perbarui Data Tanaman"
                     _buildSaveButton(),
                     const SizedBox(height: 24),
                   ],
@@ -276,7 +261,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
     );
   }
 
-  /// Header Gradient hijau sesuai CSS Figma Frame: Edit_Tanaman
   Widget _buildHeader(double topInset) {
     return Container(
       height: topInset + 64,
@@ -288,7 +272,7 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x24002600), // rgba(0, 38, 0, 0.14)
+            color: Color(0x24002600),
             blurRadius: 10,
             offset: Offset(0, 4),
           ),
@@ -303,7 +287,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.center,
         children: [
-          // Tombol Kembali (icon/back)
           GestureDetector(
             onTap: () => Navigator.of(context).pop(),
             child: Container(
@@ -320,7 +303,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
           ),
           const SizedBox(width: 8),
 
-          // Judul Layar: "Edit Tanaman"
           const Expanded(
             child: Text(
               'Edit Tanaman',
@@ -338,7 +320,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
     );
   }
 
-  /// Label Formulir sesuai CSS Figma (Inter 700 13px #000000)
   Widget _buildFieldLabel(String label) {
     final isRequired = label.contains('*');
     return Text(
@@ -352,7 +333,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
     );
   }
 
-  /// Kontainer Input Standar (Tinggi 50px, border #DF4B2C, radius 18px)
   Widget _buildTextInputContainer({
     required TextEditingController controller,
     required String hint,
@@ -373,7 +353,7 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+            color: Color(0x0D002600),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -382,7 +362,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
       padding: const EdgeInsets.symmetric(horizontal: 14),
       child: Row(
         children: [
-          // Ikon pendukung input
           GestureDetector(
             onTap: onTap,
             child: Image.asset(
@@ -399,7 +378,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
           ),
           const SizedBox(width: 10),
 
-          // Text Field
           Expanded(
             child: TextFormField(
               controller: controller,
@@ -429,7 +407,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
     );
   }
 
-  /// Kontainer Input Catatan Pemulihan (Tinggi 95px, multiline)
   Widget _buildNotesInputContainer({
     required TextEditingController controller,
     required String hint,
@@ -445,7 +422,7 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
         ),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+            color: Color(0x0D002600),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -479,7 +456,6 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
     );
   }
 
-  /// Tombol "Perbarui Data Tanaman" sesuai CSS Figma Edit_Tanaman
   Widget _buildSaveButton() {
     return Container(
       width: double.infinity,
@@ -489,7 +465,7 @@ class _EditPlantScreenState extends State<EditPlantScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x38002600), // rgba(0, 38, 0, 0.22)
+            color: Color(0x38002600),
             blurRadius: 14,
             offset: Offset(0, 6),
           ),

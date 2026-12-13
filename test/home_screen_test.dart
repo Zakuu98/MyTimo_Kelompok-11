@@ -41,32 +41,27 @@ void main() {
       await tester.pumpWidget(buildTestableHomeScreen(screenSize: const Size(390, 844)));
       await tester.pumpAndSettle();
 
-      // 1. Header Card
       expect(find.text('Selamat Datang,'), findsOneWidget);
       expect(find.text('Pak Joko Santoso'), findsOneWidget);
       expect(find.byType(TextField), findsOneWidget);
       expect(find.text('Cari tanaman, penyakit, atau catatan…'), findsOneWidget);
 
-      // 2. Banner Scan Card
       expect(find.text('Pindai Daun Tomat'), findsOneWidget);
       expect(find.textContaining('Deteksi hama & jamur langsung di kebun dalam 2 detik'), findsOneWidget);
       expect(find.text('Buka Kamera'), findsOneWidget);
 
-      // 3. Stats Row (dinamis sesuai jumlah tanaman pada PlantProvider/SQLite)
       expect(find.text('Total Tanaman'), findsOneWidget);
       expect(find.text('Perlu Rawat'), findsOneWidget);
       expect(find.text('Daun Sehat'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
       expect(find.text('2'), findsNWidgets(2));
 
-      // 4. Menu Utama
       expect(find.text('Menu Utama'), findsOneWidget);
       expect(find.text('Data Tanaman'), findsWidgets);
       expect(find.text('Riwayat Scan'), findsOneWidget);
       expect(find.text('Rencana Rawat'), findsOneWidget);
       expect(find.text('Monitoring'), findsOneWidget);
 
-      // 5. Pemeriksaan Terbaru
       expect(find.text('Pemeriksaan Terbaru'), findsOneWidget);
       expect(find.text('Lihat Semua'), findsOneWidget);
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
@@ -74,7 +69,6 @@ void main() {
       expect(find.text('Tomat Servo Bedeng 1'), findsOneWidget);
       expect(find.text('Septoria'), findsOneWidget);
 
-      // 6. Bottom Navigation Bar
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Tanaman'), findsOneWidget);
       expect(find.text('Pindai'), findsOneWidget);
@@ -83,8 +77,7 @@ void main() {
 
       final err = tester.takeException();
       if (err is FlutterError) {
-        // ignore: avoid_print
-        print('DEBUG STACK: ${err.toStringDeep()}');
+        debugPrint('DEBUG STACK: ${err.toStringDeep()}');
       }
       expect(err, isNull);
     });
@@ -129,7 +122,6 @@ void main() {
       await tester.pumpWidget(buildTestableHomeScreen());
       await tester.pumpAndSettle();
 
-      // Scroll slightly to view Menu Utama
       await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -100));
       await tester.pumpAndSettle();
 
@@ -144,7 +136,6 @@ void main() {
       await tester.pumpWidget(buildTestableHomeScreen());
       await tester.pumpAndSettle();
 
-      // Scroll to bottom
       await tester.drag(find.byType(SingleChildScrollView).first, const Offset(0, -350));
       await tester.pumpAndSettle();
 
@@ -160,22 +151,18 @@ void main() {
       await tester.pumpWidget(buildTestableHomeScreen());
       await tester.pumpAndSettle();
 
-      // Tap Tanaman tab
       await tester.tap(find.text('Tanaman'));
       await tester.pumpAndSettle();
       expect(find.byType(PlantListScreen), findsOneWidget);
 
-      // Tap Riwayat tab
       await tester.tap(find.text('Riwayat'));
       await tester.pumpAndSettle();
       expect(find.text('Riwayat Pemindaian'), findsWidgets);
 
-      // Tap Monitor tab -> langsung menampilkan halaman utama Monitoring Tanaman
       await tester.tap(find.text('Monitor'));
       await tester.pumpAndSettle();
       expect(find.text('Monitoring Tanaman'), findsWidgets);
 
-      // Return to Beranda tab
       await tester.tap(find.text('Beranda'));
       await tester.pumpAndSettle();
       expect(find.byType(HomeScreen), findsOneWidget);

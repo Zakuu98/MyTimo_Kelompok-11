@@ -4,8 +4,6 @@ import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:sqflite/sqflite.dart';
 
-/// Menyalin gambar sementara (cache kamera/galeri) ke folder permanen aplikasi
-/// agar tetap tersedia di database setelah restart atau pembersihan cache.
 class ImageStorage {
   ImageStorage._();
 
@@ -23,7 +21,6 @@ class ImageStorage {
         await targetDir.create(recursive: true);
       }
 
-      // Jika file sudah berada di folder permanen, tidak perlu disalin ulang.
       if (p.isWithin(targetDir.path, sourcePath)) {
         return sourcePath;
       }

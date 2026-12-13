@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../providers/plant_provider.dart';
 
-/// Modal Bottom Sheet untuk Filter & Opsi Pengelolaan Data Tanaman
 class PlantFilterModal extends StatelessWidget {
   const PlantFilterModal({super.key});
 
@@ -38,7 +37,6 @@ class PlantFilterModal extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Handle bar
           Center(
             child: Container(
               width: 40,
@@ -51,7 +49,6 @@ class PlantFilterModal extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Header
           Row(
             children: [
               Image.asset(
@@ -78,7 +75,6 @@ class PlantFilterModal extends StatelessWidget {
           ),
           const SizedBox(height: 16),
 
-          // Filter Berdasarkan Status
           const Text(
             'Filter Berdasarkan Status',
             style: TextStyle(
@@ -125,7 +121,6 @@ class PlantFilterModal extends StatelessWidget {
           ),
           const SizedBox(height: 24),
 
-          // Tombol Aksi Filter (Selaras dengan Filter Riwayat Pemindaian)
           Row(
             children: [
               Expanded(

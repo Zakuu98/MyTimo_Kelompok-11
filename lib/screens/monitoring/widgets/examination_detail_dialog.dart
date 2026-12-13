@@ -10,50 +10,19 @@ import '../repositories/plant_repository_interface.dart';
 import '../repositories/treatment_repository_interface.dart';
 import 'monitoring_date_helper.dart';
 
-/// Dialog Detail Pemeriksaan (Halaman 28a_Detail_Pemeriksaan)
-///
-/// Dibuka dari [TimelineScreen] saat pengguna mengetuk kartu pemeriksaan di luar mode pilih.
-/// Menampilkan foto, tabel baris, catatan, ringkasan penanganan, keterangan pembanding otomatis,
-/// serta dua tombol aksi: Bandingkan dengan Sebelumnya dan Pilih Pembanding Lain.
-///
-/// Gunakan via [showDialog]:
-/// ```dart
-/// showDialog(
-///   context: context,
-///   barrierDismissible: true,
-///   builder: (_) => ExaminationDetailDialog(
-///     entry: entry,
-///     plantId: plantId,
-///     totalHistory: totalHistory,
-///     onOpenComparison: ...,
-///     onEnterSelectionModeWithEntry: ...,
-///   ),
-/// );
-/// ```
 class ExaminationDetailDialog extends StatelessWidget {
-  /// Data entri timeline yang akan ditampilkan detail-nya.
   final TimelineEntry entry;
 
-  /// ID tanaman, diteruskan ke callback perbandingan.
   final String plantId;
 
-  /// Total jumlah riwayat pemeriksaan tanaman ini (semua, sebelum filter).
-  /// Dipakai untuk menentukan apakah tombol "Pilih Pembanding Lain" diaktifkan (>= 2).
   final int totalHistory;
 
-  /// Callback untuk membuka halaman perbandingan dua pemeriksaan.
-  /// Parameter: (plantId, olderScanId, newerScanId)
   final void Function(String plantId, String olderScanId, String newerScanId)? onOpenComparison;
 
-  /// Callback khusus untuk menutup dialog dan memasukkan TimelineScreen ke mode pilih
-  /// dengan entri ini sudah terpilih satu.
   final void Function(String scanId)? onEnterSelectionModeWithEntry;
 
-  /// Hanya tampilkan SnackBar debug jika true.
   final bool showDebugControls;
 
-  /// Repository & callback opsional untuk navigasi internal ke [ComparisonScreen]
-  /// saat [onOpenComparison] bernilai `null`.
   final PlantRepositoryInterface? plantRepository;
   final DiagnosisRepositoryInterface? diagnosisRepository;
   final TreatmentRepositoryInterface? treatmentRepository;
@@ -75,14 +44,12 @@ class ExaminationDetailDialog extends StatelessWidget {
     this.onOpenExamination,
   });
 
-  // --- Warna dan ukuran internal dialog ---
   static const double _fabSize = 72.0;
   static const double _fabIconSize = 56.0;
   static const double _sheetRadius = 30.0;
   static const double _photoHeight = 138.0;
   static const double _photoRadius = 22.0;
 
-  /// Gradien FAB lingkaran ikon hijau atas (dari Figma: #106804 -> #178401 -> #389D33)
   static const LinearGradient _fabGradient = LinearGradient(
     begin: Alignment.topCenter,
     end: Alignment.bottomCenter,
@@ -113,7 +80,6 @@ class ExaminationDetailDialog extends StatelessWidget {
             clipBehavior: Clip.none,
             alignment: Alignment.topCenter,
             children: [
-              // ── Sheet putih utama ──────────────────────────────────────────────
               Padding(
                 padding: const EdgeInsets.only(top: _fabSize / 2),
                 child: Container(
@@ -134,7 +100,6 @@ class ExaminationDetailDialog extends StatelessWidget {
                           mainAxisSize: MainAxisSize.min,
                           crossAxisAlignment: CrossAxisAlignment.stretch,
                           children: [
-                        // 2. Judul "Detail Pemeriksaan ke-{n}"
                         Text(
                           'Detail Pemeriksaan ke-${entry.sequenceNumber}',
                           textAlign: TextAlign.center,
@@ -149,7 +114,6 @@ class ExaminationDetailDialog extends StatelessWidget {
 
                         const SizedBox(height: 4.0),
 
-                        // Tanggal & Jam
                         Text(
                           formattedDate,
                           textAlign: TextAlign.center,
@@ -163,15 +127,12 @@ class ExaminationDetailDialog extends StatelessWidget {
 
                         const SizedBox(height: 14.0),
 
-                        // 3. Foto pemeriksaan (atau placeholder)
                         _buildPhotoSection(diag, healthy),
 
                         const SizedBox(height: 16.0),
 
-                        // 4. Tabel baris: Diagnosis, Confidence, Status validasi, Perubahan
                         _buildDetailTable(diag, healthy),
 
-                        // 5. Catatan (hanya jika ada)
                         if (entry.note != null && entry.note!.trim().isNotEmpty) ...[
                           const Divider(color: Color(0x7D8E8E8E), height: 1.0),
                           Padding(
@@ -188,7 +149,6 @@ class ExaminationDetailDialog extends StatelessWidget {
                           ),
                         ],
 
-                        // 5b. Penanganan (hanya jika ada)
                         if (entry.treatmentSummary != null &&
                             entry.treatmentSummary!.trim().isNotEmpty) ...[
                           const Divider(color: Color(0x7D8E8E8E), height: 1.0),
@@ -210,19 +170,15 @@ class ExaminationDetailDialog extends StatelessWidget {
 
                         const SizedBox(height: 10.0),
 
-                        // 6. Keterangan pembanding otomatis
                         _buildComparatorHint(),
 
                         const SizedBox(height: 16.0),
 
-                        // 7. Tombol utama: Bandingkan dengan Sebelumnya
                         _PrimaryCompareButton(
                           enabled: canCompare,
                           onPressed: canCompare
                               ? () {
                                   final prev = entry.previousDiagnosis!;
-                                  // prev adalah pemeriksaan lebih lama (Titik A),
-                                  // diag adalah pemeriksaan sekarang (Titik B)
                                   final older = prev.date.isBefore(diag.date)
                                       ? prev.scanId
                                       : diag.scanId;
@@ -258,7 +214,6 @@ class ExaminationDetailDialog extends StatelessWidget {
 
                         const SizedBox(height: 10.0),
 
-                        // 8. Tombol sekunder: Pilih Pembanding Lain
                         _SecondaryPickButton(
                           enabled: canPickOther,
                           onPressed: canPickOther
@@ -297,7 +252,6 @@ class ExaminationDetailDialog extends StatelessWidget {
                 ),
               ),
 
-              // ── FAB ikon dokumen hijau yang menonjol keluar sheet ──────────────
               Positioned(
                 top: 0,
                 child: Container(
@@ -339,14 +293,12 @@ class ExaminationDetailDialog extends StatelessWidget {
     );
   }
 
-  /// Bagian foto pemeriksaan dengan overlay gradien dan label penyakit di kiri bawah.
   Widget _buildPhotoSection(DiagnosisSummary diag, bool healthy) {
     final String? photoPath = diag.photoPath;
 
     Widget imageWidget;
 
     if (photoPath == null || photoPath.isEmpty) {
-      // Placeholder: kotak gelap dengan ikon daun
       imageWidget = Container(
         width: double.infinity,
         height: _photoHeight,
@@ -358,7 +310,6 @@ class ExaminationDetailDialog extends StatelessWidget {
         ),
       );
     } else if (photoPath.startsWith('assets/')) {
-      // Aset Flutter
       imageWidget = Image.asset(
         photoPath,
         width: double.infinity,
@@ -372,7 +323,6 @@ class ExaminationDetailDialog extends StatelessWidget {
         ),
       );
     } else {
-      // File lokal
       imageWidget = Image.file(
         File(photoPath),
         width: double.infinity,
@@ -394,10 +344,8 @@ class ExaminationDetailDialog extends StatelessWidget {
       borderRadius: BorderRadius.circular(_photoRadius),
       child: Stack(
         children: [
-          // Foto atau Placeholder
           imageWidget,
 
-          // Overlay gradien gelap di kiri (agar label terbaca)
           Positioned.fill(
             child: DecoratedBox(
               decoration: BoxDecoration(
@@ -415,7 +363,6 @@ class ExaminationDetailDialog extends StatelessWidget {
             ),
           ),
 
-          // Label penyakit di kiri bawah foto
           Positioned(
             left: 12.0,
             bottom: 10.0,
@@ -441,7 +388,6 @@ class ExaminationDetailDialog extends StatelessWidget {
     );
   }
 
-  /// Tabel baris: Diagnosis, Confidence, Status validasi, Perubahan.
   Widget _buildDetailTable(DiagnosisSummary diag, bool healthy) {
     final rows = <_TableRowData>[
       _TableRowData(
@@ -482,8 +428,6 @@ class ExaminationDetailDialog extends StatelessWidget {
     );
   }
 
-  /// Chip status tren perubahan (Membaik, Memburuk, Tetap, Pemeriksaan pertama).
-  /// KOREKSI: TIDAK mengandung label keparahan.
   Widget _buildTrendChip() {
     if (entry.isFirst) {
       return _StatusChip(
@@ -515,7 +459,6 @@ class ExaminationDetailDialog extends StatelessWidget {
     }
   }
 
-  /// Keterangan pembanding otomatis di bawah tabel.
   Widget _buildComparatorHint() {
     if (entry.previousDiagnosis == null) {
       return const Text(
@@ -555,10 +498,6 @@ class ExaminationDetailDialog extends StatelessWidget {
     );
   }
 }
-
-// ────────────────────────────────────────────────────────────────────────────
-// Helper Internal – TIDAK dipublikasikan ke luar file
-// ────────────────────────────────────────────────────────────────────────────
 
 class _TableRowData {
   final String label;
@@ -649,7 +588,6 @@ class _StatusChip extends StatelessWidget {
   }
 }
 
-/// Tombol utama bergradien hijau "Bandingkan dengan Sebelumnya"
 class _PrimaryCompareButton extends StatelessWidget {
   final bool enabled;
   final VoidCallback? onPressed;
@@ -702,7 +640,6 @@ class _PrimaryCompareButton extends StatelessWidget {
   }
 }
 
-/// Tombol sekunder "Pilih Pembanding Lain"
 class _SecondaryPickButton extends StatelessWidget {
   final bool enabled;
   final VoidCallback? onPressed;

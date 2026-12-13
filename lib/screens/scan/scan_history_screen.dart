@@ -12,18 +12,6 @@ import 'scan_history_detail_screen.dart';
 
 export '../../models/scan_history_model.dart';
 
-/// Halaman Riwayat Pemindaian (Riwayat_Scan) sesuai Desain Figma
-/// Mendukung 2 Tampilan Utama:
-/// 1. Tampilan Hasil Pemindaian (Default / Hasil Ditemukan)
-///    - Header gradient hijau + Search bar floating
-///    - Horizontal Filter Chips: Semua (24), Early Blight (8), Late Blight (5), Daun Sehat (11)
-///    - List card riwayat pemindaian 100px
-/// 2. Tampilan Pencarian Kosong (Empty State / "Riwayat Tidak Ditemukan")
-///    - Tag pencarian aktif (“kata kunci” ✕)
-///    - Dropdown filter: Semua Status ▾, Bulan Ini ▾
-///    - Counter teks: "Menampilkan 0 riwayat pemindaian"
-///    - Card Empty State dengan ikon kaca pembesar, pesan, dan tombol "Reset Filter"
-///    - Card Tips Pencarian Riwayat
 class ScanHistoryScreen extends StatefulWidget {
   final bool isEmbeddedInNav;
 
@@ -61,10 +49,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
   }
 
   void _initDummyData() {
-    // 24 data riwayat pemindaian sesuai angka chip di Figma CSS:
-    // Semua (24) = Early Blight (8) + Late Blight (5) + Daun Sehat (11)
     _allItems = [
-      // 4 Item Utama Sesuai Spesifikasi CSS Figma
       ScanHistoryItem(
         id: 'scan-1',
         title: 'Early Blight (94.2%)',
@@ -110,7 +95,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
         date: DateTime(2026, 9, 20, 11, 0),
       ),
 
-      // Item Tambahan untuk memenuhi total 24 (8 Early Blight, 5 Late Blight, 11 Daun Sehat)
       ScanHistoryItem(
         id: 'scan-5',
         title: 'Early Blight (92.5%)',
@@ -334,8 +318,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     ];
   }
 
-  /// Mengambil daftar riwayat terpadu (data bawaan + data pribadi akun aktif).
-  /// Jika screen dirender standalone tanpa [ScanHistoryProvider], fallback ke daftar pratinjau lokal.
   List<ScanHistoryItem> _combinedItems(BuildContext context) {
     ScanHistoryProvider? historyProvider;
     try {
@@ -354,8 +336,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     }).toList();
   }
 
-  /// Menghitung list data yang telah difilter.
-  /// Jika [applyCategory] bernilai `false`, filter kategori dilewati agar jumlah tiap chip akurat.
   List<ScanHistoryItem> _getFilteredItems(
     List<ScanHistoryItem> source, {
     bool applyCategory = true,
@@ -364,7 +344,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     final now = DateTime.now();
 
     return source.where((item) {
-      // 1. Filter Kategori Tab / Chip
       if (applyCategory && _selectedCategory != 'Semua') {
         final target = _selectedCategory.toLowerCase();
         final disease = item.diseaseName.toLowerCase();
@@ -377,14 +356,12 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
         }
       }
 
-      // 2. Filter Status Dropdown
       if (_selectedStatusFilter != 'Semua Status') {
         if (item.status.toLowerCase() != _selectedStatusFilter.toLowerCase()) {
           return false;
         }
       }
 
-      // 3. Filter Waktu / Periode Dropdown
       if (_selectedPeriodFilter == '7 Hari Terakhir') {
         final cutoff = now.subtract(const Duration(days: 7));
         if (item.date.isBefore(cutoff)) {
@@ -398,7 +375,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
         }
       }
 
-      // 4. Filter Kata Kunci Pencarian (Search Query)
       if (query.isNotEmpty) {
         final matchTitle = item.title.toLowerCase().contains(query);
         final matchPlant = item.plantName.toLowerCase().contains(query);
@@ -442,10 +418,8 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
       backgroundColor: const Color(0xFFF3F5F0),
       body: Column(
         children: [
-          // 1. Header Gradient Hijau & Floating Search Bar
           _buildHeaderWithSearchBar(topInset),
 
-          // 2. Konten Utama
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -463,17 +437,15 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Header Gradient hijau dengan Search Bar floating
   Widget _buildHeaderWithSearchBar(double topInset) {
     final headerContentHeight = topInset + 92;
-    final totalHeaderHeight = headerContentHeight + 24; // 24px ruang untuk separuh search bar
+    final totalHeaderHeight = headerContentHeight + 24;
 
     return SizedBox(
       height: totalHeaderHeight,
       child: Stack(
         clipBehavior: Clip.none,
         children: [
-          // Background Gradient Hijau
           Positioned(
             top: 0,
             left: 0,
@@ -497,7 +469,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Color(0x24002600), // rgba(0, 38, 0, 0.14)
+                    color: Color(0x24002600),
                     blurRadius: 10,
                     offset: Offset(0, 4),
                   ),
@@ -511,7 +483,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                     padding: const EdgeInsets.only(left: 20, right: 20, top: 16),
                     child: Row(
                     children: [
-                      // Tombol Kembali
                       GestureDetector(
                         onTap: () {
                           if (Navigator.of(context).canPop()) {
@@ -535,7 +506,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                       ),
                       const SizedBox(width: 8),
 
-                      // Judul "Riwayat Pemindaian"
                       const Expanded(
                         child: Text(
                           'Riwayat Pemindaian',
@@ -550,7 +520,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                         ),
                       ),
 
-                      // Tombol Filter (Funnel Icon)
                       GestureDetector(
                         onTap: _showFilterBottomSheet,
                         child: Container(
@@ -573,7 +542,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
             ),
           ),
 
-          // Search Bar Floating (342x48, borderRadius 24px)
           Positioned(
             bottom: 0,
             left: 24,
@@ -585,7 +553,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                 borderRadius: BorderRadius.circular(24),
                 boxShadow: const [
                   BoxShadow(
-                    color: Color(0x1F002600), // rgba(0, 38, 0, 0.12)
+                    color: Color(0x1F002600),
                     blurRadius: 10,
                     offset: Offset(0, 3),
                   ),
@@ -644,7 +612,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Tampilan 1: Mode Normal / Hasil Ditemukan
   Widget _buildNormalResultView(
     List<ScanHistoryItem> items,
     List<ScanHistoryItem> categoryBaseItems,
@@ -652,11 +619,9 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Horizontal Filter Chips dengan jumlah dinamis sesuai data aktual
         _buildCategoryChipsRow(categoryBaseItems),
         const SizedBox(height: 14),
 
-        // List Kartu Riwayat Pemindaian (atau keterangan jika filter kosong)
         if (items.isEmpty)
           Container(
             width: double.infinity,
@@ -692,7 +657,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Baris Horizontal Filter Chips dengan hitungan aktual
   Widget _buildCategoryChipsRow(List<ScanHistoryItem> baseItems) {
     final totalCount = baseItems.length;
     final earlyCount = baseItems
@@ -713,7 +677,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
       {'label': 'Daun Sehat ($healthyCount)', 'key': 'Daun Sehat'},
     ];
 
-    // Sertakan kategori penyakit tambahan bila ada hasil scan selain 3 kategori utama
     final extraCounts = <String, int>{};
     for (final item in baseItems) {
       final d = item.diseaseName.trim();
@@ -766,8 +729,8 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                   boxShadow: [
                     BoxShadow(
                       color: isSelected
-                          ? const Color(0x33002600) // rgba(0, 38, 0, 0.20)
-                          : const Color(0x12002600), // rgba(0, 38, 0, 0.07)
+                          ? const Color(0x33002600)
+                          : const Color(0x12002600),
                       blurRadius: isSelected ? 10 : 6,
                       offset: Offset(0, isSelected ? 4 : 2),
                     ),
@@ -792,7 +755,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Kartu Riwayat Pemindaian (disamakan ukuran & proporsinya dengan PlantCardItem)
   Widget _buildScanHistoryCard(ScanHistoryItem item) {
     return GestureDetector(
       onTap: () => _showScanDetailDialog(item),
@@ -804,7 +766,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
           borderRadius: BorderRadius.circular(20),
           boxShadow: const [
             BoxShadow(
-              color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+              color: Color(0x0D002600),
               blurRadius: 6,
               offset: Offset(0, 2),
             ),
@@ -812,7 +774,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
         ),
         child: Row(
           children: [
-            // Foto Daun (72x72, borderRadius 16px — sama dengan Daftar Tanaman)
             Container(
               width: 72,
               height: 72,
@@ -838,13 +799,11 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
             ),
             const SizedBox(width: 12),
 
-            // Informasi Diagnosa
             Expanded(
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
-                  // Judul Penyakit & Akurasi
                   Text(
                     item.title,
                     maxLines: 1,
@@ -858,7 +817,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                   ),
                   const SizedBox(height: 4),
 
-                  // Nama Tanaman
                   Text(
                     item.plantName,
                     maxLines: 1,
@@ -872,7 +830,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                   ),
                   const SizedBox(height: 6),
 
-                  // Waktu Pemindaian
                   Row(
                     children: [
                       const Icon(
@@ -901,7 +858,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
             ),
             const SizedBox(width: 8),
 
-            // Badge Tingkat Keparahan / Status
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
@@ -924,20 +880,17 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Tampilan 2: Mode Pencarian Kosong (Empty State / Riwayat Tidak Ditemukan)
   Widget _buildEmptyStateView() {
     final queryText = _searchController.text.trim();
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        // Baris Filter Chips Pencarian Aktif & Dropdown Sesuai Screenshot Kanan
         SingleChildScrollView(
           scrollDirection: Axis.horizontal,
           physics: const BouncingScrollPhysics(),
           child: Row(
             children: [
-              // Pill 1: Tag Kata Kunci Aktif (“query” ✕)
               Container(
                 height: 32,
                 padding: const EdgeInsets.only(left: 12, right: 8),
@@ -980,14 +933,12 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
               ),
               const SizedBox(width: 8),
 
-              // Pill 2: Dropdown Status ▾
               _buildDropdownPill(
                 label: _selectedStatusFilter,
                 onTap: _showStatusDropdownModal,
               ),
               const SizedBox(width: 8),
 
-              // Pill 3: Dropdown Periode ▾
               _buildDropdownPill(
                 label: _selectedPeriodFilter,
                 onTap: _showPeriodDropdownModal,
@@ -997,7 +948,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Counter Teks: "Menampilkan 0 riwayat pemindaian"
         const Text(
           'Menampilkan 0 riwayat pemindaian',
           style: TextStyle(
@@ -1009,7 +959,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
         ),
         const SizedBox(height: 14),
 
-        // Card Putih: "Riwayat Tidak Ditemukan"
         Container(
           width: double.infinity,
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 28),
@@ -1018,7 +967,7 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
             borderRadius: BorderRadius.circular(22),
             boxShadow: const [
               BoxShadow(
-                color: Color(0x17002600), // rgba(0, 38, 0, 0.09)
+                color: Color(0x17002600),
                 blurRadius: 14,
                 offset: Offset(0, 4),
               ),
@@ -1027,7 +976,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              // Ilustrasi Kaca Pembesar & Dokumen
               Container(
                 width: 68,
                 height: 68,
@@ -1070,7 +1018,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
               ),
               const SizedBox(height: 18),
 
-              // Judul: Riwayat Tidak Ditemukan
               const Text(
                 'Riwayat Tidak Ditemukan',
                 style: TextStyle(
@@ -1082,7 +1029,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
               ),
               const SizedBox(height: 8),
 
-              // Penjelasan
               Text(
                 'Tidak ada hasil scan dengan kata kunci "$queryText".\nCoba periksa ejaan atau ubah filter pencarian Anda.',
                 textAlign: TextAlign.center,
@@ -1096,7 +1042,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
               ),
               const SizedBox(height: 20),
 
-              // Tombol Reset Filter
               OutlinedButton(
                 onPressed: _resetAllFilters,
                 style: OutlinedButton.styleFrom(
@@ -1121,7 +1066,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
         ),
         const SizedBox(height: 16),
 
-        // Card Tips Pencarian Riwayat Sesuai Screenshot
         Container(
           width: double.infinity,
           padding: const EdgeInsets.all(16),
@@ -1168,7 +1112,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Tombol Dropdown Pill (Putih, border halus)
   Widget _buildDropdownPill({
     required String label,
     required VoidCallback onTap,
@@ -1213,7 +1156,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Modal Pemilihan Dropdown Status
   void _showStatusDropdownModal() {
     final statusList = ['Semua Status', 'Sehat', 'Sedang', 'Parah'];
 
@@ -1282,7 +1224,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Modal Pemilihan Dropdown Waktu / Periode
   void _showPeriodDropdownModal() {
     final periodList = ['Bulan Ini', 'Semua Waktu', '7 Hari Terakhir', 'Bulan Lalu'];
 
@@ -1351,7 +1292,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Modal Filter Komprehensif (Header Funnel Icon)
   void _showFilterBottomSheet() {
     showModalBottomSheet(
       context: context,
@@ -1421,7 +1361,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                     ),
                     const SizedBox(height: 16),
 
-                    // Opsi Kategori Penyakit
                     const Text(
                       'Kategori Penyakit:',
                       style: TextStyle(
@@ -1477,7 +1416,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                     const Divider(color: Color(0xFFE5E7EB)),
                     const SizedBox(height: 12),
 
-                    // Opsi Status
                     const Text(
                       'Tingkat Keparahan / Status:',
                       style: TextStyle(
@@ -1531,7 +1469,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                     ),
                     const SizedBox(height: 20),
 
-                    // Tombol Aksi Filter
                     Row(
                       children: [
                         Expanded(
@@ -1594,7 +1531,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
     );
   }
 
-  /// Dialog Detail Item Riwayat
   void _showScanDetailDialog(ScanHistoryItem item) {
     showModalBottomSheet(
       context: context,
@@ -1721,7 +1657,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
                 child: OutlinedButton(
                   onPressed: () {
                     Navigator.pop(ctx);
-                    // Coba navigasi ke PlantDetailScreen jika tanaman ada
                     final plantProvider =
                         Provider.of<PlantProvider>(context, listen: false);
                     final matchedPlant = plantProvider.plants.firstWhere(
@@ -1770,7 +1705,6 @@ class _ScanHistoryScreenState extends State<ScanHistoryScreen> {
 
 }
 
-/// Helper Bullet Text untuk Tips Card
 class _BulletText extends StatelessWidget {
   final String text;
 

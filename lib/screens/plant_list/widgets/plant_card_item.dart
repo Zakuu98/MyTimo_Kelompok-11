@@ -2,15 +2,13 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../../models/plant_model.dart';
 import '../../../providers/plant_provider.dart';
+import '../../../providers/scan_history_provider.dart';
 import '../../../widgets/app_success_dialog.dart';
 import '../../../widgets/delete_plant_dialog.dart';
 import '../../../widgets/stored_image.dart';
 import '../edit_plant_screen.dart';
 import '../plant_detail_screen.dart';
 
-/// Kartu Tanaman sesuai Desain Figma Frame: plant_list
-/// Menampilkan foto tanaman, nama, varietas & HST, lokasi dengan ikon pin hijau,
-/// serta badge diagnosis status (Early Blight, Sehat, Late Blight).
 class PlantCardItem extends StatelessWidget {
   final PlantModel plant;
   final VoidCallback? onTap;
@@ -52,6 +50,20 @@ class PlantCardItem extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    String displayImagePath =
+        plant.status.toLowerCase() == 'belum dipindai' ? '' : plant.imagePath;
+    try {
+      final scans = context.watch<ScanHistoryProvider>().getScansForPlant(
+            plantId: plant.id,
+            plantName: plant.name,
+          );
+      if (scans.isEmpty || plant.status.toLowerCase() == 'belum dipindai') {
+        displayImagePath = '';
+      } else if (scans.first.imageAsset.isNotEmpty) {
+        displayImagePath = scans.first.imageAsset;
+      }
+    } catch (_) {}
+
     return Container(
       margin: const EdgeInsets.symmetric(horizontal: 20),
       decoration: BoxDecoration(
@@ -59,7 +71,7 @@ class PlantCardItem extends StatelessWidget {
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+            color: Color(0x0D002600),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -77,13 +89,12 @@ class PlantCardItem extends StatelessWidget {
             child: Row(
               crossAxisAlignment: CrossAxisAlignment.center,
               children: [
-                // 1. Foto Thumbnail Tanaman (72x72)
                 ClipRRect(
                   borderRadius: BorderRadius.circular(16),
                   child: SizedBox(
                     width: 72,
                     height: 72,
-                    child: plant.imagePath.isEmpty
+                    child: displayImagePath.isEmpty
                         ? Container(
                             color: const Color(0xFFEAF9E7),
                             child: const Icon(
@@ -93,7 +104,7 @@ class PlantCardItem extends StatelessWidget {
                             ),
                           )
                         : StoredImage(
-                            path: plant.imagePath,
+                            path: displayImagePath,
                             fit: BoxFit.cover,
                             errorBuilder: (context, error, stackTrace) =>
                                 Container(
@@ -109,13 +120,11 @@ class PlantCardItem extends StatelessWidget {
                 ),
                 const SizedBox(width: 12),
 
-                // 2. Info Tanaman (Nama, Varietas & HST, Lokasi)
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     mainAxisSize: MainAxisSize.min,
                     children: [
-                      // Header baris nama & badge status
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
@@ -157,7 +166,6 @@ class PlantCardItem extends StatelessWidget {
                           ),
                           const SizedBox(width: 8),
 
-                          // Badge Diagnosis Status
                           Container(
                             padding: const EdgeInsets.symmetric(
                               horizontal: 8,
@@ -181,7 +189,6 @@ class PlantCardItem extends StatelessWidget {
                       ),
                       const SizedBox(height: 4),
 
-                      // Varietas & HST (misal: "Cherry Tropis • 63 HST")
                       Text(
                         '${plant.variety} • ${plant.hst} HST',
                         maxLines: 1,
@@ -195,7 +202,6 @@ class PlantCardItem extends StatelessWidget {
                       ),
                       const SizedBox(height: 6),
 
-                      // Lokasi Tanaman (Ikon Pin Hijau + Teks)
                       Row(
                         children: [
                           const Icon(
@@ -254,7 +260,6 @@ class PlantCardItem extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // Handle bar
               Center(
                 child: Container(
                   width: 40,
@@ -267,7 +272,6 @@ class PlantCardItem extends StatelessWidget {
               ),
               const SizedBox(height: 16),
 
-              // Detail Header
               Row(
                 children: [
                   ClipRRect(
@@ -330,7 +334,6 @@ class PlantCardItem extends StatelessWidget {
               const Divider(color: Color(0xFFF3EDED)),
               const SizedBox(height: 12),
 
-              // Info Baris Lokasi & Status
               _buildDetailInfoRow(
                 icon: Icons.location_on_outlined,
                 iconColor: const Color(0xFF389D33),
@@ -353,7 +356,6 @@ class PlantCardItem extends StatelessWidget {
               ),
               const SizedBox(height: 20),
 
-              // Tombol Aksi: Hapus Tanaman, Edit Tanaman, Tutup
               Row(
                 children: [
                   Expanded(

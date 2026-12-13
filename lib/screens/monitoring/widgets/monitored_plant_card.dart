@@ -4,16 +4,6 @@ import '../../../widgets/stored_image.dart';
 import '../models/plant_summary.dart';
 import '../monitoring_constants.dart';
 
-/// Kartu Tanaman yang Sedang Dipantau (Group 11 pada Figma 27_Belum_Ada_Pemeriksaan)
-///
-/// Spesifikasi visual Figma:
-/// - Ukuran: lebar 342px, tinggi 84px, radius 24px, latar #FFFFFF
-/// - Bayangan: 0 4 14 rgba(0, 38, 0, 0.09)
-/// - Foto tanaman: 60x60px, radius 16px di kiri (placeholder jika photoPath null)
-/// - Label: 'TANAMAN YANG DIPANTAU', Inter 700, 10px, warna #8E8E8E
-/// - Nama: e.g. 'Tomat Cherry Blok A', Inter 700, 15px, warna #000000
-/// - Chevron icon: 18px warna #8E8E8E untuk memicu dropdown tepat di bawah kartu
-/// - Badge: 'Aktif Pantau', lebar 81px, tinggi 22px, radius 11px, latar #C5F3C1, teks #178401
 class MonitoredPlantCard extends StatelessWidget {
   final PlantSummary plant;
   final bool isDropdownOpen;
@@ -54,7 +44,6 @@ class MonitoredPlantCard extends StatelessWidget {
               child: Row(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // 1. Foto Tanaman (60x60px, radius 16px) dengan Fallback Placeholder
                   ClipRRect(
                     borderRadius: BorderRadius.circular(
                       MonitoringConstants.plantImageRadius,
@@ -74,13 +63,11 @@ class MonitoredPlantCard extends StatelessWidget {
 
                   const SizedBox(width: 12.0),
 
-                  // 2. Info Tanaman & Badge Aktif Pantau
                   Expanded(
                     child: SizedBox(
                       height: MonitoringConstants.plantImageSize,
                       child: Stack(
                         children: [
-                          // Label & Nama Tanaman (diberi batas kanan aman agar tidak tertimpa chip atau panah)
                           Positioned(
                             left: 0,
                             top: 0,
@@ -118,7 +105,6 @@ class MonitoredPlantCard extends StatelessWidget {
                             ),
                           ),
 
-                          // Ikon Panah Dropdown di tengah vertikal kartu (bukan menempel di pojok atas)
                           Positioned(
                             right: 0,
                             top: 0,
@@ -137,7 +123,6 @@ class MonitoredPlantCard extends StatelessWidget {
                             ),
                           ),
 
-                          // Badge "Aktif Pantau" di Pojok Kanan Bawah (Sesuai Figma)
                           Positioned(
                             right: 0,
                             bottom: 0,
@@ -174,7 +159,6 @@ class MonitoredPlantCard extends StatelessWidget {
     );
   }
 
-  /// Placeholder foto tanaman jika Anggota 1 belum menyediakan foto lokal
   Widget _buildImageFallback() {
     return Container(
       color: AppColors.primaryGreenSoft,
@@ -188,8 +172,6 @@ class MonitoredPlantCard extends StatelessWidget {
   }
 }
 
-/// Menu Dropdown Terbuka Tepat di Bawah Kartu Tanaman
-/// Menampilkan daftar tanaman terdaftar, jumlah pemeriksaan, dan menandai tanaman aktif.
 class MonitoredPlantDropdownMenu extends StatelessWidget {
   final List<PlantSummary> plants;
   final PlantSummary selectedPlant;
@@ -209,24 +191,30 @@ class MonitoredPlantDropdownMenu extends StatelessWidget {
         constraints: const BoxConstraints(
           maxWidth: MonitoringConstants.plantCardWidth,
         ),
-        child: Container(
-          width: double.infinity,
-          decoration: BoxDecoration(
-            color: AppColors.surface,
-            borderRadius: BorderRadius.circular(16.0),
-            border: Border.all(
-              color: MonitoringConstants.emptyCardBorder,
-              width: 1.0,
-            ),
-            boxShadow: const [
-              BoxShadow(
-                color: Color.fromRGBO(0, 38, 0, 0.16),
-                offset: Offset(0, 8),
-                blurRadius: 20,
+        child: Material(
+          color: AppColors.surface,
+          borderRadius: BorderRadius.circular(16.0),
+          child: GestureDetector(
+            behavior: HitTestBehavior.opaque,
+            onTap: () {},
+            child: Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: AppColors.surface,
+                borderRadius: BorderRadius.circular(16.0),
+                border: Border.all(
+                  color: MonitoringConstants.emptyCardBorder,
+                  width: 1.0,
+                ),
+                boxShadow: const [
+                  BoxShadow(
+                    color: Color.fromRGBO(0, 38, 0, 0.16),
+                    offset: Offset(0, 8),
+                    blurRadius: 20,
+                  ),
+                ],
               ),
-            ],
-          ),
-          padding: const EdgeInsets.symmetric(vertical: 8.0),
+              padding: const EdgeInsets.symmetric(vertical: 8.0),
           child: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
@@ -265,7 +253,6 @@ class MonitoredPlantDropdownMenu extends StatelessWidget {
                           ),
                           child: Row(
                             children: [
-                              // Thumbnail atau Placeholder
                               ClipRRect(
                                 borderRadius: BorderRadius.circular(8.0),
                                 child: SizedBox(
@@ -283,7 +270,6 @@ class MonitoredPlantDropdownMenu extends StatelessWidget {
                               ),
                               const SizedBox(width: 12.0),
 
-                              // Nama Tanaman & Keterangan Pemeriksaan
                               Expanded(
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
@@ -317,7 +303,6 @@ class MonitoredPlantDropdownMenu extends StatelessWidget {
                                 ),
                               ),
 
-                              // Checkmark jika terpilih
                               if (isSelected)
                                 const Icon(
                                   Icons.check_circle_rounded,
@@ -333,6 +318,8 @@ class MonitoredPlantDropdownMenu extends StatelessWidget {
                 ),
               ),
             ],
+          ),
+            ),
           ),
         ),
       ),

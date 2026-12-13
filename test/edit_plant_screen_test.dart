@@ -81,18 +81,15 @@ void main() {
       await tester.pumpWidget(buildTestableEditPlantScreen());
       await tester.pumpAndSettle();
 
-      // 1. Header elements
       expect(find.text('Edit Tanaman'), findsOneWidget);
       expect(find.byIcon(Icons.arrow_back_rounded), findsOneWidget);
 
-      // 2. Field Labels
       expect(find.text('Nama Tanaman / Blok *'), findsOneWidget);
       expect(find.text('Varietas'), findsOneWidget);
       expect(find.text('Tanggal Tanam *'), findsOneWidget);
       expect(find.text('Lokasi / Keterangan *'), findsOneWidget);
       expect(find.text('Catatan Pemulihan'), findsOneWidget);
 
-      // 3. Pre-filled field values matching Figma mockup
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       expect(find.text('Cherry Tropis'), findsOneWidget);
       expect(find.text('05 Agustus 2026'), findsOneWidget);
@@ -102,10 +99,8 @@ void main() {
         findsOneWidget,
       );
 
-      // 4. Save Button
       expect(find.text('Perbarui Data Tanaman'), findsOneWidget);
 
-      // 5. Bottom Navigation Bar elements
       expect(find.text('Beranda'), findsOneWidget);
       expect(find.text('Tanaman'), findsOneWidget);
       expect(find.text('Pindai'), findsOneWidget);
@@ -139,17 +134,14 @@ void main() {
       await tester.pumpWidget(buildTestableEditPlantScreen());
       await tester.pumpAndSettle();
 
-      // Clear the required name field
       await tester.enterText(find.byType(TextFormField).at(0), '');
       await tester.pumpAndSettle();
 
-      // Tap Perbarui Data Tanaman
       await tester.ensureVisible(find.text('Perbarui Data Tanaman'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Perbarui Data Tanaman'));
       await tester.pumpAndSettle();
 
-      // Expect error SnackBar
       expect(
         find.text('Semua kolom bertanda bintang (*) wajib diisi!'),
         findsOneWidget,
@@ -166,21 +158,17 @@ void main() {
       await tester.pumpWidget(buildTestablePlantListFlow());
       await tester.pumpAndSettle();
 
-      // 1. In PlantListScreen, tap the first card (Tomat Cherry Blok A) to go to PlantDetailScreen
       expect(find.text('Tomat Cherry Blok A'), findsOneWidget);
       await tester.tap(find.text('Tomat Cherry Blok A'));
       await tester.pumpAndSettle();
 
-      // Verify on PlantDetailScreen, then tap Edit icon button
       expect(find.byIcon(Icons.edit_outlined), findsOneWidget);
       await tester.tap(find.byIcon(Icons.edit_outlined));
       await tester.pumpAndSettle();
 
-      // Verify navigated to EditPlantScreen
       expect(find.text('Edit Tanaman'), findsOneWidget);
       expect(find.text('Perbarui Data Tanaman'), findsOneWidget);
 
-      // 2. Modify plant name and location
       await tester.enterText(
         find.byType(TextFormField).at(0),
         'Tomat Cherry Blok A (Revisi)',
@@ -191,31 +179,25 @@ void main() {
       );
       await tester.pumpAndSettle();
 
-      // 3. Tap Perbarui Data Tanaman
       await tester.ensureVisible(find.text('Perbarui Data Tanaman'));
       await tester.pumpAndSettle();
       await tester.tap(find.text('Perbarui Data Tanaman'));
       await tester.pumpAndSettle();
 
-      // 4. Verify pop-up success dialog appears
       expect(find.text('Data Tanaman Berhasil Diperbarui!'), findsOneWidget);
       expect(
         find.textContaining('Tomat Cherry Blok A (Revisi)'),
         findsWidgets,
       );
 
-      // Dismiss popup dialog
       await tester.tap(find.text('Lihat Daftar Tanaman'));
       await tester.pumpAndSettle();
 
-      // 5. Back on PlantDetailScreen, verify updated title
       expect(find.text('Tomat Cherry Blok A (Revisi)'), findsOneWidget);
 
-      // Return to PlantListScreen
       await tester.tap(find.byIcon(Icons.arrow_back_rounded));
       await tester.pumpAndSettle();
 
-      // Verify back on PlantListScreen with updated data
       expect(find.text('Daftar Tanaman'), findsOneWidget);
       expect(find.text('Tomat Cherry Blok A (Revisi)'), findsOneWidget);
       expect(find.text('Greenhouse 1 • Rak C1'), findsOneWidget);

@@ -4,16 +4,6 @@ import '../../providers/scan_history_provider.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'scan_history_screen.dart';
 
-/// Halaman Ubah Catatan Riwayat sesuai Desain Figma Frame: edit_catatan_riwayat
-/// Menampilkan:
-/// - Header gradient hijau dengan tombol back & judul "Ubah Catatan Riwayat"
-/// - Kolom 1: "Tanaman" (Disabled/Read-only, teks "Terkunci" dihilangkan sesuai permintaan user)
-/// - Kolom 2: "Tanggal Pemeriksaan *" (Input / date picker dengan border coral #DF4B2C)
-/// - Kolom 3: "Pemeriksaan terkait (opsional)" (Dropdown / picker riwayat scan)
-/// - Kolom 4: "Lokasi / Keterangan *" (Input teks lokasi tanaman)
-/// - Kolom 5: "Catatan Awal" (Multiline textarea)
-/// - Tombol: "Simpan Data Tanaman" (Gradien hijau #389D33 -> #178401)
-/// - Custom BottomNavBar dengan tab Riwayat aktif
 class EditScanNoteScreen extends StatefulWidget {
   final ScanHistoryItem? item;
   final String? plantName;
@@ -36,7 +26,6 @@ class EditScanNoteScreen extends StatefulWidget {
   State<EditScanNoteScreen> createState() => _EditScanNoteScreenState();
 }
 
-/// Alias typedef agar sesuai dengan penamaan Figma Frame
 typedef EditCatatanRiwayatScreen = EditScanNoteScreen;
 
 class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
@@ -54,25 +43,20 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     super.initState();
     final item = widget.item;
 
-    // Kolom 1: Nama Tanaman (Terkunci / Read-only)
     _plantName = widget.plantName ?? item?.plantName ?? 'Tomat Cherry Blok A';
 
-    // Kolom 2: Tanggal Pemeriksaan *
     _dateController = TextEditingController(
       text: widget.initialDate ?? '11 November 2026',
     );
 
-    // Kolom 3: Pemeriksaan terkait (opsional)
     _relatedInspectionController = TextEditingController(
       text: widget.initialRelatedInspection ?? '',
     );
 
-    // Kolom 4: Lokasi / Keterangan *
     _locationController = TextEditingController(
       text: widget.initialLocation ?? 'Lahan Timur - Bedeng 02',
     );
 
-    // Kolom 5: Catatan Awal
     _notesController = TextEditingController(
       text: widget.initialNotes ??
           'Bibit semai 25 hari, media tanah kompos organik.',
@@ -96,10 +80,8 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
       backgroundColor: const Color(0xFFF3F5F0),
       body: Column(
         children: [
-          // 1. Header Gradient Hijau
           _buildHeader(topInset),
 
-          // 2. Konten Formulir Scrollable (Bebas Overflow di Layar Kompak)
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -109,37 +91,31 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Field 1: Tanaman (Disabled / Read-only, tulisan "Terkunci" dihilangkan)
                     _buildFieldLabel('Tanaman'),
                     const SizedBox(height: 8),
                     _buildDisabledPlantField(),
                     const SizedBox(height: 16),
 
-                    // Field 2: Tanggal Pemeriksaan *
                     _buildFieldLabel('Tanggal Pemeriksaan *'),
                     const SizedBox(height: 8),
                     _buildDateField(),
                     const SizedBox(height: 16),
 
-                    // Field 3: Pemeriksaan terkait (opsional)
                     _buildFieldLabel('Pemeriksaan terkait (opsional)'),
                     const SizedBox(height: 8),
                     _buildRelatedInspectionField(),
                     const SizedBox(height: 16),
 
-                    // Field 4: Lokasi / Keterangan *
                     _buildFieldLabel('Lokasi / Keterangan *'),
                     const SizedBox(height: 8),
                     _buildLocationField(),
                     const SizedBox(height: 16),
 
-                    // Field 5: Catatan Awal
                     _buildFieldLabel('Catatan Awal'),
                     const SizedBox(height: 8),
                     _buildNotesField(),
                     const SizedBox(height: 24),
 
-                    // Tombol: Simpan Data Tanaman
                     _buildSaveButton(),
                     const SizedBox(height: 24),
                   ],
@@ -153,8 +129,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     );
   }
 
-  /// Header Gradient hijau sesuai CSS Figma Frame: edit_catatan_riwayat
-  /// linear-gradient(180deg, #599151 0%, #2C961B 55%, #6FBD5F 100%)
   Widget _buildHeader(double topInset) {
     return Container(
       width: double.infinity,
@@ -175,7 +149,7 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x24002600), // rgba(0, 38, 0, 0.14)
+            color: Color(0x24002600),
             blurRadius: 10,
             offset: Offset(0, 4),
           ),
@@ -187,7 +161,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
           padding: const EdgeInsets.only(left: 20, right: 24, top: 12, bottom: 20),
           child: Row(
             children: [
-              // Tombol Kembali
               GestureDetector(
                 onTap: () => Navigator.of(context).maybePop(),
                 child: Container(
@@ -204,7 +177,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
               ),
               const SizedBox(width: 8),
 
-              // Judul Halaman "Ubah Catatan Riwayat"
               const Expanded(
                 child: Text(
                   'Ubah Catatan Riwayat',
@@ -225,7 +197,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     );
   }
 
-  /// Label Field Form
   Widget _buildFieldLabel(String text) {
     return Text(
       text,
@@ -238,18 +209,17 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     );
   }
 
-  /// Field 1: Kolom Nama Tanaman (Disabled/Read-only, TANPA tulisan Terkunci)
   Widget _buildDisabledPlantField() {
     return Container(
       width: double.infinity,
       height: 50,
       padding: const EdgeInsets.symmetric(horizontal: 16),
       decoration: BoxDecoration(
-        color: const Color(0x5E8E8E8E), // rgba(142, 142, 142, 0.37)
+        color: const Color(0x5E8E8E8E),
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+            color: Color(0x0D002600),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -257,7 +227,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
       ),
       child: Row(
         children: [
-          // Icon Sprout / Tunas
           Image.asset(
             'assets/custom_assets/icons/ic_sprout.png',
             width: 18,
@@ -271,7 +240,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
           ),
           const SizedBox(width: 10),
 
-          // Teks Nama Tanaman (Read-only, tidak dapat diubah)
           Expanded(
             child: Text(
               _plantName,
@@ -285,13 +253,11 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
               ),
             ),
           ),
-          // Tulisan "Terkunci" telah dihilangkan sesuai permintaan user
         ],
       ),
     );
   }
 
-  /// Field 2: Tanggal Pemeriksaan * (Box border #DF4B2C, icon kalender, chevron)
   Widget _buildDateField() {
     final hasError = _submittedOnce && _dateController.text.trim().isEmpty;
 
@@ -321,7 +287,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
             ),
             child: Row(
               children: [
-                // Icon Kalender
                 Image.asset(
                   'assets/custom_assets/icons/ic_calendar.png',
                   width: 18,
@@ -335,7 +300,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
                 ),
                 const SizedBox(width: 10),
 
-                // Teks Tanggal
                 Expanded(
                   child: Text(
                     _dateController.text.isNotEmpty
@@ -352,10 +316,10 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
                   ),
                 ),
 
-                // Icon Chevron Down
+                const SizedBox(width: 8),
                 const Icon(
                   Icons.keyboard_arrow_down_rounded,
-                  size: 20,
+                  size: 22,
                   color: Color(0xFF8E8E8E),
                 ),
               ],
@@ -378,7 +342,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     );
   }
 
-  /// Date Picker Handler
   Future<void> _pickDate() async {
     final now = DateTime.now();
     final picked = await showDatePicker(
@@ -422,7 +385,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     }
   }
 
-  /// Field 3: Pemeriksaan terkait (opsional)
   Widget _buildRelatedInspectionField() {
     return GestureDetector(
       onTap: _showRelatedInspectionPicker,
@@ -444,7 +406,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
         ),
         child: Row(
           children: [
-            // Icon Kalender / Pemeriksaan
             Image.asset(
               'assets/custom_assets/icons/ic_calendar.png',
               width: 18,
@@ -458,7 +419,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
             ),
             const SizedBox(width: 10),
 
-            // Teks Placeholder / Value
             Expanded(
               child: Text(
                 _relatedInspectionController.text.isNotEmpty
@@ -472,15 +432,15 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
                   fontSize: 14,
                   color: _relatedInspectionController.text.isNotEmpty
                       ? Colors.black
-                      : const Color(0x7A000000), // rgba(0, 0, 0, 0.48)
+                      : const Color(0x7A000000),
                 ),
               ),
             ),
 
-            // Icon Chevron Down
+            const SizedBox(width: 8),
             const Icon(
               Icons.keyboard_arrow_down_rounded,
-              size: 20,
+              size: 22,
               color: Color(0xFF8E8E8E),
             ),
           ],
@@ -489,7 +449,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     );
   }
 
-  /// BottomSheet opsi pemeriksaan terkait
   void _showRelatedInspectionPicker() {
     showModalBottomSheet(
       context: context,
@@ -552,7 +511,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     );
   }
 
-  /// Field 4: Lokasi / Keterangan *
   Widget _buildLocationField() {
     final hasError = _submittedOnce && _locationController.text.trim().isEmpty;
 
@@ -580,7 +538,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
           ),
           child: Row(
             children: [
-              // Icon Pin Lokasi
               Image.asset(
                 'assets/custom_assets/icons/ic_pin_outline.png',
                 width: 18,
@@ -594,7 +551,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
               ),
               const SizedBox(width: 10),
 
-              // Input Lokasi
               Expanded(
                 child: TextField(
                   controller: _locationController,
@@ -636,7 +592,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     );
   }
 
-  /// Field 5: Catatan Awal (Multiline Textarea 342x95px)
   Widget _buildNotesField() {
     final hasError = _submittedOnce && _notesController.text.trim().isEmpty;
 
@@ -701,7 +656,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     );
   }
 
-  /// Tombol: "Simpan Data Tanaman" (342x54px, Gradien Hijau #389D33 -> #178401)
   Widget _buildSaveButton() {
     return Container(
       width: double.infinity,
@@ -715,7 +669,7 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x38002600), // rgba(0, 38, 0, 0.22)
+            color: Color(0x38002600),
             blurRadius: 14,
             offset: Offset(0, 6),
           ),
@@ -743,7 +697,6 @@ class _EditScanNoteScreenState extends State<EditScanNoteScreen> {
     );
   }
 
-  /// Aksi Simpan Catatan Riwayat
   void _onSave() {
     setState(() => _submittedOnce = true);
 

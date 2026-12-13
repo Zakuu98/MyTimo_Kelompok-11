@@ -3,16 +3,6 @@ import '../../../theme/app_colors.dart';
 import '../../../theme/app_sizes.dart';
 import '../monitoring_constants.dart';
 
-/// Konten Empty State untuk kondisi "27_Belum_Ada_Pemeriksaan"
-///
-/// Spesifikasi Visual (Figma CSS canvas 390x844):
-/// - Kontainer kartu putih: lebar 342px, radius 24px, border #E5E7EB
-/// - Logo scan kotak: 68x68px, radius 20px, gradien horizontal #DF4B2C -> #E89746,
-///   bayangan 0 6 14 rgba(0, 38, 0, 0.3), ikon scan putih 36px
-/// - Judul: 'Belum ada pemeriksaan', Inter 700, 16px, #111827
-/// - Deskripsi: '[Nama Tanaman] belum pernah dipindai. Lakukan pemindaian dan simpan hasil diagnosis untuk mulai memantau perkembangan.'
-///   Inter 400, 12px, #6B7280 (Auto-wrap tanpa '\n')
-/// - Tombol: 'Pindai Tanaman', lebar 214px, tinggi 46px, radius pil, hijau #2D7A42
 class MonitoringNoExaminationState extends StatelessWidget {
   final String plantName;
   final VoidCallback onScanPressed;
@@ -50,7 +40,6 @@ class MonitoringNoExaminationState extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              // 1. Logo Kotak Scan (68x68px)
               Container(
                 width: MonitoringConstants.scanLogoBoxSize,
                 height: MonitoringConstants.scanLogoBoxSize,
@@ -71,7 +60,6 @@ class MonitoringNoExaminationState extends StatelessWidget {
 
               const SizedBox(height: AppSizes.p20),
 
-              // 2. Judul Empty State
               const Text(
                 'Belum ada pemeriksaan',
                 textAlign: TextAlign.center,
@@ -86,7 +74,6 @@ class MonitoringNoExaminationState extends StatelessWidget {
 
               const SizedBox(height: AppSizes.p8),
 
-              // 3. Deskripsi Dinamis (Nama Tanaman + Auto-wrap)
               Text(
                 '$plantName belum pernah dipindai. Lakukan pemindaian dan simpan hasil diagnosis untuk mulai memantau perkembangan.',
                 textAlign: TextAlign.center,
@@ -101,7 +88,6 @@ class MonitoringNoExaminationState extends StatelessWidget {
 
               const SizedBox(height: AppSizes.p24),
 
-              // 4. Tombol Utama "Pindai Tanaman"
               SizedBox(
                 width: MonitoringConstants.actionButtonWidth,
                 height: MonitoringConstants.actionButtonHeight,

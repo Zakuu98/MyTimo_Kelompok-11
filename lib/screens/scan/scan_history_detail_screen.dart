@@ -8,15 +8,6 @@ import '../../widgets/stored_image.dart';
 import 'edit_scan_note_screen.dart';
 import 'scan_history_screen.dart';
 
-/// Halaman Detail Riwayat Pemindaian sesuai Desain Figma Frame: Detail_Riwayat_Scan
-/// Menampilkan:
-/// - Header gradient hijau dengan tombol back & judul "Detail Riwayat Pemindaian"
-/// - Box Foto Scan 342x168px dengan 4 corner bracket putih
-/// - Card Tanaman & Waktu + Status Diagnosa
-/// - Input Catatan Riwayat (Dapat Diedit)
-/// - Tombol "Simpan Perubahan Catatan" (Gradien Hijau)
-/// - Tombol "Hapus Riwayat Scan Ini" (Aksen Merah/Pink)
-/// - Custom BottomNavBar dengan tab Riwayat aktif
 class ScanHistoryDetailScreen extends StatefulWidget {
   final ScanHistoryItem? item;
   final String? imagePath;
@@ -109,10 +100,8 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
       backgroundColor: const Color(0xFFF3F5F0),
       body: Column(
         children: [
-          // 1. Header Gradient Hijau
           _buildHeader(topInset),
 
-          // 2. Konten Utama Scrollable (Bebas Overflow di Layar Kompak)
           Expanded(
             child: SingleChildScrollView(
               physics: const BouncingScrollPhysics(),
@@ -120,15 +109,12 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  // Foto Scan dengan 4 Corner Brackets
                   _buildScanPhotoCard(),
                   const SizedBox(height: 12),
 
-                  // Card Tanaman & Waktu + Diagnosa
                   _buildPlantTimeDiagnosisCard(),
                   const SizedBox(height: 16),
 
-                  // Label: Catatan Riwayat + Tombol Ubah ke Halaman Ubah Catatan Riwayat
                   Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -182,15 +168,12 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
                   ),
                   const SizedBox(height: 8),
 
-                  // Input Catatan Riwayat (Dapat Diedit)
                   _buildNotesInputContainer(),
                   const SizedBox(height: 20),
 
-                  // Tombol: Simpan Perubahan Catatan
                   _buildSaveButton(),
                   const SizedBox(height: 12),
 
-                  // Tombol: Hapus Riwayat Scan Ini
                   _buildDeleteButton(),
                   const SizedBox(height: 16),
                 ],
@@ -203,8 +186,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
     );
   }
 
-  /// Header Gradient hijau sesuai CSS Figma Frame: Detail_Riwayat_Scan
-  /// linear-gradient(180deg, #599151 0%, #2C961B 55%, #6FBD5F 100%)
   Widget _buildHeader(double topInset) {
     return Container(
       width: double.infinity,
@@ -225,7 +206,7 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: Color(0x24002600), // rgba(0, 38, 0, 0.14)
+            color: Color(0x24002600),
             blurRadius: 10,
             offset: Offset(0, 4),
           ),
@@ -237,7 +218,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
           padding: const EdgeInsets.only(left: 20, right: 24, top: 12, bottom: 20),
           child: Row(
             children: [
-              // Tombol Kembali
               GestureDetector(
                 onTap: () => Navigator.of(context).maybePop(),
                 child: Container(
@@ -254,7 +234,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
               ),
               const SizedBox(width: 8),
 
-              // Judul Halaman "Detail Riwayat Pemindaian"
               const Expanded(
                 child: Text(
                   'Detail Riwayat Pemindaian',
@@ -269,7 +248,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
                 ),
               ),
 
-              // Ikon Tempat Sampah (Figma: icon/trash di header)
               GestureDetector(
                 onTap: _showDeleteConfirmationDialog,
                 child: Container(
@@ -291,7 +269,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
     );
   }
 
-  /// Card Foto Scan Daun dengan 4 Corner Brackets Putih (342x168px)
   Widget _buildScanPhotoCard() {
     return Container(
       width: double.infinity,
@@ -311,7 +288,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
       child: Stack(
         fit: StackFit.expand,
         children: [
-          // Gambar Daun Scan
           StoredImage(
             path: _imagePath,
             fit: BoxFit.cover,
@@ -331,7 +307,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
             ),
           ),
 
-          // 4 Corner Brackets Putih (30x30, border 3.5px solid #FFFFFF)
           Positioned(
             top: 18,
             left: 20,
@@ -357,7 +332,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
     );
   }
 
-  /// Helper Corner Bracket 30x30px
   Widget _buildCornerBracket({required bool isTop, required bool isLeft}) {
     const double size = 30.0;
     const double borderWidth = 3.5;
@@ -394,7 +368,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
     );
   }
 
-  /// Card Tanaman & Waktu + Status Diagnosa (342x100px, borderRadius 20px)
   Widget _buildPlantTimeDiagnosisCard() {
     return Container(
       width: double.infinity,
@@ -405,7 +378,7 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x17002600), // rgba(0, 38, 0, 0.09)
+            color: Color(0x17002600),
             blurRadius: 14,
             offset: Offset(0, 4),
           ),
@@ -415,7 +388,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
         crossAxisAlignment: CrossAxisAlignment.start,
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          // Subtitle kecil: Tanaman & Waktu
           const Text(
             'Tanaman & Waktu',
             style: TextStyle(
@@ -427,7 +399,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
           ),
           const SizedBox(height: 4),
 
-          // Nama Tanaman • Waktu Scan
           Text(
             '$_plantName • $_scanDate',
             maxLines: 1,
@@ -441,7 +412,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
           ),
           const SizedBox(height: 6),
 
-          // Baris Diagnosis: Early Blight (94.2% Akurat)
           Text(
             _diagnosisText,
             maxLines: 1,
@@ -458,7 +428,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
     );
   }
 
-  /// Input Catatan Riwayat (Dapat Diedit, 342x84px)
   Widget _buildNotesInputContainer() {
     return Container(
       width: double.infinity,
@@ -470,7 +439,7 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
         borderRadius: BorderRadius.circular(18),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x0D002600), // rgba(0, 38, 0, 0.05)
+            color: Color(0x0D002600),
             blurRadius: 6,
             offset: Offset(0, 2),
           ),
@@ -501,7 +470,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
     );
   }
 
-  /// Tombol: "Simpan Perubahan Catatan" (342x54px, Gradien Hijau)
   Widget _buildSaveButton() {
     return Container(
       width: double.infinity,
@@ -515,7 +483,7 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
         borderRadius: BorderRadius.circular(20),
         boxShadow: const [
           BoxShadow(
-            color: Color(0x38002600), // rgba(0, 38, 0, 0.22)
+            color: Color(0x38002600),
             blurRadius: 14,
             offset: Offset(0, 6),
           ),
@@ -543,7 +511,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
     );
   }
 
-  /// Aksi Simpan Perubahan Catatan
   void _onSaveNotes() {
     final item = widget.item;
     var updated = true;
@@ -569,7 +536,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
     );
   }
 
-  /// Tombol: "Hapus Riwayat Scan Ini" (342x50px, Background Pink Muda)
   Widget _buildDeleteButton() {
     return Container(
       width: double.infinity,
@@ -615,7 +581,6 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
     );
   }
 
-  /// Dialog Konfirmasi Hapus Riwayat sesuai Figma Frame: Hapus_Riwayat
   void _showDeleteConfirmationDialog() async {
     final confirmed = await DeleteScanHistoryDialog.show(
       context: context,
@@ -653,7 +618,7 @@ class _ScanHistoryDetailScreenState extends State<ScanHistoryDetailScreen> {
           duration: Duration(seconds: 2),
         ),
       );
-      Navigator.pop(context, true); // true = dihapus
+      Navigator.pop(context, true);
     }
   }
 

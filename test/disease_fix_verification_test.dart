@@ -39,7 +39,6 @@ void main() {
         () async {
       final tmpDir = await Directory.systemTemp.createTemp('mytimo_leaf_test_');
       try {
-        // 1. Gambar polos cokelat (meja/dinding) -> harus ditolak
         final desk = img.Image(width: 64, height: 64);
         img.fill(desk, color: img.ColorRgb8(135, 95, 70));
         final deskPath = '${tmpDir.path}/desk.png';
@@ -48,7 +47,6 @@ void main() {
         final deskResult = await DiseaseClassifier.instance.validateFile(deskPath);
         expect(deskResult.isValid, isFalse);
 
-        // 2. Gambar bertekstur daun hijau di tengah -> harus diterima
         final leaf = img.Image(width: 64, height: 64);
         img.fill(leaf, color: img.ColorRgb8(180, 170, 165));
         for (var y = 14; y < 50; y++) {

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
 
-/// Reusable curved gradient header matching screens 08, 09, 10, 14, 15
 class CurvedHeader extends StatelessWidget {
   final String title;
   final String? subtitle;
@@ -52,7 +51,6 @@ class CurvedHeader extends StatelessWidget {
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Top Navigation / Title Row
           Row(
             children: [
               if (showBackButton) ...[
@@ -98,7 +96,6 @@ class CurvedHeader extends StatelessWidget {
             ],
           ),
 
-          // Optional Search Bar / Filters Row
           if (bottomChild != null) ...[
             const SizedBox(height: AppSizes.p12),
             bottomChild!,

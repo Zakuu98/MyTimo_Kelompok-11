@@ -10,8 +10,6 @@ import '../monitoring/repositories/monitoring_record_repository_interface.dart';
 import '../monitoring/repositories/shared_state_monitoring_repositories.dart';
 import '../plant_list/add_plant_screen.dart';
 
-/// Halaman Monitor Tab Utama — langsung menampilkan halaman utama Monitoring Tanaman
-/// sesuai Requirement 2 tanpa layar ringkasan terpisah.
 class MonitorScreen extends StatelessWidget {
   const MonitorScreen({super.key});
 
