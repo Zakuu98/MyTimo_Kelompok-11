@@ -25,8 +25,26 @@ class AuthProvider extends ChangeNotifier {
     ),
   };
 
+  late final Future<void> initialized;
+
   AuthProvider() {
-    loadUsersFromDb();
+    initialized = loadUsersFromDb();
+  }
+
+  Future<void> _saveSession(UserModel user) async {
+    if (kIsWeb) return;
+    try {
+      await DatabaseHelper.instance.setMeta('active_user_id', user.id);
+      await DatabaseHelper.instance.setMeta('active_user_email', user.email);
+    } catch (_) {}
+  }
+
+  Future<void> _clearSession() async {
+    if (kIsWeb) return;
+    try {
+      await DatabaseHelper.instance.setMeta('active_user_id', '');
+      await DatabaseHelper.instance.setMeta('active_user_email', '');
+    } catch (_) {}
   }
 
   Future<void> loadUsersFromDb() async {
@@ -66,6 +84,40 @@ class AuthProvider extends ChangeNotifier {
           avatarPath:
               (row['avatar_path'] as String?) ?? 'assets/images/farmer_avatar.webp',
         );
+      }
+
+      final activeUserId = await DatabaseHelper.instance.getMeta('active_user_id');
+      final activeEmail =
+          (await DatabaseHelper.instance.getMeta('active_user_email'))
+              ?.trim()
+              .toLowerCase();
+      if (activeUserId != null && activeUserId.isNotEmpty) {
+        Map<String, dynamic>? matchedRow;
+        for (final row in rows) {
+          if (row['id'] == activeUserId) {
+            matchedRow = row;
+            break;
+          }
+        }
+        if (matchedRow == null && activeEmail != null && activeEmail.isNotEmpty) {
+          for (final row in rows) {
+            if ((row['email'] as String).trim().toLowerCase() == activeEmail) {
+              matchedRow = row;
+              break;
+            }
+          }
+        }
+        if (matchedRow != null) {
+          _currentUser = UserModel(
+            id: matchedRow['id'] as String,
+            name: matchedRow['name'] as String,
+            email: (matchedRow['email'] as String).trim().toLowerCase(),
+            farmLocation: (matchedRow['farm_location'] as String?) ??
+                'Kebun Lembang 0.8 Ha',
+            avatarPath: (matchedRow['avatar_path'] as String?) ??
+                'assets/images/farmer_avatar.webp',
+          );
+        }
       }
       notifyListeners();
     } catch (_) {
@@ -172,6 +224,7 @@ class AuthProvider extends ChangeNotifier {
       farmLocation: meta?.farmLocation ?? 'Kebun Lembang 0.8 Ha',
       avatarPath: meta?.avatarPath ?? 'assets/images/farmer_avatar.webp',
     );
+    await _saveSession(_currentUser!);
 
     _isLoading = false;
     notifyListeners();
@@ -229,6 +282,9 @@ class AuthProvider extends ChangeNotifier {
           'updated_at': now,
         });
       } catch (_) {}
+    }
+    if (_currentUser != null) {
+      await _saveSession(_currentUser!);
     }
 
     _isLoading = false;
@@ -355,6 +411,7 @@ class AuthProvider extends ChangeNotifier {
       farmLocation: effectiveFarmLocation,
       avatarPath: effectiveAvatarPath,
     );
+    await _saveSession(_currentUser!);
 
     if (!kIsWeb) {
       try {
@@ -389,8 +446,9 @@ class AuthProvider extends ChangeNotifier {
     return true;
   }
 
-  void logout() {
+  Future<void> logout() async {
     _currentUser = null;
     notifyListeners();
+    await _clearSession();
   }
 }

@@ -711,11 +711,36 @@ class _PlantDetailScreenState extends State<PlantDetailScreen> {
       formattedDate = formattedDate.replaceAll('Agustus', 'Agu');
     }
 
-    String healthScoreText = '88% • Membaik';
-    if (_currentPlant.status.toLowerCase() == 'sehat') {
-      healthScoreText = '96% • Prima';
-    } else if (_currentPlant.status.toLowerCase() == 'parah') {
-      healthScoreText = '42% • Menurun';
+    String healthScoreText = 'Belum Ada Pemeriksaan';
+    if (_hasScanHistory &&
+        _currentPlant.status.toLowerCase() != 'belum dipindai') {
+      dynamic latestScan;
+      try {
+        final scans = context.read<ScanHistoryProvider>().getScansForPlant(
+              plantId: _currentPlant.id,
+              plantName: _currentPlant.name,
+            );
+        if (scans.isNotEmpty) {
+          latestScan = scans.first;
+        }
+      } catch (_) {}
+      if (latestScan != null) {
+        final pct = (latestScan.confidence as double).round();
+        final st = (latestScan.status as String).toLowerCase();
+        if (st == 'sehat') {
+          healthScoreText = '$pct% • Sehat';
+        } else if (st == 'parah') {
+          healthScoreText = '$pct% • Parah';
+        } else {
+          healthScoreText = '$pct% • Perlu Rawat';
+        }
+      } else if (_currentPlant.status.toLowerCase() == 'sehat') {
+        healthScoreText = '96% • Sehat';
+      } else if (_currentPlant.status.toLowerCase() == 'parah') {
+        healthScoreText = '42% • Parah';
+      } else {
+        healthScoreText = '88% • Perlu Rawat';
+      }
     }
 
     return Column(

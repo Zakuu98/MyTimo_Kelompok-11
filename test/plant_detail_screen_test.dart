@@ -105,7 +105,7 @@ void main() {
       expect(find.text('Cherry Tropis'), findsOneWidget);
 
       expect(find.text('Skor Sehat'), findsOneWidget);
-      expect(find.text('88% • Membaik'), findsOneWidget);
+      expect(find.text('88% • Perlu Rawat'), findsOneWidget);
 
       expect(find.text('Scan Terakhir'), findsOneWidget);
       expect(find.text('Lihat Semua'), findsOneWidget);

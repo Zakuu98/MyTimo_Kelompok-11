@@ -168,12 +168,14 @@ class _CenteredMyTimoPopupState extends State<_CenteredMyTimoPopup>
 
   @override
   Widget build(BuildContext context) {
-    final gradientColors = widget.isSuccess
-        ? const [Color(0xFF389D33), Color(0xFF178401)]
-        : const [Color(0xFFDF4B2C), Color(0xFFCC0000)];
-    final shadowColor = widget.isSuccess
-        ? const Color(0x40178401)
-        : const Color(0x40CC0000);
+    final accentColor =
+        widget.isSuccess ? const Color(0xFF178401) : const Color(0xFFCC0000);
+    final iconGradient = widget.isSuccess
+        ? const [Color(0xFFE7FDDD), Color(0xFFC5F3C1)]
+        : const [Color(0xFFFEE2E2), Color(0xFFFECACA)];
+    final iconShadowColor = widget.isSuccess
+        ? const Color(0xFF178401).withValues(alpha: 0.16)
+        : const Color(0xFFCC0000).withValues(alpha: 0.16);
 
     return IgnorePointer(
       ignoring: widget.actionLabel == null,
@@ -181,29 +183,29 @@ class _CenteredMyTimoPopupState extends State<_CenteredMyTimoPopup>
         color: Colors.transparent,
         child: Center(
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 32),
+            padding: const EdgeInsets.symmetric(horizontal: 28),
             child: FadeTransition(
               opacity: _opacity,
               child: ScaleTransition(
                 scale: _scale,
                 child: ConstrainedBox(
-                  constraints: const BoxConstraints(maxWidth: 320),
+                  constraints: const BoxConstraints(maxWidth: 334),
                   child: Container(
                     padding: const EdgeInsets.symmetric(
-                      horizontal: 22,
-                      vertical: 20,
+                      horizontal: 24,
+                      vertical: 22,
                     ),
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        colors: gradientColors,
-                        begin: Alignment.topLeft,
-                        end: Alignment.bottomRight,
-                      ),
+                      color: Colors.white,
                       borderRadius: BorderRadius.circular(24),
+                      border: Border.all(
+                        color: const Color(0xFFE5E7EB),
+                        width: 1,
+                      ),
                       boxShadow: [
                         BoxShadow(
-                          color: shadowColor,
-                          blurRadius: 22,
+                          color: Colors.black.withValues(alpha: 0.12),
+                          blurRadius: 24,
                           offset: const Offset(0, 10),
                         ),
                       ],
@@ -212,29 +214,40 @@ class _CenteredMyTimoPopupState extends State<_CenteredMyTimoPopup>
                       mainAxisSize: MainAxisSize.min,
                       children: [
                         Container(
-                          width: 52,
-                          height: 52,
+                          width: 58,
+                          height: 58,
                           decoration: BoxDecoration(
-                            color: Colors.white.withValues(alpha: 0.2),
+                            gradient: LinearGradient(
+                              colors: iconGradient,
+                              begin: Alignment.topCenter,
+                              end: Alignment.bottomCenter,
+                            ),
                             shape: BoxShape.circle,
+                            boxShadow: [
+                              BoxShadow(
+                                color: iconShadowColor,
+                                blurRadius: 10,
+                                offset: const Offset(0, 4),
+                              ),
+                            ],
                           ),
                           child: Icon(
                             widget.isSuccess
                                 ? Icons.check_circle_rounded
                                 : Icons.error_rounded,
-                            color: Colors.white,
-                            size: 32,
+                            color: accentColor,
+                            size: 34,
                           ),
                         ),
-                        const SizedBox(height: 12),
+                        const SizedBox(height: 14),
                         Text(
                           widget.title,
                           textAlign: TextAlign.center,
                           style: const TextStyle(
                             fontFamily: 'Poppins',
-                            color: Colors.white,
+                            color: Color(0xFF111827),
                             fontWeight: FontWeight.w700,
-                            fontSize: 15,
+                            fontSize: 17,
                           ),
                         ),
                         if (widget.subtitle != null &&
@@ -245,23 +258,23 @@ class _CenteredMyTimoPopupState extends State<_CenteredMyTimoPopup>
                             textAlign: TextAlign.center,
                             style: const TextStyle(
                               fontFamily: 'Inter',
-                              color: Colors.white,
-                              fontSize: 12.5,
-                              height: 1.4,
+                              color: Color(0xFF4B5563),
+                              fontSize: 13,
+                              height: 1.45,
                             ),
                           ),
                         ],
                         if (widget.actionLabel != null &&
                             widget.onAction != null) ...[
-                          const SizedBox(height: 12),
+                          const SizedBox(height: 14),
                           TextButton(
                             onPressed: () {
                               _closeNow();
                               widget.onAction?.call();
                             },
                             style: TextButton.styleFrom(
-                              backgroundColor: Colors.white,
-                              foregroundColor: gradientColors.last,
+                              backgroundColor: const Color(0xFFEAF9E7),
+                              foregroundColor: accentColor,
                               shape: RoundedRectangleBorder(
                                 borderRadius: BorderRadius.circular(14),
                               ),

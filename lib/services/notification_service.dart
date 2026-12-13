@@ -1,5 +1,4 @@
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
@@ -9,6 +8,7 @@ import 'package:timezone/data/latest.dart' as tz_data;
 import 'package:timezone/timezone.dart' as tz;
 
 import '../database/database_helper.dart';
+import '../models/plant_model.dart';
 import '../models/treatment_model.dart';
 import '../providers/plant_provider.dart';
 import '../providers/scan_history_provider.dart';
@@ -16,7 +16,8 @@ import '../providers/treatment_provider.dart';
 import '../screens/monitoring/monitoring_dashboard_screen.dart';
 import '../screens/monitoring/repositories/monitoring_record_repository_interface.dart';
 import '../screens/monitoring/repositories/shared_state_monitoring_repositories.dart';
-import '../screens/scan/camera_scan_screen.dart';
+import '../screens/plant_list/plant_detail_screen.dart';
+import '../screens/plant_list/plant_list_screen.dart';
 import '../screens/scan/photo_preview_screen.dart';
 import '../screens/scan/scan_history_detail_screen.dart';
 import '../screens/scan/scan_history_screen.dart';
@@ -342,37 +343,33 @@ class NotificationService {
     final notes = data['notes'] as String?;
 
     if (module == 'modul_1') {
-      var resolvedPlantName = plantName;
-      if ((resolvedPlantName == null || resolvedPlantName.trim().isEmpty) &&
-          plantId.isNotEmpty) {
-        try {
-          final plants = ctx.read<PlantProvider>().plants;
-          final matched = plants.where((p) => p.id == plantId);
-          if (matched.isNotEmpty) {
-            resolvedPlantName = matched.first.name;
-          }
-        } catch (_) {}
-      }
-      final hasValidImage = imagePath != null &&
-          imagePath.isNotEmpty &&
-          (imagePath.startsWith('assets/') ||
-              (!kIsWeb && File(imagePath).existsSync()));
-      if (hasValidImage) {
+      PlantModel? targetPlant;
+      try {
+        final plants = ctx.read<PlantProvider>().plants;
+        if (plantId.isNotEmpty) {
+          final byId = plants.where((p) => p.id == plantId);
+          if (byId.isNotEmpty) targetPlant = byId.first;
+        }
+        if (targetPlant == null &&
+            plantName != null &&
+            plantName.trim().isNotEmpty) {
+          final normalized = plantName.trim().toLowerCase();
+          final byName =
+              plants.where((p) => p.name.trim().toLowerCase() == normalized);
+          if (byName.isNotEmpty) targetPlant = byName.first;
+        }
+      } catch (_) {}
+
+      if (targetPlant != null) {
         nav.push(
           MaterialPageRoute(
-            builder: (_) => PhotoPreviewScreen(
-              imagePath: imagePath,
-              plantName: resolvedPlantName,
-              leafConditionNotes: notes,
-            ),
+            builder: (_) => PlantDetailScreen(plant: targetPlant!),
           ),
         );
       } else {
         nav.push(
           MaterialPageRoute(
-            builder: (_) => CameraScanScreen(
-              plantName: resolvedPlantName,
-            ),
+            builder: (_) => const PlantListScreen(),
           ),
         );
       }
