@@ -44,9 +44,9 @@ class PlantProvider extends ChangeNotifier {
       variety: 'Gustavi F1',
       hst: 22,
       location: 'Lahan Timur • Bedeng 02',
-      status: 'Belum Dipindai',
-      badgeText: 'Belum Scan',
-      imagePath: '',
+      status: 'Sehat',
+      badgeText: 'Sehat',
+      imagePath: 'assets/images/hero_tomatoes.webp',
     ),
   ];
 

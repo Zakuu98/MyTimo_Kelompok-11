@@ -1,6 +1,8 @@
 import 'dart:math' as math;
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
+import 'package:provider/provider.dart';
+import '../../providers/navigation_provider.dart';
 import '../../services/scan_access_helper.dart';
 import 'photo_preview_screen.dart';
 
@@ -305,7 +307,18 @@ class _CameraScanScreenState extends State<CameraScanScreen>
                     children: [
                       _buildTopCircleButton(
                         icon: Icons.close_rounded,
-                        onTap: () => Navigator.of(context).pop(),
+                        onTap: () {
+                          if (Navigator.of(context).canPop()) {
+                            Navigator.of(context).pop();
+                          } else {
+                            try {
+                              Provider.of<NavigationProvider>(
+                                context,
+                                listen: false,
+                              ).goBackTab();
+                            } catch (_) {}
+                          }
+                        },
                       ),
 
                       Row(

@@ -417,8 +417,8 @@ class _ComparisonScreenState extends State<ComparisonScreen> {
                         onTap: () => setState(
                           () => _activeDropdown = _ActiveComparisonDropdown.none,
                         ),
-                        child: Container(
-                          color: Colors.black.withValues(alpha: 0.40),
+                        child: const ColoredBox(
+                          color: Colors.transparent,
                         ),
                       ),
                     ),

@@ -203,7 +203,7 @@ void main() {
       expect(find.text('90 Hari'), findsOneWidget);
       expect(find.text('Semua'), findsOneWidget);
 
-      expect(find.text('1 Pemeriksaan'), findsOneWidget);
+      expect(find.text('2 Pemeriksaan'), findsOneWidget);
       expect(find.textContaining('Pemeriksaan ke-2: Sehat (98%)'), findsOneWidget);
       expect(find.text('Membaik'), findsOneWidget);
     });
@@ -223,6 +223,10 @@ void main() {
       );
 
       await tester.pumpAndSettle();
+
+      expect(find.text('2 Pemeriksaan'), findsOneWidget);
+
+      await scrollAndTap(tester, find.text('30 Hari'));
 
       expect(find.text('1 Pemeriksaan'), findsOneWidget);
 

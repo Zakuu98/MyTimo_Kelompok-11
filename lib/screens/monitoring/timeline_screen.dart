@@ -295,8 +295,8 @@ class _TimelineScreenState extends State<TimelineScreen> {
                 child: GestureDetector(
                   behavior: HitTestBehavior.opaque,
                   onTap: () => setState(() => _isDropdownOpen = false),
-                  child: Container(
-                    color: Colors.black.withValues(alpha: 0.40),
+                  child: const ColoredBox(
+                    color: Colors.transparent,
                   ),
                 ),
               ),

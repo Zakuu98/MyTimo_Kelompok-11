@@ -54,8 +54,7 @@ void main() {
       expect(find.text('Perlu Rawat'), findsOneWidget);
       expect(find.text('Daun Sehat'), findsOneWidget);
       expect(find.text('4'), findsOneWidget);
-      expect(find.text('2'), findsOneWidget);
-      expect(find.text('1'), findsOneWidget);
+      expect(find.text('2'), findsNWidgets(2));
 
       expect(find.text('Menu Utama'), findsOneWidget);
       expect(find.text('Data Tanaman'), findsWidgets);

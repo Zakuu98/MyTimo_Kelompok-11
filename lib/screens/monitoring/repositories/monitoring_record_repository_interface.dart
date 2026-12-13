@@ -103,6 +103,36 @@ class InMemoryMonitoringRecordRepository
         conditionLabel: 'Late Blight',
         createdAt: DateTime(2026, 10, 1, 16, 45),
       ),
+      MonitoringRecord(
+        id: 'rec_plt03_01',
+        plantId: 'plt_03',
+        date: DateTime(2026, 9, 18, 10, 30),
+        note: 'Bercak kecil mulai teramati pada daun tengah.',
+        status: RecordStatus.same,
+        linkedScanId: 'scan-7',
+        conditionLabel: 'Septoria Leaf Spot',
+        createdAt: DateTime(2026, 9, 18, 10, 30),
+      ),
+      MonitoringRecord(
+        id: 'rec_plt04_02',
+        plantId: 'plt_04',
+        date: DateTime(2026, 10, 10, 8, 45),
+        note: 'Pemulihan tuntas setelah perawatan rutin, daun tampak hijau sehat.',
+        status: RecordStatus.improved,
+        linkedScanId: 'scan-8',
+        conditionLabel: 'Daun Sehat',
+        createdAt: DateTime(2026, 10, 10, 8, 45),
+      ),
+      MonitoringRecord(
+        id: 'rec_plt04_01',
+        plantId: 'plt_04',
+        date: DateTime(2026, 9, 19, 8, 15),
+        note: 'Ditemukan bercak awal, langsung dilakukan penyemprotan preventif.',
+        status: RecordStatus.same,
+        linkedScanId: 'scan-5',
+        conditionLabel: 'Early Blight',
+        createdAt: DateTime(2026, 9, 19, 8, 15),
+      ),
     ];
   }
 

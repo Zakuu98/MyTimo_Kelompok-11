@@ -558,8 +558,8 @@ class _MonitoringDashboardScreenState extends State<MonitoringDashboardScreen> {
                       _isDropdownOpen = false;
                     });
                   },
-                  child: Container(
-                    color: Colors.black.withValues(alpha: 0.40),
+                  child: const ColoredBox(
+                    color: Colors.transparent,
                   ),
                 ),
               ),
