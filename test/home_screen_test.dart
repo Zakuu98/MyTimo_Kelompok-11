@@ -130,7 +130,7 @@ void main() {
       await tester.tap(find.text('Tomat Cherry Blok A'));
       await tester.pumpAndSettle();
 
-      expect(find.text('Langkah Penanganan (FR-05)'), findsOneWidget);
+      expect(find.text('Langkah Penanganan'), findsOneWidget);
       expect(find.text('Langkah Pencegahan'), findsOneWidget);
       expect(find.text('Tutup Panduan'), findsOneWidget);
     });

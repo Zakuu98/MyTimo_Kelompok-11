@@ -83,7 +83,7 @@ class PlantCardItem extends StatelessWidget {
         child: InkWell(
           borderRadius: BorderRadius.circular(20),
           onTap: onTap ?? () => _navigateToDetail(context),
-          onLongPress: () => _showPlantDetailSheet(context),
+          onLongPress: () => _showPlantDetailSheet(context, displayImagePath),
           child: Padding(
             padding: const EdgeInsets.all(12),
             child: Row(
@@ -225,6 +225,86 @@ class PlantCardItem extends StatelessWidget {
                           ),
                         ],
                       ),
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          InkWell(
+                            onTap: () => _navigateToEdit(context),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFEAF9E7),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFC5F3C1),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.edit_outlined,
+                                    size: 13,
+                                    color: Color(0xFF178401),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Edit',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFF178401),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          InkWell(
+                            onTap: () => _confirmDeletePlant(context),
+                            borderRadius: BorderRadius.circular(10),
+                            child: Container(
+                              padding: const EdgeInsets.symmetric(
+                                horizontal: 10,
+                                vertical: 5,
+                              ),
+                              decoration: BoxDecoration(
+                                color: const Color(0xFFFEE2E2),
+                                borderRadius: BorderRadius.circular(10),
+                                border: Border.all(
+                                  color: const Color(0xFFFCA5A5),
+                                ),
+                              ),
+                              child: const Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Icon(
+                                    Icons.delete_outline_rounded,
+                                    size: 13,
+                                    color: Color(0xFFDC2626),
+                                  ),
+                                  SizedBox(width: 4),
+                                  Text(
+                                    'Hapus',
+                                    style: TextStyle(
+                                      fontFamily: 'Inter',
+                                      fontSize: 11,
+                                      fontWeight: FontWeight.w700,
+                                      color: Color(0xFFDC2626),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
                     ],
                   ),
                 ),
@@ -236,7 +316,7 @@ class PlantCardItem extends StatelessWidget {
     );
   }
 
-  void _showPlantDetailSheet(BuildContext context) {
+  void _showPlantDetailSheet(BuildContext context, String displayImagePath) {
     showModalBottomSheet(
       context: context,
       backgroundColor: Colors.transparent,
@@ -276,11 +356,31 @@ class PlantCardItem extends StatelessWidget {
                 children: [
                   ClipRRect(
                     borderRadius: BorderRadius.circular(14),
-                    child: Image.asset(
-                      plant.imagePath,
+                    child: SizedBox(
                       width: 56,
                       height: 56,
-                      fit: BoxFit.cover,
+                      child: displayImagePath.isEmpty
+                          ? Container(
+                              color: const Color(0xFFEAF9E7),
+                              child: const Icon(
+                                Icons.eco_rounded,
+                                color: Color(0xFF2C961B),
+                                size: 28,
+                              ),
+                            )
+                          : StoredImage(
+                              path: displayImagePath,
+                              fit: BoxFit.cover,
+                              errorBuilder: (context, error, stackTrace) =>
+                                  Container(
+                                color: const Color(0xFFEAF9E7),
+                                child: const Icon(
+                                  Icons.eco_rounded,
+                                  color: Color(0xFF2C961B),
+                                  size: 28,
+                                ),
+                              ),
+                            ),
                     ),
                   ),
                   const SizedBox(width: 14),

@@ -705,6 +705,16 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
 
     final selectedStepList = _selectedSteps.map((i) => _availableSteps[i]).toList();
 
+    final effectiveTargetDate = _enableReminder
+        ? DateTime(
+            _targetDate.year,
+            _targetDate.month,
+            _targetDate.day,
+            _reminderTime.hour,
+            _reminderTime.minute,
+          )
+        : DateTime(_targetDate.year, _targetDate.month, _targetDate.day);
+
     final newPlan = TreatmentPlan(
       id: planId,
       plantId: plantId,
@@ -712,7 +722,7 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
       diseaseName: resolvedDisease,
       diagnosisId: diagnosisId,
       createdAt: DateTime.now(),
-      targetDate: _targetDate,
+      targetDate: effectiveTargetDate,
       status: TreatmentStatus.sedangBerjalan,
       priority: TreatmentPriority.sedang,
       notes: '',
@@ -724,15 +734,7 @@ class _AddTreatmentScreenState extends State<AddTreatmentScreen> {
       }).toList(),
     );
 
-    final reminderAt = _enableReminder
-        ? DateTime(
-            _targetDate.year,
-            _targetDate.month,
-            _targetDate.day,
-            _reminderTime.hour,
-            _reminderTime.minute,
-          )
-        : null;
+    final reminderAt = _enableReminder ? effectiveTargetDate : null;
     provider.createPlan(newPlan, reminderAt: reminderAt);
     setState(() => _isSaving = false);
 

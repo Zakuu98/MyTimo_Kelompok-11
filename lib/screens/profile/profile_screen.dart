@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../providers/auth_provider.dart';
+import '../../providers/navigation_provider.dart';
 import '../../theme/app_colors.dart';
+import '../landing/landing_screen.dart';
 import 'edit_profile_screen.dart';
 
 class ProfileScreen extends StatelessWidget {
@@ -478,8 +480,15 @@ class ProfileScreen extends StatelessWidget {
                           Navigator.of(dialogCtx).pop();
                           await auth.logout();
                           if (!context.mounted) return;
-                          Navigator.of(context).pushNamedAndRemoveUntil(
-                            '/login',
+                          try {
+                            context.read<NavigationProvider>().setIndex(0);
+                          } catch (_) {}
+                          Navigator.of(context).pushAndRemoveUntil(
+                            MaterialPageRoute(
+                              builder: (_) => const LandingScreen(
+                                skipAutoRedirect: true,
+                              ),
+                            ),
                             (route) => false,
                           );
                         },

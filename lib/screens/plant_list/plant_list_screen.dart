@@ -68,6 +68,11 @@ class _PlantListScreenState extends State<PlantListScreen> {
     final topInset = MediaQuery.of(context).padding.top;
     final filteredList = plantProvider.filteredPlants;
     final isListEmpty = filteredList.isEmpty;
+    final isSearchOrFilterActive =
+        plantProvider.searchQuery.trim().isNotEmpty ||
+        plantProvider.selectedFilter != 'Semua';
+    final isNotFoundState =
+        isListEmpty && (plantProvider.plants.isNotEmpty || isSearchOrFilterActive);
 
     return Scaffold(
       backgroundColor: AppColors.plantListBackground,
@@ -81,9 +86,11 @@ class _PlantListScreenState extends State<PlantListScreen> {
 
               Expanded(
                 child: isListEmpty
-                    ? PlantEmptyState(
-                        onAddPlant: _navigateToAddPlantScreen,
-                      )
+                    ? (isNotFoundState
+                        ? _buildPlantNotFoundState(plantProvider)
+                        : PlantEmptyState(
+                            onAddPlant: _navigateToAddPlantScreen,
+                          ))
                     : ListView.separated(
                         physics: const BouncingScrollPhysics(),
                         padding: const EdgeInsets.only(
@@ -397,6 +404,139 @@ class _PlantListScreenState extends State<PlantListScreen> {
               size: 28,
             ),
           ),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildPlantNotFoundState(PlantProvider plantProvider) {
+    final query = plantProvider.searchQuery.trim();
+    final message = query.isNotEmpty
+        ? 'Tidak ada tanaman yang cocok dengan kata kunci "$query".\nCoba periksa ejaan atau ubah filter pencarian Anda.'
+        : 'Tidak ada tanaman pada kategori "${plantProvider.selectedFilter}".';
+
+    return SingleChildScrollView(
+      physics: const BouncingScrollPhysics(),
+      padding: const EdgeInsets.fromLTRB(20, 12, 20, 28),
+      child: Container(
+        width: double.infinity,
+        padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 30),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(24),
+          boxShadow: const [
+            BoxShadow(
+              color: Color(0x12002600),
+              blurRadius: 12,
+              offset: Offset(0, 4),
+            ),
+          ],
+        ),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Container(
+              width: 72,
+              height: 72,
+              decoration: BoxDecoration(
+                color: const Color(0xFFF3FAF2),
+                shape: BoxShape.circle,
+                border: Border.all(
+                  color: const Color(0xFFD8F0D6),
+                  width: 1.5,
+                ),
+              ),
+              child: Center(
+                child: Stack(
+                  alignment: Alignment.center,
+                  children: [
+                    const Icon(
+                      Icons.find_in_page_outlined,
+                      size: 38,
+                      color: Color(0xFF178401),
+                    ),
+                    Positioned(
+                      top: 14,
+                      child: Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 4,
+                          vertical: 1,
+                        ),
+                        decoration: BoxDecoration(
+                          color: const Color(0xFFFFEAEA),
+                          borderRadius: BorderRadius.circular(6),
+                        ),
+                        child: const Text(
+                          '?',
+                          style: TextStyle(
+                            fontFamily: 'Inter',
+                            fontSize: 12,
+                            fontWeight: FontWeight.w800,
+                            color: Color(0xFFCC0000),
+                          ),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 18),
+            const Text(
+              'Tanaman Tidak Ditemukan',
+              textAlign: TextAlign.center,
+              style: TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w700,
+                fontSize: 16,
+                color: Colors.black,
+              ),
+            ),
+            const SizedBox(height: 8),
+            Text(
+              message,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                fontFamily: 'Inter',
+                fontWeight: FontWeight.w400,
+                fontSize: 12,
+                height: 1.45,
+                color: Color(0xFF6B7280),
+              ),
+            ),
+            const SizedBox(height: 20),
+            OutlinedButton(
+              onPressed: () {
+                _searchController.clear();
+                plantProvider.setSearchQuery('');
+                if (plantProvider.selectedFilter != 'Semua') {
+                  plantProvider.setSelectedFilter('Semua');
+                }
+              },
+              style: OutlinedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 32,
+                  vertical: 12,
+                ),
+                side: const BorderSide(
+                  color: Color(0xFF178401),
+                  width: 1.5,
+                ),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(20),
+                ),
+              ),
+              child: const Text(
+                'Reset Pencarian',
+                style: TextStyle(
+                  fontFamily: 'Inter',
+                  fontWeight: FontWeight.w700,
+                  fontSize: 13,
+                  color: Color(0xFF178401),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

@@ -242,7 +242,7 @@ class DiseaseEncyclopediaSection extends StatelessWidget {
                   const SizedBox(height: AppSizes.p6),
                   Text(disease.description, style: AppTextStyles.bodyMuted),
                   const SizedBox(height: AppSizes.p16),
-                  const Text('Langkah Penanganan (FR-05)', style: AppTextStyles.sectionTitle),
+                  const Text('Langkah Penanganan', style: AppTextStyles.sectionTitle),
                   const SizedBox(height: AppSizes.p8),
                   ...disease.treatmentSteps.map((step) => Padding(
                         padding: const EdgeInsets.only(bottom: 6),

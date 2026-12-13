@@ -3,6 +3,7 @@ import 'package:provider/provider.dart';
 import '../../models/treatment_model.dart';
 import '../../providers/treatment_provider.dart';
 import '../../theme/app_colors.dart';
+import '../../widgets/app_toast.dart';
 import '../../widgets/mytimo_bottom_nav.dart';
 import 'edit_treatment_screen.dart';
 import 'widgets/treatment_gradient_header.dart';
@@ -181,7 +182,7 @@ class TreatmentProgressScreen extends StatelessWidget {
 
                 ...plan.steps.map((step) {
                   final isDone = step.isCompleted;
-                  final isOverdue = !isDone && DateTime.now().isAfter(plan.targetDate);
+                  final isOverdue = !isDone && plan.isOverdue;
 
                   return GestureDetector(
                     onTap: () {
@@ -291,11 +292,9 @@ class TreatmentProgressScreen extends StatelessWidget {
                   width: double.infinity,
                   child: ElevatedButton.icon(
                     onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: Text('✅ Progres tindakan berhasil disimpan!'),
-                          backgroundColor: AppColors.primaryGreen,
-                        ),
+                      AppToast.showSuccess(
+                        context,
+                        title: 'Progres tindakan berhasil disimpan!',
                       );
                     },
                     icon: const Icon(Icons.check_rounded, color: Colors.white, size: 20),

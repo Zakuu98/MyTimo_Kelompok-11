@@ -127,10 +127,21 @@ class TreatmentPlan {
   double get progressPercent =>
       totalSteps == 0 ? 0.0 : completedSteps / totalSteps;
 
-  bool get isOverdue =>
-      targetDate.isBefore(DateTime.now()) &&
-      status != TreatmentStatus.selesai &&
-      status != TreatmentStatus.dibatalkan;
+  bool get isOverdue {
+    if (status == TreatmentStatus.selesai ||
+        status == TreatmentStatus.dibatalkan) {
+      return false;
+    }
+    final now = DateTime.now();
+    final localTarget = targetDate.toLocal();
+    if (localTarget.hour == 0 &&
+        localTarget.minute == 0 &&
+        localTarget.second == 0) {
+      final startOfToday = DateTime(now.year, now.month, now.day);
+      return localTarget.isBefore(startOfToday);
+    }
+    return localTarget.isBefore(now);
+  }
 }
 
 class TreatmentProgress {

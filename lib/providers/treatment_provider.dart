@@ -141,8 +141,9 @@ class TreatmentProvider extends ChangeNotifier {
     final createdAt = DateTime.tryParse((row['created_at'] as String?) ?? '') ??
         DateTime.now();
     final targetDate =
-        DateTime.tryParse((row['target_date'] as String?) ?? '') ??
-            DateTime.now().add(const Duration(days: 7));
+        (DateTime.tryParse((row['target_date'] as String?) ?? '') ??
+                DateTime.now().add(const Duration(days: 7)))
+            .toLocal();
 
     final steps = stepRows.map((s) {
       final completedAtStr = s['completed_at'] as String?;

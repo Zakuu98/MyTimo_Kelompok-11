@@ -88,7 +88,7 @@ void main() {
     await tester.tap(find.text('Early Blight').first);
     await tester.pumpAndSettle();
 
-    expect(find.text('Langkah Penanganan (FR-05)'), findsOneWidget);
+    expect(find.text('Langkah Penanganan'), findsOneWidget);
     expect(find.text('Langkah Pencegahan'), findsOneWidget);
     expect(find.textContaining('Alternaria solani'), findsOneWidget);
   });

@@ -32,7 +32,7 @@ import 'screens/treatment/treatment_recommendation_screen.dart';
 import 'screens/treatment/treatment_status_screen.dart';
 import 'theme/app_colors.dart';
 
-void main() {
+Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   NotificationService.instance.initialize();
   SystemChrome.setSystemUIOverlayStyle(
@@ -41,27 +41,60 @@ void main() {
       statusBarIconBrightness: Brightness.dark,
     ),
   );
-  runApp(const MyApp());
+  final authProvider = AuthProvider();
+  await authProvider.initialized;
+  final String resolvedInitialRoute;
+  if (authProvider.isAuthenticated) {
+    resolvedInitialRoute = '/home';
+  } else if (authProvider.hasUserCreatedAccount) {
+    resolvedInitialRoute = '/login';
+  } else {
+    resolvedInitialRoute = '/';
+  }
+  runApp(MyApp(
+    authProvider: authProvider,
+    initialRoute: resolvedInitialRoute,
+  ));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  final AuthProvider? authProvider;
+  final String initialRoute;
+
+  const MyApp({
+    super.key,
+    this.authProvider,
+    this.initialRoute = '/',
+  });
 
   @override
   Widget build(BuildContext context) {
-    return const MyTimoApp();
+    return MyTimoApp(
+      authProvider: authProvider,
+      initialRoute: initialRoute,
+    );
   }
 }
 
 class MyTimoApp extends StatelessWidget {
-  const MyTimoApp({super.key});
+  final AuthProvider? authProvider;
+  final String initialRoute;
+
+  const MyTimoApp({
+    super.key,
+    this.authProvider,
+    this.initialRoute = '/',
+  });
 
   @override
   Widget build(BuildContext context) {
     NotificationService.instance.processPendingLaunchPayloadIfReady();
     return MultiProvider(
       providers: [
-        ChangeNotifierProvider(create: (_) => AuthProvider()),
+        if (authProvider != null)
+          ChangeNotifierProvider<AuthProvider>.value(value: authProvider!)
+        else
+          ChangeNotifierProvider<AuthProvider>(create: (_) => AuthProvider()),
         ChangeNotifierProvider(create: (_) => NavigationProvider()),
         ChangeNotifierProxyProvider<AuthProvider, NotificationProvider>(
           create: (_) => NotificationProvider(),
@@ -180,7 +213,7 @@ class MyTimoApp extends StatelessWidget {
           ),
         ),
       ),
-      initialRoute: '/',
+      initialRoute: initialRoute,
       routes: {
         '/': (context) => const LandingScreen(),
         '/login': (context) => const LoginScreen(),

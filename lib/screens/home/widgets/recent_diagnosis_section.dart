@@ -422,7 +422,7 @@ class _DiseaseDetailSheet extends StatelessWidget {
               Text(disease.description, style: AppTextStyles.body),
               const SizedBox(height: AppSizes.p20),
 
-              const Text('Langkah Penanganan (FR-05)', style: AppTextStyles.sectionTitle),
+              const Text('Langkah Penanganan', style: AppTextStyles.sectionTitle),
               const SizedBox(height: AppSizes.p8),
               ...disease.treatmentSteps.asMap().entries.map(
                 (entry) => Padding(

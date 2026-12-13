@@ -29,10 +29,18 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
       TreatmentProvider.computeAutoStatus(widget.plan);
 
   bool get _isTargetOverdue {
-    final today = DateTime.now();
-    final startOfToday = DateTime(today.year, today.month, today.day);
-    return _targetDate.isBefore(startOfToday) &&
-        _computedStatus != TreatmentStatus.selesai;
+    final effectiveTargetDate = _enableReminder
+        ? DateTime(
+            _targetDate.year,
+            _targetDate.month,
+            _targetDate.day,
+            _reminderTime.hour,
+            _reminderTime.minute,
+          )
+        : DateTime(_targetDate.year, _targetDate.month, _targetDate.day);
+    return widget.plan
+        .copyWith(targetDate: effectiveTargetDate, status: _computedStatus)
+        .isOverdue;
   }
 
   @override
@@ -40,7 +48,10 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
     super.initState();
     _titleController = TextEditingController(text: widget.plan.diseaseName);
     _notesController = TextEditingController(text: widget.plan.notes);
-    _targetDate = widget.plan.targetDate;
+    _targetDate = widget.plan.targetDate.toLocal();
+    if (_targetDate.hour != 0 || _targetDate.minute != 0) {
+      _reminderTime = TimeOfDay.fromDateTime(_targetDate);
+    }
   }
 
   @override
@@ -480,13 +491,7 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
     setState(() => _isSaving = true);
 
     final provider = context.read<TreatmentProvider>();
-    final updated = widget.plan.copyWith(
-      diseaseName: _titleController.text.trim(),
-      targetDate: _targetDate,
-      status: _computedStatus,
-      notes: _notesController.text.trim(),
-    );
-    final reminderAt = _enableReminder
+    final effectiveTargetDate = _enableReminder
         ? DateTime(
             _targetDate.year,
             _targetDate.month,
@@ -494,7 +499,15 @@ class _EditTreatmentScreenState extends State<EditTreatmentScreen> {
             _reminderTime.hour,
             _reminderTime.minute,
           )
-        : null;
+        : DateTime(_targetDate.year, _targetDate.month, _targetDate.day);
+
+    final updated = widget.plan.copyWith(
+      diseaseName: _titleController.text.trim(),
+      targetDate: effectiveTargetDate,
+      status: _computedStatus,
+      notes: _notesController.text.trim(),
+    );
+    final reminderAt = _enableReminder ? effectiveTargetDate : null;
     final ok = provider.updatePlan(
       updated,
       reminderAt: reminderAt,

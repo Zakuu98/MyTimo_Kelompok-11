@@ -6,6 +6,7 @@ import '../../theme/app_colors.dart';
 import '../../widgets/app_snackbar.dart';
 import '../../widgets/app_toast.dart';
 import '../../widgets/app_text_field.dart';
+import '../landing/landing_screen.dart';
 import '../main_navigation_screen.dart';
 import 'forgot_password_screen.dart';
 import 'register_screen.dart';
@@ -49,7 +50,10 @@ class _LoginScreenState extends State<LoginScreen> {
         duration: const Duration(milliseconds: 2500),
       );
       Navigator.of(context).pushAndRemoveUntil(
-        MaterialPageRoute(builder: (_) => const MainNavigationScreen()),
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/home'),
+          builder: (_) => const MainNavigationScreen(),
+        ),
         (route) => false,
       );
     } else if (mounted && authProvider.errorMessage != null) {
@@ -61,7 +65,18 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget build(BuildContext context) {
     final screenHeight = MediaQuery.of(context).size.height;
 
-    return AnnotatedRegion<SystemUiOverlayStyle>(
+    return PopScope(
+      canPop: Navigator.of(context).canPop(),
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) {
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(
+              builder: (_) => const LandingScreen(skipAutoRedirect: true),
+            ),
+          );
+        }
+      },
+      child: AnnotatedRegion<SystemUiOverlayStyle>(
       value: const SystemUiOverlayStyle(
         statusBarColor: Colors.transparent,
         statusBarIconBrightness: Brightness.light,
@@ -116,7 +131,19 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: Colors.transparent,
                                   child: InkWell(
                                     borderRadius: BorderRadius.circular(20),
-                                    onTap: () => Navigator.of(context).maybePop(),
+                                    onTap: () {
+                                      if (Navigator.of(context).canPop()) {
+                                        Navigator.of(context).pop();
+                                      } else {
+                                        Navigator.of(context).pushReplacement(
+                                          MaterialPageRoute(
+                                            builder: (_) => const LandingScreen(
+                                              skipAutoRedirect: true,
+                                            ),
+                                          ),
+                                        );
+                                      }
+                                    },
                                     child: Container(
                                       width: 40,
                                       height: 40,
@@ -479,6 +506,7 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ],
         ),
+      ),
       ),
     );
   }

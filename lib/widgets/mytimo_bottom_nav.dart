@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../providers/navigation_provider.dart';
+import '../screens/main_navigation_screen.dart';
 import '../services/scan_access_helper.dart';
 import '../theme/app_colors.dart';
 import '../theme/app_sizes.dart';
@@ -88,11 +89,15 @@ class MyTimoBottomNav extends StatelessWidget {
             child: GestureDetector(
               onTap: onPindaiTap ?? () {
                 final navigator = Navigator.of(context);
-                if (activeIndex == 2 && navigator.canPop()) {
+                if (activeIndex == 2 &&
+                    MainNavigationScreen.isMounted &&
+                    navigator.canPop()) {
                   try {
                     Provider.of<NavigationProvider>(context, listen: false).setIndex(0);
                   } catch (_) {}
-                  navigator.popUntil((route) => route.isFirst);
+                  navigator.popUntil(
+                    (route) => route.settings.name == '/home' || route.isFirst,
+                  );
                   openScannerSheet(navigator.context);
                   return;
                 }
@@ -162,10 +167,18 @@ class MyTimoBottomNav extends StatelessWidget {
       Provider.of<NavigationProvider>(context, listen: false).setIndex(index);
     } catch (_) {}
 
-    if (Navigator.of(context).canPop()) {
-      Navigator.of(context).popUntil((route) => route.isFirst);
-    } else {
-      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+    if (MainNavigationScreen.isMounted && Navigator.of(context).canPop()) {
+      Navigator.of(context).popUntil(
+        (route) => route.settings.name == '/home' || route.isFirst,
+      );
+    } else if (!MainNavigationScreen.isMounted) {
+      Navigator.of(context).pushAndRemoveUntil(
+        MaterialPageRoute(
+          settings: const RouteSettings(name: '/home'),
+          builder: (_) => const MainNavigationScreen(),
+        ),
+        (route) => false,
+      );
     }
   }
 

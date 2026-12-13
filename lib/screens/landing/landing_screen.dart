@@ -8,7 +8,12 @@ import '../auth/login_screen.dart';
 import '../auth/register_screen.dart';
 
 class LandingScreen extends StatefulWidget {
-  const LandingScreen({super.key});
+  final bool skipAutoRedirect;
+
+  const LandingScreen({
+    super.key,
+    this.skipAutoRedirect = false,
+  });
 
   @override
   State<LandingScreen> createState() => _LandingScreenState();
@@ -24,6 +29,7 @@ class _LandingScreenState extends State<LandingScreen> {
   }
 
   Future<void> _checkExistingSession() async {
+    if (widget.skipAutoRedirect) return;
     try {
       final auth = context.read<AuthProvider>();
       await auth.initialized;
